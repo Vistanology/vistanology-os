@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import {
-  acceptInvitation, findSessionToken, invitationRole, issueInvitation, listAccountSessions, listInvitations, readPreferences, savePreferences,
+  acceptInvitation, findSessionToken, invitationRole, issueInvitation, listAccountSessions, listInvitations, personalAgenda, readPreferences, savePreferences,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 
@@ -43,6 +43,11 @@ export function registerAccount(app: FastifyInstance, db: Database, auth: Auth, 
     const self = await authenticate(request, reply);
     if (!self) return;
     return { user: identity(self.user), preferences: await readPreferences(db, self.user.id) };
+  });
+
+  app.get('/api/account/agenda', async (request, reply) => {
+    const self = await authenticate(request, reply);
+    if (self) return personalAgenda(db, self.user.id);
   });
 
   app.patch('/api/account/profile', async (request, reply) => {

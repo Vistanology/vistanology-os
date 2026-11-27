@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
+import { AuditPanel, ChatPanel, NoticePanel, NoticeToast, ReportsPanel } from './communication.js';
+import type { NoticeCategory } from './communication.js';
 import { BookingSettings } from './booking-settings.js';
 import { InsurancePanel } from './insurance.js';
 import { FinancePanel } from './finance.js';
@@ -22,6 +24,9 @@ type ClinicData = {
   canUseAgenda: boolean;
   canUseReception: boolean;
   canUseFinance: boolean;
+  canUseChat: boolean;
+  canUseReports: boolean;
+  canUseAudit: boolean;
   configured: boolean;
   setup: { step: number } | null;
   specialties: Specialty[];
@@ -29,10 +34,20 @@ type ClinicData = {
   professionals: { id: string; name: string }[] | null;
 };
 
-export function ClinicPanel({ organizationId }: { organizationId: string }) {
+export type ClinicMode = 'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'
+  | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit';
+export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
+  reception: 'reception', agenda: 'agenda', schedule: 'schedule', chat: 'chat',
+  finance: 'finance', reports: 'reports', commercial: 'overview',
+};
+
+export function ClinicPanel({ organizationId, initial }: {
+  organizationId: string; initial?: { mode: ClinicMode; resource: string };
+}) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public' | 'waitlist' | 'reception' | 'finance'>('overview');
+  const [mode, setMode] = useState<ClinicMode>(initial?.mode ?? 'overview');
+  const [resource, setResource] = useState(initial?.resource);
   const [retries, setRetries] = useState(0);
   const path = '/organizations/' + organizationId + '/clinic';
 
@@ -55,11 +70,16 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
 
   const needsSetup = clinic.canConfigure && clinic.setup && !clinic.configured;
   return <div className="clinic-panel">
+    <NoticeToast organizationId={organizationId} />
     <div className="clinic-actions">
       {mode !== 'overview' && <button className="secondary" type="button" onClick={() => setMode('overview')}>Visão da clínica</button>}
       {needsSetup && mode !== 'onboarding' && <button className="secondary" type="button" onClick={() => setMode('onboarding')}>
         {clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração'}
       </button>}
+      {mode !== 'notices' && <button className="secondary" type="button" onClick={() => setMode('notices')}>Avisos da clínica</button>}
+      {clinic.canUseChat && mode !== 'chat' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('chat'); }}>Chat interno</button>}
+      {clinic.canUseReports && mode !== 'reports' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('reports'); }}>Relatórios mensais</button>}
+      {clinic.canUseAudit && mode !== 'audit' && <button className="secondary" type="button" onClick={() => setMode('audit')}>Auditoria</button>}
       {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
       {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
       {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
@@ -93,6 +113,12 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
     {mode === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
     {mode === 'reception' && <ReceptionPanel organizationId={organizationId} canBookReturns={clinic.canUseAgenda} services={clinic.services} />}
     {mode === 'finance' && <FinancePanel organizationId={organizationId} />}
+    {mode === 'notices' && <NoticePanel organizationId={organizationId} onOpen={(category, id) => {
+      setResource(id); setMode(noticeDestination[category]);
+    }} />}
+    {mode === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} />}
+    {mode === 'reports' && clinic.canUseReports && <ReportsPanel organizationId={organizationId} initialReport={resource} />}
+    {mode === 'audit' && clinic.canUseAudit && <AuditPanel organizationId={organizationId} />}
   </div>;
 }
 

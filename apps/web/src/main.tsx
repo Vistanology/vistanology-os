@@ -7,6 +7,7 @@ import { PublicBooking, ReservationManagement } from './public-booking.js';
 import { PublicOffer } from './waitlist.js';
 import { Workspace } from './workspace.js';
 import './style.css';
+import './communication.css';
 
 function App() {
   const [user, setUser] = useState<Identity | null>();

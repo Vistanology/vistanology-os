@@ -3,7 +3,7 @@ import { test as base, expect } from '@playwright/test';
 import { and, eq, sql } from 'drizzle-orm';
 import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
 import { connect } from '../../packages/foundation/src/database.js';
-import { appointments as appointmentRecords, memberships, patients, services, user } from '../../packages/foundation/src/schema.js';
+import { appointments as appointmentRecords, membershipRoles, memberships, organizations, patients, rolePermissions, roles, services, user } from '../../packages/foundation/src/schema.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
 import { distributeWaitlist } from '../../packages/foundation/src/waitlist.js';
 import { createClinicFixture, nextWeekday } from '../clinic-fixture.js';
@@ -37,7 +37,8 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-08', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', ['chat', 'relatorios', 'auditoria', 'compromissos'].includes(name)
+    ? 'phase-09' : 'phase-08', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -257,7 +258,51 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByLabel('Valor em reais', { exact: true }).fill('60.00');
   await page.getByRole('button', { name: 'Confirmar recebimento', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Lançamentos', exact: true }).getByRole('listitem')).toHaveCount(2);
+
   await page.screenshot({ path: evidence('financeiro'), fullPage: true });
+
+  const setup = connect(databaseConfig('migration', true));
+  let period: string;
+  try {
+    const [person] = await setup.db.select({ id: user.id }).from(user).where(eq(user.email, demo.receptionist.email));
+    if (!person) throw new Error('Conta de recepção ausente.');
+    const [member] = await setup.db.insert(memberships).values({ organizationId: clinic.id, userId: person.id }).returning();
+    const [role] = await setup.db.insert(roles).values({ organizationId: clinic.id, code: 'reception', name: 'Recepção' }).returning();
+    if (!member || !role) throw new Error('Participante não encontrado.');
+    await setup.db.insert(membershipRoles).values({ organizationId: clinic.id, membershipId: member.id, roleId: role.id });
+    await setup.db.insert(rolePermissions).values({ organizationId: clinic.id, roleId: role.id, permission: 'chat.use' });
+    const { rows: [previous] } = await setup.pool.query<{ start: Date; month: string }>(`SELECT
+      (date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') - interval '1 month') AT TIME ZONE 'America/Sao_Paulo' as start,
+      to_char(date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') - interval '1 month', 'YYYY-MM') as month`);
+    if (!previous) throw new Error('Competência de teste indisponível.');
+    period = previous.month;
+    await setup.db.update(organizations).set({ createdAt: previous.start }).where(eq(organizations.id, clinic.id));
+  } finally {
+    await setup.close();
+  }
+  await page.getByRole('button', { name: 'Chat interno', exact: true }).click();
+  await page.getByText('Nova conversa', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Participantes', exact: true }).selectOption({ label: demo.receptionist.name });
+  await page.getByRole('button', { name: 'Abrir conversa', exact: true }).click();
+  await page.getByLabel('Mensagem', { exact: true }).fill('Escala de apoio confirmada.');
+  await page.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
+  await expect(page.getByText('Escala de apoio confirmada.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: evidence('chat'), fullPage: true });
+  await page.getByRole('button', { name: 'Relatórios mensais', exact: true }).click();
+  await page.getByLabel('Mês encerrado', { exact: true }).fill(period);
+  await page.getByLabel('Justificativa', { exact: true }).fill('Verificação de demonstração');
+  await page.getByRole('button', { name: 'Gerar versão', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Baixar PDF' })).toBeVisible();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Baixar PDF' }).click();
+  expect((await downloaded).suggestedFilename()).toContain(period);
+  await page.screenshot({ path: evidence('relatorios'), fullPage: true });
+  await page.getByRole('button', { name: 'Auditoria', exact: true }).click();
+  await expect(page.getByText('report.exported', { exact: true })).toBeVisible();
+  await page.screenshot({ path: evidence('auditoria'), fullPage: true });
+  await page.getByRole('button', { name: 'Compromissos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Próximos compromissos', exact: true })).toBeVisible();
+  await page.screenshot({ path: evidence('compromissos'), fullPage: true });
 
   await page.getByRole('button', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();

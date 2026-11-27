@@ -11,6 +11,7 @@
 | 06 · Lista de espera | Implementada e testada localmente | Prioridade cronológica ou simultânea, ofertas com validade, aceite único, reserva original protegida, redistribuição em cadeia e acesso pela reserva. |
 | 07 · Recepção e retornos | Núcleo implementado e testado | Chegada, fila, ausência, atendimento, aviso persistente com SSE e solicitação de retorno confirmada pela recepção. Push depende da PWA. |
 | 08 · Financeiro | Núcleo implementado e testado | Obrigações, recebimentos parciais, ajustes, estornos e faturamento manual de convênios. |
-| 09–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
+| 09 · Comunicação e gestão | Núcleo implementado e testado | Chat privado, central de avisos, compromissos próprios, auditoria e relatórios versionados com três exportações protegidas. |
+| 10–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
 
 A demonstração local cobre a fundação. A demonstração comercial do Vista Saúde, a homologação externa e a produção estão pendentes. E-mail de verificação e recuperação usa caixa local simulada.

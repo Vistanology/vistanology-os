@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
   bookReturn, checkInOrRecordAbsence, completeEncounter, encounterFinish, readReturns, receptionForDay,
-  recipientUpdates, returnBooking, startEncounter,
+  noticeUpdates, recipientUpdates, returnBooking, startEncounter,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope, organizationRoute } from './guards.js';
@@ -66,6 +66,7 @@ export function registerReception(app: FastifyInstance, db: Database, auth: Auth
     if (!scope) return;
     const initial = await recipientUpdates(db, scope.actorId, scope.organizationId);
     let seen = new Set(initial.map((notice) => notice.id));
+    let announced = new Set((await noticeUpdates(db, scope.actorId, scope.organizationId)).map((notice) => notice.id));
     const started = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
@@ -83,11 +84,15 @@ export function registerReception(app: FastifyInstance, db: Database, auth: Auth
         const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
         if (session?.user.id !== scope.actorId || !session.user.emailVerified || Date.now() - started > 300_000) { socket.end(); return; }
         const updates = await recipientUpdates(db, scope.actorId, scope.organizationId);
+        const notices = await noticeUpdates(db, scope.actorId, scope.organizationId);
         if (closed) return;
+        const fresh = notices.filter((entry) => !announced.has(entry.id)).reverse();
+        announced = new Set(notices.map((notice) => notice.id));
         const unread = updates.filter((entry) => !seen.has(entry.id)).reverse();
         seen = new Set(updates.map((entry) => entry.id));
         if (unread.length) socket.write('event: reception\ndata: ' + JSON.stringify(unread.map(({ id, event }) => ({ id, event }))) + '\n\n');
-        else socket.write(': keepalive\n\n');
+        if (fresh.length) socket.write('event: notices\ndata: ' + JSON.stringify(fresh) + '\n\n');
+        if (!unread.length && !fresh.length) socket.write(': keepalive\n\n');
         timer = setTimeout(() => void flush(), 2500);
       } catch {
         if (!closed) socket.end();

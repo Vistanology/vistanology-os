@@ -104,6 +104,8 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       const grants = organizationRoles.flatMap((role) => {
         const view = { organizationId, roleId: role.id, permission: organizationPermissions.view };
         if (role.code === 'owner') return [
+          { ...view, permission: organizationPermissions.chatUse }, { ...view, permission: organizationPermissions.reportRead },
+          { ...view, permission: organizationPermissions.reportRebuild }, { ...view, permission: organizationPermissions.auditRead },
           view, { ...view, permission: organizationPermissions.rename }, { ...view, permission: organizationPermissions.invite },
           { ...view, permission: organizationPermissions.configureClinic }, { ...view, permission: organizationPermissions.viewProfessionals },
           { ...view, permission: organizationPermissions.scheduleRequest }, { ...view, permission: organizationPermissions.scheduleReview },
@@ -116,12 +118,16 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
           { ...view, permission: organizationPermissions.financeRead }, { ...view, permission: organizationPermissions.financeReceive },
           { ...view, permission: organizationPermissions.financeAdjust },
         ];
-        if (role.code === 'finance') return [view, { ...view, permission: organizationPermissions.financeRead },
+        if (role.code === 'finance') return [view, { ...view, permission: organizationPermissions.chatUse },
+          { ...view, permission: organizationPermissions.reportRead }, { ...view, permission: organizationPermissions.financeRead },
           { ...view, permission: organizationPermissions.financeReceive }, { ...view, permission: organizationPermissions.financeAdjust }];
-        if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.scheduleRequest },
+        if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.chatUse }, { ...view, permission: organizationPermissions.scheduleRequest },
           { ...view, permission: organizationPermissions.encounterOwn }];
         return ['administrator', 'manager', 'reception'].includes(role.code)
-          ? [view, { ...view, permission: organizationPermissions.viewProfessionals },
+          ? [view, { ...view, permission: organizationPermissions.chatUse },
+            ...(['administrator', 'manager'].includes(role.code) ? [{ ...view, permission: organizationPermissions.reportRead }, { ...view, permission: organizationPermissions.auditRead }] : []),
+            ...(role.code === 'administrator' ? [{ ...view, permission: organizationPermissions.reportRebuild }] : []),
+            { ...view, permission: organizationPermissions.viewProfessionals },
             { ...view, permission: organizationPermissions.patientRead }, { ...view, permission: organizationPermissions.patientWrite },
             { ...view, permission: organizationPermissions.patientImport },
             { ...view, permission: organizationPermissions.agendaManage }, { ...view, permission: organizationPermissions.receptionView },

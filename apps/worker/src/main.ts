@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, processEvent } from '../../../packages/foundation/src/index.js';
+import { cleanupCommunication, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, processEvent, processMonthlyReport } from '../../../packages/foundation/src/index.js';
 
 const connection = connect(databaseConfig('worker', process.env.VISTA_TEST === '1'));
 let running = true;
@@ -15,6 +15,10 @@ try {
       if (Date.now() >= nextCleanup) {
         await clearExpiredPatientImports(connection.db);
         await expirePublicReservations(connection.db);
+        await cleanupCommunication(connection.db);
+        for (let index = 0; index < 12; index++) {
+          if (!await processMonthlyReport(connection.db)) break;
+        }
         nextCleanup = Date.now() + 60_000;
       }
       const distributed = await distributeWaitlist(connection.db);

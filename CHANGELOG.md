@@ -13,3 +13,4 @@
 - Adicionada lista de espera com duas estratégias, aceite transacional, expiração e redistribuição.
 - Adicionados recepção, check-in, fila, confirmação de atendimento, retornos e avisos por SSE.
 - Adicionados obrigação financeira, recebimentos, ajustes, estornos e faturamento administrativo de convênios.
+- Adicionados comunicação interna, compromissos, avisos, relatórios mensais versionados e exportações com auditoria.

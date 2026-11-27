@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
-import { appConfig, claimEvent, connect, createAuth, databaseConfig, distributeWaitlist, expirePublicReservations, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
+import { appConfig, claimEvent, connect, createAuth, databaseConfig, distributeWaitlist, expirePublicReservations, localDirectory, organizationPermissions, processEvent, processMonthlyReport, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
 import { demo, demoCredentials, fixtureIdentity, seedDemo } from '../packages/foundation/src/seed.js';
@@ -1127,5 +1127,114 @@ describe('recepção e retornos', () => {
     const confirmations = await Promise.all([server.inject(book), server.inject(book)]);
     for (const response of confirmations) expect(response.statusCode, response.payload).toBe(200);
     expect(confirmations[0]?.json()).toEqual(confirmations[1]?.json());
+  });
+});
+describe('comunicação, relatórios e auditoria', () => {
+  it('restringe histórico e notificações aos participantes mesmo para o proprietário', async () => {
+    const clinic = await createClinicFixture(admin.db, professional);
+    const organizationId = clinic.id;
+    const staff = { name: 'Equipe Chat', email: 'chat-' + randomUUID() + '@vista-demo.test' };
+    const staffId = await fixtureIdentity(admin.db, auth, staff, password);
+    const [role] = await admin.db.insert(schema.roles).values({ organizationId, code: 'reception', name: 'Recepção' }).returning();
+    const roleId = required(role?.id);
+    await admin.db.insert(schema.rolePermissions).values([organizationPermissions.view, organizationPermissions.chatUse]
+      .map((permission) => ({ organizationId, roleId, permission })));
+    for (const userId of [staffId, receptionist]) {
+      const [member] = await admin.db.insert(schema.memberships).values({ organizationId, userId }).returning();
+      await admin.db.insert(schema.membershipRoles).values({ organizationId, membershipId: required(member?.id), roleId });
+    }
+
+    const sender = await credentials(staff.email);
+    const receiver = await credentials(demo.receptionist.email);
+    const owner = await credentials(demo.professional.email);
+    const root = '/api/organizations/' + organizationId;
+    const creation = { method: 'POST' as const, url: root + '/chat', headers: sender, payload: { people: [receptionist], title: null } };
+    const [first, second] = await Promise.all([server.inject(creation), server.inject(creation)]);
+    expect(first.statusCode, first.payload).toBe(200);
+    expect(second.json()).toEqual(first.json());
+    const id = first.json<{ id: string }>().id;
+    const history = root + '/chat/' + id;
+    const write = { method: 'POST' as const, url: history, headers: sender, payload: { message: 'Confirma a escala da manhã?', key: randomUUID() } };
+    const [saved, repeated] = await Promise.all([server.inject(write), server.inject(write)]);
+    expect(saved.statusCode, saved.payload).toBe(200);
+    expect(repeated.json()).toEqual(saved.json());
+    expect((await server.inject({ url: history, headers: owner })).statusCode).toBe(404);
+    expect((await server.inject({ url: root + '/chat', headers: owner })).json()).toMatchObject({ threads: [] });
+    const read = await server.inject({ url: history + '?query=escala', headers: receiver });
+    expect(read.statusCode, read.payload).toBe(200);
+    expect(read.json()).toMatchObject({ entries: [{ message: write.payload.message }], before: null });
+    const { entries } = read.json<{ entries: { sequence: number }[] }>();
+    expect((await server.inject({ url: root + '/chat', headers: receiver })).json()).toMatchObject({ threads: [{ id, unread: 1 }] });
+    const acknowledged = await server.inject({ method: 'PATCH', url: history + '/read', headers: receiver, payload: { through: entries[0]?.sequence } });
+    expect(acknowledged.statusCode, acknowledged.payload).toBe(200);
+    expect((await server.inject({ url: root + '/chat', headers: receiver })).json()).toMatchObject({ threads: [{ id, unread: 0 }] });
+
+    const url = root + '/notices';
+    const owned = await server.inject({ url: url + '?category=chat', headers: receiver });
+    expect(owned.json()).toMatchObject({ unread: 1, entries: [{ resourceId: id, event: 'chat.message' }] });
+    expect((await server.inject({ url, headers: owner })).json()).toMatchObject({ unread: 0, entries: [] });
+    const noticeId = owned.json<{ entries: { id: string }[] }>().entries[0]?.id;
+    await server.inject({ method: 'PATCH', url: url + '/read', headers: owner, payload: { id: noticeId } });
+    expect((await server.inject({ url, headers: receiver })).json()).toMatchObject({ unread: 1 });
+    await server.inject({ method: 'PATCH', url: url + '/read', headers: receiver, payload: { id: noticeId } });
+    expect((await server.inject({ url, headers: receiver })).json()).toMatchObject({ unread: 0 });
+    const prefs = await server.inject({ method: 'PATCH', url: url + '/preferences', headers: receiver, payload: { category: 'chat', toast: false } });
+    expect(prefs.statusCode, prefs.payload).toBe(200);
+    expect((await server.inject({ url, headers: receiver })).json()).toMatchObject({ preferences: [{ category: 'chat', toast: false }] });
+
+    const cross = await server.inject({ url: '/api/organizations/' + missFortune + '/chat/' + id, headers: owner });
+    expect(cross.statusCode).toBe(404);
+    expect((await server.inject({ url: root + '/audit', headers: receiver })).statusCode).toBe(403);
+  });
+
+  it('fecha competência em fuso local, mantém versões e protege as três exportações', async () => {
+    const clinic = await createClinicFixture(admin.db, professional);
+    const organizationId = clinic.id;
+    const { rows: [dates] } = await admin.pool.query<{ month: string; start: Date; boundary: Date }>(`
+      SELECT ((date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month')::date)::text as month,
+      (date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month') at time zone 'America/Sao_Paulo' as start,
+      date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo' as boundary
+    `);
+    if (!dates) throw new Error('Fixture sem competência.');
+    await admin.db.update(schema.organizations).set({ createdAt: dates.start }).where(eq(schema.organizations.id, organizationId));
+    await admin.db.insert(schema.patients).values([
+      { organizationId, name: 'Inclusão sintética', creationKey: randomUUID(), createdAt: dates.start },
+      { organizationId, name: 'Próxima competência', creationKey: randomUUID(), createdAt: dates.boundary },
+    ]);
+    const scope = '/api/organizations/' + organizationId;
+    const url = scope + '/reports';
+    const headers = await credentials(demo.professional.email);
+    const outside = await credentials(demo.operator.email);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      if (!await processMonthlyReport(worker.db)) break;
+    }
+    const read = await server.inject({ url, headers });
+    expect(read.statusCode, read.payload).toBe(200);
+    const { entries } = read.json<{ entries: { id: string; period: string }[] }>();
+    const reportId = required(entries.find((entry) => entry.period === dates.month)?.id);
+    expect(read.json()).toMatchObject({ entries: [{ id: reportId, revision: 1, metrics: { newPatients: 1, billedCents: 0, receivedCents: 0 } }] });
+    await processMonthlyReport(worker.db);
+    expect((await server.inject({ url, headers })).json<{ entries: unknown[] }>().entries).toHaveLength(1);
+    for (const [format, magic] of [['pdf', '%PDF'], ['xlsx', 'PK'], ['csv', 'Vista Saúde']] as const) {
+      const file = await server.inject({ url: url + '/' + reportId + '/' + format, headers });
+      expect(file.statusCode, file.payload).toBe(200);
+      expect(file.body).toContain(magic);
+      expect(file.headers['cache-control']).toBe('no-store');
+      expect((await server.inject({ url: url + '/' + reportId + '/' + format, headers: outside })).statusCode).toBe(404);
+    }
+    const wrongTenant = await server.inject({ url: '/api/organizations/' + cali + '/reports/' + reportId + '/csv', headers });
+    expect(wrongTenant.statusCode).toBe(404);
+    const revision = await server.inject({
+      method: 'POST', url, headers, payload: { period: dates.month, reason: 'Revisão de integração' },
+    });
+    expect(revision.statusCode, revision.payload).toBe(200);
+    expect((await server.inject({ url, headers })).json()).toMatchObject({ entries: [{ revision: 2 }, { revision: 1 }] });
+    const audit = await server.inject({ url: scope + '/audit', headers });
+    expect(audit.statusCode, audit.payload).toBe(200);
+    expect(audit.json()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: 'report.generated', actorKind: 'system' }),
+      expect.objectContaining({ action: 'report.exported', resourceId: reportId }),
+      expect.objectContaining({ action: 'report.rebuilt', actorKind: 'account' }),
+    ]));
   });
 });

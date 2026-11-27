@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { request } from './api.js';
 import type { Identity, Organization } from './api.js';
 import { AccountPanel } from './account.js';
-import { ClinicPanel } from './clinic.js';
+import { ClinicPanel, noticeDestination } from './clinic.js';
+import type { ClinicMode } from './clinic.js';
+import { NoticePanel, PersonalAgenda } from './communication.js';
 import { CreateInvitation, Inbox } from './invitations.js';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
-const sections = [['organizations', 'Estabelecimentos'], ['account', 'Conta'], ['invitations', 'Convites']] as const;
+const sections = [['organizations', 'Estabelecimentos'], ['account', 'Conta'], ['invitations', 'Convites'], ['notices', 'Notificações'], ['agenda', 'Compromissos']] as const;
 
 export function Workspace({ user, onLogout, onProfile }: {
   user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
@@ -15,6 +17,8 @@ export function Workspace({ user, onLogout, onProfile }: {
   const [active, setActive] = useState<Detail | null>(null);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [noticeOrg, setNoticeOrg] = useState('');
+  const [initial, setInitial] = useState<{ mode: ClinicMode; resource: string }>();
   const [reload, setReload] = useState(0);
   const [section, setSection] = useState<typeof sections[number][0]>('organizations');
 
@@ -28,12 +32,14 @@ export function Workspace({ user, onLogout, onProfile }: {
     return () => controller.abort();
   }, [reload]);
 
-  async function open(organization: Organization) {
+  async function open(organization: Organization, destination?: { mode: ClinicMode; resource: string }) {
     setActive(null);
     setLoadError('');
     setBusy(true);
     try {
       setActive(await request<Detail>('/organizations/' + organization.id));
+      setInitial(destination);
+      setSection('organizations');
     } catch {
       setLoadError('Este estabelecimento não está disponível para sua conta.');
     } finally {
@@ -67,6 +73,19 @@ export function Workspace({ user, onLogout, onProfile }: {
       <main className="workspace-content">
         {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
         {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
+        {section === 'agenda' && <PersonalAgenda />}
+        {section === 'notices' && <>
+          <h1>Central de notificações</h1>
+          <label>Estabelecimento<select value={noticeOrg} onChange={(event) => setNoticeOrg(event.target.value)}>
+            <option value="">Selecione</option>
+            {organizations?.filter((entry) => entry.products.includes('vista-saude')).map((entry) =>
+              <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select></label>
+          {noticeOrg && <NoticePanel key={noticeOrg} organizationId={noticeOrg} onOpen={(category, resource) => {
+            const organization = organizations?.find((entry) => entry.id === noticeOrg);
+            if (organization) void open(organization, { mode: noticeDestination[category], resource });
+          }} />}
+        </>}
         {section === 'organizations' && !active && <>
         <h1>Meus estabelecimentos</h1>
         <p className="summary">{user.name} · {user.email}</p>
@@ -90,7 +109,7 @@ export function Workspace({ user, onLogout, onProfile }: {
           <button className="secondary" type="button" onClick={() => setActive(null)}>Trocar estabelecimento</button>
           <h1>{active.name}</h1>
           <p>Vista Saúde · {active.timeZone}</p>
-          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} />
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} />
           {active.canInvite && <CreateInvitation key={'invite-' + active.id} organizationId={active.id} />}
         </section>}
         {loadError && <p role="alert" className="error">{loadError}</p>}

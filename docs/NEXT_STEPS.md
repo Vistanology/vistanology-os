@@ -1,5 +1,5 @@
 # Próximos passos
 
-1. Conectar chat, avisos, auditoria e relatórios pelo [plano aprovado](APPROVED_ENGINEERING_PLAN.md).
-2. Implementar administração comercial, PWA e a revisão final com dados sintéticos.
-3. Retomar as lacunas registradas no [estado da implementação](IMPLEMENTATION_STATUS.md).
+1. Isolar administração comercial da operação clínica. Implementar contratos independentes por produto, ativações, limites, recursos, pagamentos de assinatura, suporte e recuperação controlada.
+2. Implementar instalação, atualização, funcionamento básico offline, push e revisão responsiva.
+3. Resolver as lacunas registradas no [estado](IMPLEMENTATION_STATUS.md), validar a restauração do PostgreSQL e consolidar a demonstração sintética.
