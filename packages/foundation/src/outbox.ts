@@ -9,13 +9,14 @@ import { insuranceEvents } from './insurance.js';
 import { patientEvents } from './patients.js';
 import { patientImportEvent } from './patient-import.js';
 import { scheduleEvents } from './schedules.js';
+import { receptionEvents } from './reception.js';
 import { waitlistEvent } from './waitlist.js';
 import { outbox, processedEvents } from './schema.js';
 
 const leaseSchema = z.object({ id: z.uuid(), organization_id: z.uuid(), lease_token: z.uuid() });
 const events = new Set([
   renamedEvent, invitationIssued, invitationAccepted, ...clinicEvents, ...scheduleEvents, ...patientEvents, ...agendaEvents, ...insuranceEvents,
-  patientImportEvent, waitlistEvent,
+  patientImportEvent, waitlistEvent, ...receptionEvents,
 ]);
 type Lease = z.infer<typeof leaseSchema>;
 

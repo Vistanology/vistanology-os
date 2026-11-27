@@ -53,7 +53,9 @@ export function readWaitlist(db: Database, actorId: string, organizationId: stri
       startsAt: waitlistOpportunities.startsAt, expiresAt: waitlistOffers.expiresAt,
     }).from(waitlistOffers).innerJoin(waitlistOpportunities, and(eq(waitlistOpportunities.organizationId, waitlistOffers.organizationId),
       eq(waitlistOpportunities.id, waitlistOffers.opportunityId)))
+      .innerJoin(waitlistEntries, and(eq(waitlistEntries.organizationId, waitlistOffers.organizationId), eq(waitlistEntries.id, waitlistOffers.entryId)))
       .where(and(eq(waitlistOffers.organizationId, organizationId), eq(waitlistOffers.status, 'pending'),
+        eq(waitlistEntries.status, 'waiting'), eq(waitlistOpportunities.status, 'open'),
         gt(waitlistOffers.expiresAt, sql`statement_timestamp()`)));
     return {
       settings: settings ?? { active: false, strategy: 'chronological', responseMinutes: 30, minimumNoticeMinutes: 120 },

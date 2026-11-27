@@ -54,6 +54,9 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       { code: organizationPermissions.patientWrite, description: 'Cadastrar e editar pacientes' },
       { code: organizationPermissions.patientImport, description: 'Importar cadastros administrativos de pacientes' },
       { code: organizationPermissions.agendaManage, description: 'Consultar e alterar os agendamentos da clínica' },
+      { code: organizationPermissions.receptionView, description: 'Consultar a recepção da clínica' },
+      { code: organizationPermissions.receptionCheckIn, description: 'Registrar a chegada ou a falta do paciente' },
+      { code: organizationPermissions.encounterOwn, description: 'Registrar o próprio atendimento administrativo' },
     ]).onConflictDoNothing();
     await tx.insert(schema.platformGrants).values({ userId: operator, permission: 'platform.organizations.manage' }).onConflictDoNothing();
 
@@ -104,13 +107,18 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
           { ...view, permission: organizationPermissions.patientRead }, { ...view, permission: organizationPermissions.patientWrite },
           { ...view, permission: organizationPermissions.patientImport },
           { ...view, permission: organizationPermissions.agendaManage },
+          { ...view, permission: organizationPermissions.receptionView },
+          { ...view, permission: organizationPermissions.receptionCheckIn },
+          { ...view, permission: organizationPermissions.encounterOwn },
         ];
-        if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.scheduleRequest }];
+        if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.scheduleRequest },
+          { ...view, permission: organizationPermissions.encounterOwn }];
         return ['administrator', 'manager', 'reception'].includes(role.code)
           ? [view, { ...view, permission: organizationPermissions.viewProfessionals },
             { ...view, permission: organizationPermissions.patientRead }, { ...view, permission: organizationPermissions.patientWrite },
             { ...view, permission: organizationPermissions.patientImport },
-            { ...view, permission: organizationPermissions.agendaManage }]
+            { ...view, permission: organizationPermissions.agendaManage }, { ...view, permission: organizationPermissions.receptionView },
+            { ...view, permission: organizationPermissions.receptionCheckIn }]
           : [view];
       });
       await tx.insert(schema.rolePermissions).values(grants).onConflictDoNothing();

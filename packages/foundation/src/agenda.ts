@@ -148,7 +148,13 @@ export function linkProfessionalService(
 export function bookAppointment(
   db: Database, actorId: string, organizationId: string, input: NewAppointment, correlationId: string,
 ) {
-  return withOrganization(db, actorId, organizationId, organizationPermissions.agendaManage, async (tx) => {
+  return withOrganization(db, actorId, organizationId, organizationPermissions.agendaManage,
+    (tx) => createBookedAppointment(tx, actorId, organizationId, input, correlationId));
+}
+
+export async function createBookedAppointment(
+  tx: Transaction, actorId: string, organizationId: string, input: NewAppointment, correlationId: string,
+) {
     await lockAgenda(tx, organizationId);
     const [existing] = await tx.select(appointmentData).from(appointments).where(and(
       eq(appointments.organizationId, organizationId), eq(appointments.creationKey, input.creationKey),
@@ -179,7 +185,6 @@ export function bookAppointment(
     if (!appointment) throw new Error('O agendamento não foi registrado.');
     await recordAppointment(tx, organizationId, actorId, appointment.id, correlationId, 'booked', null, appointment.startsAt);
     return appointment;
-  });
 }
 
 export function moveAppointment(

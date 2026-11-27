@@ -995,3 +995,103 @@ describe('lista de espera transacional', () => {
     expect((await queue.accept(required(following?.token))).statusCode).toBe(200);
   });
 });
+
+describe('recepção e retornos', () => {
+  it('registra chegada idempotente, limita a fila, conclui e agenda retorno apenas depois da confirmação', async () => {
+    const clinician = { name: 'Profissional Recepção Integração', email: 'recepcao-' + randomUUID() + '@vista-demo.test' };
+    const clinicianId = await fixtureIdentity(admin.db, auth, clinician, password);
+    const clinic = await createClinicFixture(admin.db, clinicianId);
+    const organizationId = clinic.id;
+    const root = '/api/organizations/' + organizationId;
+    const [role] = await admin.db.insert(schema.roles).values({ organizationId, code: 'reception', name: 'Recepção' }).returning();
+    const [member] = await admin.db.insert(schema.memberships).values({ organizationId, userId: receptionist }).returning();
+    const roleId = required(role?.id);
+    await admin.db.insert(schema.membershipRoles).values({ organizationId, membershipId: required(member?.id), roleId });
+    await admin.db.insert(schema.rolePermissions).values([
+      organizationPermissions.view, organizationPermissions.receptionView, organizationPermissions.receptionCheckIn,
+      organizationPermissions.agendaManage, organizationPermissions.patientRead,
+    ].map((permission) => ({ organizationId, roleId, permission })));
+    await admin.db.insert(schema.professionalProfiles).values({ organizationId, membershipId: clinic.membershipId });
+    await admin.db.insert(schema.professionalHours).values({
+      organizationId, membershipId: clinic.membershipId, weekday: 1, opensAt: '09:00', closesAt: '16:00',
+    });
+    const [specialty] = await admin.db.insert(schema.specialties).values({ organizationId, name: 'Medicina', key: 'medicina' }).returning();
+    const [service] = await admin.db.insert(schema.services).values({
+      organizationId, specialtyId: required(specialty?.id), name: 'Consulta', key: 'consulta', durationMinutes: 30,
+    }).returning();
+    const serviceId = required(service?.id);
+    await admin.db.insert(schema.professionalServices).values({ organizationId, professionalId: clinic.membershipId, serviceId });
+    const [patient] = await admin.db.insert(schema.patients).values({ organizationId, name: 'Paciente de Recepção', creationKey: randomUUID() }).returning();
+    const appointmentTimes = await admin.pool.query<{ start: Date; end: Date; recommended: string }>(
+      "SELECT ((statement_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date + time '12:00') AT TIME ZONE 'America/Sao_Paulo' AS start,"
+      + " ((statement_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date + time '12:30') AT TIME ZONE 'America/Sao_Paulo' AS end,"
+      + " ((statement_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date + interval '3 months')::date::text AS recommended",
+    );
+    const times = appointmentTimes.rows[0];
+    if (!times) throw new Error('Horário demonstrativo ausente.');
+    const [booking] = await admin.db.insert(schema.appointments).values({
+      organizationId, patientId: required(patient?.id), professionalId: clinic.membershipId, professionalUserId: clinicianId,
+      serviceId, serviceLabel: 'Consulta', startsAt: times.start, endsAt: times.end, creationKey: randomUUID(),
+    }).returning();
+    const appointmentId = required(booking?.id);
+    const desk = await credentials(demo.receptionist.email);
+    const medical = await credentials(clinician.email);
+    const outside = await credentials(demo.operator.email);
+    const url = root + '/reception';
+    expect((await server.inject({ url, headers: outside })).statusCode).toBe(404);
+    const queue = await server.inject({ url, headers: desk });
+    expect(queue.statusCode, queue.payload).toBe(200);
+    expect(queue.json()).toMatchObject({ rows: [{ id: appointmentId, stage: 'expected' }] });
+
+    const address = await server.listen({ host: '127.0.0.1', port: 0 });
+    const controller = new AbortController();
+    try {
+      const streamed = await fetch(address + url + '/stream', { headers: medical, signal: controller.signal });
+      expect(streamed.status).toBe(200);
+      expect(streamed.headers.get('content-type')).toContain('text/event-stream');
+      const stream = streamed.body?.getReader();
+      if (!stream) throw new Error('Conexão SSE ausente.');
+      expect(new TextDecoder().decode((await stream.read()).value)).toContain('connected');
+      const arrival = { method: 'POST' as const, url: url + '/' + appointmentId + '/arrival', headers: desk, payload: {} };
+      const arrivals = await Promise.all([server.inject(arrival), server.inject(arrival)]);
+      for (const response of arrivals) expect(response.statusCode, response.payload).toBe(200);
+      const entry = new TextDecoder().decode((await stream.read()).value);
+      expect(entry).toContain('event: reception');
+      expect(entry).toContain('reception.arrived');
+      expect(entry).not.toContain('Paciente de Recepção');
+    } finally {
+      controller.abort();
+    }
+    expect((await server.inject({ url: url + '/notices', headers: medical })).json()).toEqual([
+      expect.objectContaining({ event: 'reception.arrived' }),
+    ]);
+    expect((await server.inject({ url: url + '/notices', headers: outside })).statusCode).toBe(404);
+    await expect(admin.db.update(schema.appointments).set({ status: 'cancelled' })
+      .where(eq(schema.appointments.id, appointmentId))).rejects.toMatchObject({ cause: { constraint: 'reception_booking_in_progress' } });
+    expect((await server.inject({ method: 'POST', url: url + '/' + appointmentId + '/start', headers: desk })).statusCode).toBe(403);
+    const started = await server.inject({ method: 'POST', url: url + '/' + appointmentId + '/start', headers: medical });
+    expect(started.statusCode, started.payload).toBe(200);
+    const finish = {
+      method: 'POST' as const, url: url + '/' + appointmentId + '/complete', headers: medical,
+      payload: { return: { unit: 'months', span: 3, billing: 'review', minutes: 30, examReview: true } },
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const finished = await server.inject(finish);
+      expect(finished.statusCode, finished.payload).toBe(200);
+    }
+    const finalQueue = await server.inject({ url, headers: desk });
+    expect(finalQueue.json()).toMatchObject({ rows: [{ id: appointmentId, stage: 'completed' }] });
+    const returns = await server.inject({ url: url + '/returns', headers: desk });
+    expect(returns.statusCode, returns.payload).toBe(200);
+    expect(returns.json()).toMatchObject({ rows: [{ targetDate: times.recommended, appointmentId: null, billing: 'review', examReview: true }] });
+    const followUp = returns.json<{ rows: { id: string }[] }>().rows[0];
+    const day = nextWeekday(1);
+    const book = {
+      method: 'POST' as const, url: url + '/returns/' + required(followUp?.id) + '/book', headers: desk,
+      payload: { day, serviceId, startsAt: day + 'T12:00:00.000Z' },
+    };
+    const confirmations = await Promise.all([server.inject(book), server.inject(book)]);
+    for (const response of confirmations) expect(response.statusCode, response.payload).toBe(200);
+    expect(confirmations[0]?.json()).toEqual(confirmations[1]?.json());
+  });
+});

@@ -15,6 +15,9 @@ export const organizationPermissions = {
   patientWrite: 'patient.write',
   patientImport: 'patient.import',
   agendaManage: 'appointment.manage',
+  receptionView: 'reception.view',
+  receptionCheckIn: 'reception.check_in',
+  encounterOwn: 'encounter.own',
 } as const;
 export const renamedEvent = 'organization.renamed';
 

@@ -11,6 +11,7 @@ import { registerInsurance } from './insurance.js';
 import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
 import { registerPublicBooking } from './public-booking.js';
+import { registerReception } from './reception.js';
 import { registerWaitlist } from './waitlist.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
@@ -43,6 +44,10 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
     if (error instanceof ClinicConflict) return reply.code(409).send({ message: error.message });
     if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23P01') {
       return reply.code(409).send({ message: 'Este horário está indisponível. Escolha outro horário.' });
+    }
+    if (error instanceof Error && error.cause instanceof Error && 'constraint' in error.cause
+      && error.cause.constraint === 'reception_booking_in_progress') {
+      return reply.code(409).send({ message: 'A reserva já possui registro de recepção.' });
     }
     if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23505') {
       return reply.code(409).send({ message: 'Já existe um registro com estes dados.' });
@@ -128,5 +133,6 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
   registerWaitlist(app, db, auth, origin, publicSecret);
+  registerReception(app, db, auth, origin);
   return app;
 }

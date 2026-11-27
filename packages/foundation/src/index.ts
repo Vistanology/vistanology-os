@@ -13,5 +13,6 @@ export * from './outbox.js';
 export * from './patient-import.js';
 export * from './patients.js';
 export * from './public-booking.js';
+export * from './reception.js';
 export * from './schedules.js';
 export * from './waitlist.js';

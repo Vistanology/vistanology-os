@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { test as base, expect } from '@playwright/test';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
 import { connect } from '../../packages/foundation/src/database.js';
-import { appointments, memberships, user } from '../../packages/foundation/src/schema.js';
+import { appointments as appointmentRecords, memberships, patients, services, user } from '../../packages/foundation/src/schema.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
 import { distributeWaitlist } from '../../packages/foundation/src/waitlist.js';
 import { createClinicFixture, nextWeekday } from '../clinic-fixture.js';
@@ -19,7 +19,8 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
       try {
         await use(fixture);
       } finally {
-        await admin.db.update(appointments).set({ status: 'cancelled' }).where(eq(appointments.organizationId, fixture.id));
+        await admin.db.update(appointmentRecords).set({ status: 'cancelled' }).where(and(eq(appointmentRecords.organizationId, fixture.id),
+          sql`not exists (select from reception_check_in c where c.organization_id = ${appointmentRecords.organizationId} and c.appointment_id = ${appointmentRecords.id})`));
         await admin.db.update(memberships).set({ status: 'inactive' }).where(eq(memberships.id, fixture.membershipId));
       }
     } finally {
@@ -36,7 +37,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-06', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', 'phase-07', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -204,6 +205,46 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   } finally {
     await visitor.close();
   }
+
+  const checker = connect(databaseConfig('migration', true));
+  try {
+    const [membership] = await checker.db.select().from(memberships).where(eq(memberships.id, clinic.membershipId));
+    const [patient] = await checker.db.select().from(patients).where(and(eq(patients.organizationId, clinic.id), eq(patients.externalCode, 'SINTETICO-NAVEGADOR')));
+    const [service] = await checker.db.select().from(services).where(eq(services.organizationId, clinic.id));
+    if (!membership || !patient || !service) throw new Error('A recepção precisa dos cadastros da clínica.');
+    const slot = await checker.pool.query<{ start: Date; end: Date }>(`
+      SELECT s.start, s.start + interval '30 minutes' AS end
+      FROM generate_series(
+        date_trunc('day', statement_timestamp(), 'America/Sao_Paulo'),
+        date_trunc('day', statement_timestamp(), 'America/Sao_Paulo') + interval '23 hours 30 minutes', interval '30 minutes'
+      ) AS s(start)
+      WHERE NOT EXISTS (
+        SELECT FROM appointment a WHERE a.professional_user_id = $1 AND a.status IN ('pending', 'confirmed')
+          AND tstzrange(a.starts_at, a.ends_at, '[)') && tstzrange(s.start, s.start + interval '30 minutes', '[)')
+      ) ORDER BY s.start LIMIT 1
+    `, [membership.userId]);
+    const times = slot.rows[0];
+    if (!times) throw new Error('Nenhum horário de teste está disponível hoje.');
+    await checker.db.insert(appointmentRecords).values({
+      organizationId: clinic.id, patientId: patient.id, serviceId: service.id, professionalId: clinic.membershipId,
+      professionalUserId: membership.userId, serviceLabel: service.name, startsAt: times.start, endsAt: times.end,
+      creationKey: crypto.randomUUID(),
+    });
+  } finally {
+    await checker.close();
+  }
+  await page.getByRole('button', { name: 'Recepção', exact: true }).click();
+  await page.getByRole('button', { name: 'Registrar chegada', exact: true }).click();
+  await page.getByRole('button', { name: 'Iniciar atendimento', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Fila da recepção' })).toContainText('Em atendimento');
+  await page.screenshot({ path: evidence('recepcao'), fullPage: true });
+  await page.getByRole('button', { name: 'Finalizar atendimento', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Indicação de retorno', exact: true }).selectOption('months');
+  await page.getByLabel('Quantidade', { exact: true }).fill('3');
+  await page.getByRole('button', { name: 'Concluir atendimento', exact: true }).click();
+  await page.getByRole('button', { name: 'Retornos', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Retornos solicitados', exact: true })).toContainText('Pendente');
+  await page.screenshot({ path: evidence('retorno'), fullPage: true });
 
   await page.getByRole('button', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();

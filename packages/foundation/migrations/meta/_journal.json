@@ -176,6 +176,20 @@
       "when": 1795766720456,
       "tag": "0024_waitlist_flows",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795767244951,
+      "tag": "0025_reception_and_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795767246560,
+      "tag": "0026_reception_flows",
+      "breakpoints": true
     }
   ]
 }

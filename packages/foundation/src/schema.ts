@@ -1,4 +1,5 @@
 export * from './core-schema.js';
 export * from './clinic-schema.js';
 export * from './health-schema.js';
+export * from './reception-schema.js';
 export * from './waitlist-schema.js';

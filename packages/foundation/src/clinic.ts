@@ -53,6 +53,7 @@ export function readClinic(db: Database, actorId: string, organizationId: string
       canAccessSchedule: grants.has(organizationPermissions.scheduleRequest) || grants.has(organizationPermissions.scheduleReview),
       canViewPatients: grants.has(organizationPermissions.patientRead),
       canUseAgenda: grants.has(organizationPermissions.agendaManage),
+      canUseReception: grants.has(organizationPermissions.receptionView) || grants.has(organizationPermissions.encounterOwn),
       configured: settings?.step === 7,
       setup: canConfigure ? (settings ?? { step: 1 }) : null,
       specialties: catalog,
