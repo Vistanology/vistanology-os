@@ -208,6 +208,18 @@ progress { accent-color: var(--brand); height: 10px; width: 100%; }
 .catalog-forms form { align-content: start; }
 .organization-list .schedule-entry { flex-wrap: wrap; }
 .schedule-entry .clinic-actions { align-items: start; }
+.clinic-section .patient-search { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-block-end: 12px; }
+.patient-search label { flex: 1 1 210px; }
+.clinic-section > button + .organization-list { margin-block-start: 12px; }
+.agenda-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 12px; }
+.import-review { max-block-size: 300px; overflow: auto; }
+.calendar-days { display: grid; gap: 5px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 93px), 1fr)); }
+.calendar-days button { display: grid; gap: 3px; text-align: start; min-block-size: 68px; padding: 7px; }
+.calendar-days span { color: var(--muted); font-weight: 400; font-size: .82rem; overflow-wrap: anywhere; }
+@media (min-width: 900px) {
+  .calendar-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .calendar-days button:first-child { grid-column-start: var(--first-calendar-day, auto); }
+}
 
 @media (max-width: 720px) {
   .auth-shell { grid-template-columns: 1fr; grid-template-rows: minmax(110px, 20dvh) 1fr; }

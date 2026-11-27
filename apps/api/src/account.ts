@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import {
-  acceptInvitation, invitationRole, issueInvitation, listInvitations, readPreferences, savePreferences,
+  acceptInvitation, findSessionToken, invitationRole, issueInvitation, listAccountSessions, listInvitations, readPreferences, savePreferences,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 
@@ -65,11 +65,7 @@ export function registerAccount(app: FastifyInstance, db: Database, auth: Auth, 
   app.get('/api/account/sessions', async (request, reply) => {
     const self = await authenticate(request, reply);
     if (!self) return;
-    const sessions = await auth.api.listSessions({ headers: self.headers });
-    return sessions.map((item) => ({
-      id: item.id, userAgent: item.userAgent, lastSeenAt: item.updatedAt,
-      startedAt: item.createdAt, current: item.id === self.session.id,
-    })).sort((a, b) => Number(b.current) - Number(a.current) || b.startedAt.getTime() - a.startedAt.getTime());
+    return listAccountSessions(db, self.user.id, self.session.id);
   });
 
   app.delete('/api/account/sessions/:id', async (request, reply) => {
@@ -77,11 +73,10 @@ export function registerAccount(app: FastifyInstance, db: Database, auth: Auth, 
     if (!self) return;
     const values = params.safeParse(request.params);
     if (!values.success) return reply.code(404).send({ message: 'Sessão indisponível.' });
-    const sessions = await auth.api.listSessions({ headers: self.headers });
-    const details = sessions.find((entry) => entry.id === values.data.id);
-    if (!details) return reply.code(404).send({ message: 'Sessão indisponível.' });
-    if (details.id === self.session.id) return reply.code(409).send({ message: 'Use a ação Sair para encerrar a sessão atual.' });
-    await auth.api.revokeSession({ headers: self.headers, body: { token: details.token } });
+    if (values.data.id === self.session.id) return reply.code(409).send({ message: 'Use a ação Sair para encerrar a sessão atual.' });
+    const token = await findSessionToken(db, self.user.id, values.data.id);
+    if (!token) return reply.code(404).send({ message: 'Sessão indisponível.' });
+    await auth.api.revokeSession({ headers: self.headers, body: { token } });
     return { revoked: true };
   });
 

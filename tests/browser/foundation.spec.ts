@@ -5,7 +5,7 @@ import { databaseConfig, localDirectory } from '../../packages/foundation/src/co
 import { connect } from '../../packages/foundation/src/database.js';
 import { memberships, user } from '../../packages/foundation/src/schema.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
-import { createClinicFixture } from '../clinic-fixture.js';
+import { createClinicFixture, nextWeekday } from '../clinic-fixture.js';
 
 const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture>> }>({
   clinic: async ({ baseURL }, use) => {
@@ -33,7 +33,7 @@ test('troca de estabelecimento, retoma o onboarding e atualiza a conta', async (
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-03', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', 'phase-04', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -89,6 +89,50 @@ test('troca de estabelecimento, retoma o onboarding e atualiza a conta', async (
   await page.getByRole('button', { name: 'Aprovar', exact: true }).click();
   await expect(page.getByText('Segunda-feira · Aprovada', { exact: true })).toBeVisible();
   await page.screenshot({ path: evidence('aprovacao'), fullPage: true });
+  await page.getByRole('button', { name: 'Pacientes', exact: true }).click();
+  await page.getByRole('button', { name: 'Cadastrar paciente', exact: true }).click();
+  await page.getByLabel('Nome do paciente').fill('Paciente Sintético de Navegador');
+  await page.getByLabel('Identificador administrativo').fill('SINTETICO-NAVEGADOR');
+  await page.getByRole('button', { name: 'Salvar cadastro', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Resultados de pacientes' })).toContainText('Paciente Sintético de Navegador');
+  await page.screenshot({ path: evidence('pacientes'), fullPage: true });
+  await page.getByText('Importar pacientes', { exact: true }).click();
+  await page.getByRole('form', { name: 'Arquivo de pacientes' }).locator('input[type=file]').setInputFiles({
+    name: 'pacientes-sinteticos.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('nome,email\nPessoa Sintética Importada,importada@vista-demo.test\n'),
+  });
+  await page.getByRole('button', { name: 'Preparar importação', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Coluna de Nome', exact: true }).selectOption({ label: 'nome' });
+  await page.getByRole('combobox', { name: 'Coluna de E-mail', exact: true }).selectOption({ label: 'email' });
+  await page.getByRole('button', { name: 'Revisar registros', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Prévia da importação' })).toContainText('Pessoa Sintética Importada');
+  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
+  await expect(page.getByText('1 importados · 0 inválidos · 0 duplicados · 0 avisos ignorados.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Agenda', exact: true }).click();
+  await page.getByLabel('Data da agenda').fill(nextWeekday(1));
+  await page.getByText('Vincular serviço a profissional', { exact: true }).click();
+  await page.getByRole('button', { name: 'Vincular serviço', exact: true }).click();
+  await page.getByRole('button', { name: 'Novo agendamento', exact: true }).click();
+  const booking = page.getByRole('form', { name: 'Novo agendamento' });
+  await booking.getByRole('combobox', { name: 'Paciente', exact: true }).selectOption({ label: 'Paciente Sintético de Navegador' });
+  await booking.getByRole('combobox', { name: 'Serviço', exact: true }).selectOption({ label: 'Avaliação inicial' });
+  await booking.getByRole('combobox', { name: 'Profissional', exact: true }).selectOption({ label: demo.professional.name });
+  await booking.getByRole('button', { name: 'Confirmar agendamento', exact: true }).click();
+  const appointments = page.getByRole('list', { name: 'Agendamentos', exact: true });
+  await expect(appointments).toContainText('09:00 · Paciente Sintético de Navegador');
+  await page.screenshot({ path: evidence('agenda'), fullPage: true });
+  await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('month');
+  await expect(page.getByLabel('Calendário mensal')).toContainText('1 atendimento');
+  await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('day');
+  await page.getByRole('button', { name: 'Reagendar', exact: true }).click();
+  await page.getByLabel('Horário disponível').selectOption({ label: '09:30' });
+  await page.getByRole('button', { name: 'Confirmar reagendamento', exact: true }).click();
+  await expect(appointments).toContainText('09:30 · Paciente Sintético de Navegador');
+  await page.getByRole('button', { name: 'Cancelar agendamento', exact: true }).click();
+  await page.getByLabel('Motivo do cancelamento', { exact: true }).fill('Cancelamento sintético no navegador');
+  await page.getByRole('button', { name: 'Confirmar cancelamento', exact: true }).click();
+  await expect(appointments).toContainText('Cancelado');
 
   await page.getByRole('button', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();

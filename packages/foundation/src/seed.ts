@@ -50,6 +50,10 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       { code: organizationPermissions.viewProfessionals, description: 'Visualizar os profissionais da clínica' },
       { code: organizationPermissions.scheduleRequest, description: 'Solicitar mudança nos próprios horários' },
       { code: organizationPermissions.scheduleReview, description: 'Decidir solicitações de horários da clínica' },
+      { code: organizationPermissions.patientRead, description: 'Consultar cadastros administrativos de pacientes' },
+      { code: organizationPermissions.patientWrite, description: 'Cadastrar e editar pacientes' },
+      { code: organizationPermissions.patientImport, description: 'Importar cadastros administrativos de pacientes' },
+      { code: organizationPermissions.agendaManage, description: 'Consultar e alterar os agendamentos da clínica' },
     ]).onConflictDoNothing();
     await tx.insert(schema.platformGrants).values({ userId: operator, permission: 'platform.organizations.manage' }).onConflictDoNothing();
 
@@ -68,6 +72,10 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       ids[fixture.slug] = organization.id;
 
       const organizationId = organization.id;
+      await tx.insert(schema.patients).values({
+        organizationId, name: fixture.slug === demo.cali.slug ? 'Paciente Sintético Cali' : 'Paciente Sintético Fortune',
+        externalCode: 'DEMO-001', creationKey: 'a150f6f7-6bfd-40e7-93a6-c89cd241df2a',
+      }).onConflictDoNothing();
       const [entitlement] = await tx.select().from(schema.entitlements).where(eq(schema.entitlements.organizationId, organizationId));
       if (!entitlement) {
         const [contract] = await tx.insert(schema.contracts).values({
@@ -93,10 +101,16 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
           view, { ...view, permission: organizationPermissions.rename }, { ...view, permission: organizationPermissions.invite },
           { ...view, permission: organizationPermissions.configureClinic }, { ...view, permission: organizationPermissions.viewProfessionals },
           { ...view, permission: organizationPermissions.scheduleRequest }, { ...view, permission: organizationPermissions.scheduleReview },
+          { ...view, permission: organizationPermissions.patientRead }, { ...view, permission: organizationPermissions.patientWrite },
+          { ...view, permission: organizationPermissions.patientImport },
+          { ...view, permission: organizationPermissions.agendaManage },
         ];
         if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.scheduleRequest }];
         return ['administrator', 'manager', 'reception'].includes(role.code)
-          ? [view, { ...view, permission: organizationPermissions.viewProfessionals }]
+          ? [view, { ...view, permission: organizationPermissions.viewProfessionals },
+            { ...view, permission: organizationPermissions.patientRead }, { ...view, permission: organizationPermissions.patientWrite },
+            { ...view, permission: organizationPermissions.patientImport },
+            { ...view, permission: organizationPermissions.agendaManage }]
           : [view];
       });
       await tx.insert(schema.rolePermissions).values(grants).onConflictDoNothing();

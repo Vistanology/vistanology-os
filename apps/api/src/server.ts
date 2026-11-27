@@ -5,7 +5,11 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { AccessError, ClinicConflict, listOrganizations, readOrganization, renameOrganization } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { registerAccount } from './account.js';
+import { registerAgenda } from './agenda.js';
 import { registerClinic } from './clinic.js';
+import { registerInsurance } from './insurance.js';
+import { registerPatients } from './patients.js';
+import { registerPatientImport } from './patient-import.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
 const renameBody = z.strictObject({ name: z.string().trim().min(2).max(120) });
@@ -35,6 +39,9 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
       });
     }
     if (error instanceof ClinicConflict) return reply.code(409).send({ message: error.message });
+    if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23P01') {
+      return reply.code(409).send({ message: 'Este horário está indisponível. Escolha outro horário.' });
+    }
     if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23505') {
       return reply.code(409).send({ message: 'Já existe um registro com estes dados.' });
     }
@@ -112,6 +119,10 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
   });
 
   registerAccount(app, db, auth, origin);
+  registerAgenda(app, db, auth, origin);
   registerClinic(app, db, auth, origin);
+  registerInsurance(app, db, auth, origin);
+  registerPatients(app, db, auth, origin);
+  registerPatientImport(app, db, auth, origin);
   return app;
 }

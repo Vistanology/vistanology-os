@@ -6,7 +6,8 @@
 | 01 · Fundação | Implementada e testada localmente | PostgreSQL 18.7, sessão persistente, vínculos e permissões, entitlements, RLS, auditoria, outbox, worker e seeds. Nove testes de integração e duas jornadas no Edge. |
 | 02 · Vistanology OS | Núcleo implementado e testado | Central, perfil, preferência, sessões, convites e troca de estabelecimento. Compromissos e notificações serão conectados pelos respectivos módulos. |
 | 03 · Vista Saúde Core | Núcleo implementado e testado | Seis etapas retomáveis, visão da clínica, catálogo, atuação profissional do proprietário e mudança semanal com aprovação e histórico. Gestão completa da equipe, configurações amplas e indicadores dependentes de outros módulos seguem abertos. |
-| 04 · Agenda e pacientes | Em preparação | Integrar disponibilidade semanal a pacientes, serviços e ocupações transacionais. |
-| 05–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
+| 04 · Agenda e pacientes | Núcleo implementado e testado | Pacientes, histórico, importação CSV/XLSX, agenda em quatro vistas, bloqueios de dia, concorrência entre clínicas e elegibilidade administrativa de convênio. Arrastar e soltar, intervalos e exceções intradiárias seguem abertos. |
+| 05 · Experiência pública | Em preparação | Link opt-in por clínica, com publicação de combinações elegíveis e credenciais temporárias por reserva. |
+| 06–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
 
 A demonstração local cobre a fundação. A demonstração comercial do Vista Saúde, a homologação externa e a produção estão pendentes. E-mail de verificação e recuperação usa caixa local simulada.

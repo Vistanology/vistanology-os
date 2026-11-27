@@ -16,8 +16,15 @@ function shiftWhere(scope: ChangeContext) {
     eq(professionalHours.weekday, scope.weekday));
 }
 
-async function lockShift(tx: Transaction, { organizationId, membershipId, weekday }: ChangeContext) {
+export async function lockShift(tx: Transaction, { organizationId, membershipId, weekday }: ChangeContext) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'schedule:' + organizationId + ':' + membershipId + ':' + weekday}, 0))`);
+}
+
+async function checkNewHours(tx: Transaction, scope: ChangeContext, hours: Hours) {
+  const { rows } = await tx.execute(sql`select vista_private.can_shift_hours(
+    ${scope.organizationId}, ${scope.membershipId}, ${scope.weekday}, ${hours.opensAt}, ${hours.closesAt}
+  ) as allowed`);
+  if (rows[0]?.allowed !== true) throw new ClinicConflict('O horário proposto conflita com agendamentos futuros.');
 }
 
 async function currentShift(tx: Transaction, scope: ChangeContext) {
@@ -95,7 +102,10 @@ export function requestScheduleChange(
       status: immediate ? 'approved' : 'pending', decidedBy: immediate ? actorId : null, decidedAt: immediate ? new Date() : null,
     }).returning();
     if (!change) throw new Error('A solicitação não foi registrada.');
-    if (immediate) await updateShift(tx, scope, { opensAt: input.opensAt, closesAt: input.closesAt });
+    if (immediate) {
+      await checkNewHours(tx, scope, input);
+      await updateShift(tx, scope, { opensAt: input.opensAt, closesAt: input.closesAt });
+    }
     await recordChange(tx, actorId, organizationId, change.id, correlationId, immediate ? 'clinic.schedule.decided' : 'clinic.schedule.requested');
     return change;
   });
@@ -123,7 +133,9 @@ export function decideScheduleChange(
       if ((previous?.revision ?? 0) !== change.previousRevision) {
         throw new ClinicConflict('O horário mudou desde a solicitação. Revise a proposta antes de decidir.');
       }
-      await updateShift(tx, scope, { opensAt: change.proposedOpensAt, closesAt: change.proposedClosesAt });
+      const requested = { opensAt: change.proposedOpensAt, closesAt: change.proposedClosesAt };
+      await checkNewHours(tx, scope, requested);
+      await updateShift(tx, scope, requested);
     }
 
     const [result] = await tx.update(scheduleChanges).set({ status: decision, decidedBy: actorId, decidedAt: new Date() })

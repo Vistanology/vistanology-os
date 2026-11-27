@@ -1,14 +1,21 @@
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { renamedEvent, setOrganization } from './access.js';
+import { agendaEvents } from './agenda.js';
 import { clinicEvents } from './clinic.js';
 import type { Database, Transaction } from './database.js';
 import { invitationAccepted, invitationIssued } from './invitations.js';
+import { insuranceEvents } from './insurance.js';
+import { patientEvents } from './patients.js';
+import { patientImportEvent } from './patient-import.js';
 import { scheduleEvents } from './schedules.js';
 import { outbox, processedEvents } from './schema.js';
 
 const leaseSchema = z.object({ id: z.uuid(), organization_id: z.uuid(), lease_token: z.uuid() });
-const events = new Set([renamedEvent, invitationIssued, invitationAccepted, ...clinicEvents, ...scheduleEvents]);
+const events = new Set([
+  renamedEvent, invitationIssued, invitationAccepted, ...clinicEvents, ...scheduleEvents, ...patientEvents, ...agendaEvents, ...insuranceEvents,
+  patientImportEvent,
+]);
 type Lease = z.infer<typeof leaseSchema>;
 
 export async function claimEvent(db: Database): Promise<Lease | undefined> {

@@ -11,6 +11,10 @@ export const organizationPermissions = {
   viewProfessionals: 'clinic.professionals.view',
   scheduleRequest: 'clinic.schedule.request',
   scheduleReview: 'clinic.schedule.review',
+  patientRead: 'patient.read',
+  patientWrite: 'patient.write',
+  patientImport: 'patient.import',
+  agendaManage: 'appointment.manage',
 } as const;
 export const renamedEvent = 'organization.renamed';
 

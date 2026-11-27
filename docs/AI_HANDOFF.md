@@ -10,4 +10,6 @@ O núcleo da fase 02 inclui perfil, preferências, sessões e convites. O aceite
 
 O núcleo da fase 03 implementa onboarding em seis etapas, catálogo e aprovação de horário semanal. Quatorze testes de integração e duas jornadas no Edge foram verificados. [Evidência da fase 03](../reports/phase-03/verification.md)
 
-Tarefa seguinte: adicionar pacientes e agenda. A aprovação de mudança semanal já verifica revisão e vínculo. Quando houver ocupações, integre sua validação à aprovação antes de liberar a agenda.
+A fase 04 tem pacientes, importação, convênios e agenda com ocupação protegida, inclusive para um profissional em clínicas distintas. A revisão de horários integra a verificação de ocupações futuras. Foram confirmados 17 testes de integração e duas jornadas no Edge. [Evidência da fase 04](../reports/phase-04/verification.md)
+
+Tarefa seguinte: canal público. Reutilize o cálculo de disponibilidade e mantenha leitura anônima limitada a combinações publicadas. O índice de exclusão deve proteger também reservas pendentes quando a máquina de estados for estendida.

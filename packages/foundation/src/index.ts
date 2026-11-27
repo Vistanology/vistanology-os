@@ -1,4 +1,5 @@
 export * from './access.js';
+export * from './agenda.js';
 export * from './account.js';
 export * from './auth.js';
 export * from './clinic.js';
@@ -6,5 +7,9 @@ export * from './clinic-contracts.js';
 export * from './config.js';
 export * from './database.js';
 export * from './invitations.js';
+export * from './insurance.js';
+export * from './import-parser.js';
 export * from './outbox.js';
+export * from './patient-import.js';
+export * from './patients.js';
 export * from './schedules.js';

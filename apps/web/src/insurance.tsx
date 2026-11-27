@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { request } from './api.js';
+
+type Option = { id: string; name: string };
+type Rule = {
+  planId: string; professionalId: string; serviceId: string; amountCents: number;
+  expectedDays: number; authorizationRequired: boolean; active: boolean;
+};
+type Catalog = {
+  providers: Option[]; plans: (Option & { provider: string })[]; rules: Rule[];
+  services: Option[]; professionals: Option[]; links: { serviceId: string; professionalId: string }[];
+};
+
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+function cents(input: string) {
+  const [whole, decimals] = input.split('.');
+  return Number(whole) * 100 + Number((decimals ?? '').padEnd(2, '0'));
+}
+
+export function InsurancePanel({ organizationId }: { organizationId: string }) {
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [service, setService] = useState('');
+  const [editing, setEditing] = useState<Rule | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const base = '/organizations/' + organizationId + '/insurance';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<Catalog>(base, 'GET', undefined, controller.signal).then(setCatalog)
+      .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar os convênios.'); });
+    return () => controller.abort();
+  }, [base]);
+
+  async function save(event: FormEvent<HTMLFormElement>, type: 'providers' | 'plans' | 'eligibility') {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const input = type === 'providers' ? { name: data.get('name') } : type === 'plans'
+      ? { providerId: data.get('providerId'), name: data.get('name') }
+      : {
+        planId: data.get('planId'), serviceId: data.get('serviceId'), professionalId: data.get('professionalId'),
+        amountCents: cents(String(data.get('amount'))), expectedDays: Number(data.get('expectedDays')),
+        authorizationRequired: data.has('authorizationRequired'), active: data.has('active'),
+      };
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      await request(base + '/' + type, type === 'eligibility' ? 'PUT' : 'POST', input);
+      form.reset();
+      if (type === 'eligibility') { setEditing(null); setService(''); }
+      setCatalog(await request<Catalog>(base));
+      setSuccess('Configuração de convênio salva.');
+    } catch {
+      setError('Não foi possível salvar. Confira os campos e o vínculo entre profissional e serviço.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const matches = catalog?.professionals.filter((person) =>
+    catalog.links.some((link) => link.professionalId === person.id && link.serviceId === service));
+  return <section className="clinic-section" aria-label="Convênios">
+    <h3>Convênios</h3>
+    {error && <p className="error" role="alert">{error}</p>}
+    {success && <p className="notice" role="status">{success}</p>}
+    {!catalog && !error && <p role="status">Carregando convênios…</p>}
+    {!!catalog?.plans.length && <ul aria-label="Planos" className="organization-list">{catalog.plans.map((plan) =>
+      <li key={plan.id}><div><strong>{plan.name}</strong><span>{plan.provider}</span></div></li>)}</ul>}
+    <div className="catalog-forms">
+      <form onSubmit={(event) => void save(event, 'providers')}>
+        <label>Nome da operadora<input name="name" minLength={2} maxLength={120} required /></label>
+        <button className="primary" disabled={busy}>Adicionar operadora</button>
+      </form>
+      {!!catalog?.providers.length && <form onSubmit={(event) => void save(event, 'plans')}>
+        <label>Operadora<select name="providerId">{catalog.providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Nome do plano<input name="name" minLength={2} maxLength={120} required /></label>
+        <button className="primary" disabled={busy}>Adicionar plano</button>
+      </form>}
+    </div>
+    {!!catalog?.rules.length && <ul className="organization-list" aria-label="Elegibilidade cadastrada">{catalog.rules.map((rule) =>
+      <li key={[rule.planId, rule.serviceId, rule.professionalId].join('-')}><div>
+        <strong>{catalog.plans.find((item) => item.id === rule.planId)?.name}</strong>
+        <span>{catalog.services.find((item) => item.id === rule.serviceId)?.name} · {catalog.professionals.find((item) => item.id === rule.professionalId)?.name}</span>
+        <span>{brl.format(rule.amountCents / 100)} · {rule.expectedDays} dias · {rule.active ? 'Ativa' : 'Inativa'}</span>
+      </div><button type="button" className="secondary" disabled={busy} onClick={() => { setEditing(rule); setService(rule.serviceId); }}>Editar condição</button></li>)}</ul>}
+    {!!catalog?.plans.length && !!catalog.links.length && <form key={editing ? [editing.planId, editing.serviceId, editing.professionalId].join('-') : 'new'}
+      onSubmit={(event) => void save(event, 'eligibility')} aria-label="Elegibilidade de convênio">
+      <label>Plano<select name="planId" defaultValue={editing?.planId}>{catalog.plans.map((item) => <option key={item.id} value={item.id}>{item.provider} · {item.name}</option>)}</select></label>
+      <label>Serviço habilitado<select name="serviceId" value={service} required onChange={(event) => setService(event.target.value)}>
+        <option value="">Selecionar</option>{catalog.services.filter((item) => catalog.links.some((link) => link.serviceId === item.id))
+          .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>
+      <label>Profissional habilitado<select name="professionalId" defaultValue={editing?.professionalId} required>
+        <option value="">Selecionar</option>{matches?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>
+      <label>Valor previsto em reais<input name="amount" type="number" step="0.01" min={0} max={100000} required
+        defaultValue={editing ? (editing.amountCents / 100).toFixed(2) : ''} /></label>
+      <label>Prazo previsto de recebimento em dias<input name="expectedDays" type="number" min={0} max={365} required defaultValue={editing?.expectedDays ?? 30} /></label>
+      <fieldset className="choices"><legend>Condições</legend>
+        <label><input type="checkbox" name="authorizationRequired" defaultChecked={editing?.authorizationRequired} />Exige autorização da operadora</label>
+        <label><input type="checkbox" name="active" defaultChecked={editing?.active ?? true} />Condição ativa</label>
+      </fieldset>
+      <button className="primary" disabled={busy}>Salvar elegibilidade</button>
+    </form>}
+  </section>;
+}

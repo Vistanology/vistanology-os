@@ -8,3 +8,4 @@
 - Adicionada a interface conectada de autenticação e troca de estabelecimento.
 - Adicionados perfil, fuso pessoal, sessões e convites com aceite transacional na central.
 - Adicionados onboarding retomável, visão da clínica, catálogo, perfil profissional e aprovação de mudanças de horário.
+- Adicionados cadastro e importação de pacientes, convênios administrativos e calendário com ocupação protegida no PostgreSQL.

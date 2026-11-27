@@ -34,7 +34,7 @@ export const memberships = pgTable('membership', {
   userId: uuid('user_id').notNull().references(() => user.id),
   status: membershipStatus().notNull().default('active'),
   createdAt: time('created_at').notNull().defaultNow(),
-}, (t) => [unique().on(t.organizationId, t.id), unique().on(t.userId, t.organizationId)]);
+}, (t) => [unique().on(t.organizationId, t.id), unique().on(t.userId, t.organizationId), unique().on(t.organizationId, t.id, t.userId)]);
 
 export const roles = pgTable('organization_role', {
   id: id(),

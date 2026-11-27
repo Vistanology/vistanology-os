@@ -3,6 +3,12 @@ import { organizationPermissions, vistaSaude } from '../packages/foundation/src/
 import type { Database } from '../packages/foundation/src/database.js';
 import * as schema from '../packages/foundation/src/schema.js';
 
+export function nextWeekday(weekday: number) {
+  const date = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000);
+  date.setUTCDate(date.getUTCDate() + (weekday - date.getUTCDay() + 7) % 7);
+  return date.toISOString().slice(0, 10);
+}
+
 export function createClinicFixture(db: Database, ownerId: string) {
   const slug = 'clinica-teste-' + randomUUID();
   return db.transaction(async (tx) => {

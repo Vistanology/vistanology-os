@@ -1,0 +1,313 @@
+import { useEffect, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
+import { ApiError, request } from './api.js';
+
+type Option = { id: string; name: string };
+type Appointment = {
+  id: string; patientName: string | null; professionalId: string; serviceId: string; serviceLabel: string;
+  startsAt: string; endsAt: string; status: 'confirmed' | 'cancelled'; insurancePlanId: string | null;
+};
+type AgendaData = {
+  rows: Appointment[]; staff: Option[]; services: (Option & { specialtyId: string })[];
+  links: { serviceId: string; professionalId: string }[];
+  blocks: { id: string; reason: string; professionalId: string | null }[];
+  plans: (Option & { provider: string })[];
+  insuranceLinks: { planId: string; serviceId: string; professionalId: string; authorizationRequired: boolean }[];
+  careMode: 'particular' | 'insurance' | 'both';
+  timeZone: string; canConfigure: boolean;
+};
+type Slot = { startsAt: string; endsAt: string };
+type View = 'day' | 'week' | 'month' | 'list';
+const views = { day: 'Diária', week: 'Semanal', month: 'Mensal', list: 'Lista' } as const;
+
+function dayInZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  return ['year', 'month', 'day'].map((part) => parts.find((entry) => entry.type === part)?.value).join('-');
+}
+
+function dateAt(day: string, offset: number) {
+  const date = new Date(day + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function range(day: string, view: View) {
+  const date = new Date(day + 'T00:00:00Z');
+  if (view === 'month') {
+    const first = day.slice(0, 7) + '-01';
+    const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    return { first, last };
+  }
+  if (view === 'week') {
+    const monday = dateAt(day, -(date.getUTCDay() || 7) + 1);
+    return { first: monday, last: dateAt(monday, 6) };
+  }
+  return { first: day, last: view === 'list' ? dateAt(day, 6) : day };
+}
+
+function time(instant: string, timeZone: string) {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(instant));
+}
+
+export function AgendaPanel({ organizationId, timeZone, specialties }: { organizationId: string; timeZone: string; specialties: Option[] }) {
+  const [day, setDay] = useState(() => dayInZone(new Date(), timeZone));
+  const [view, setView] = useState<View>('day');
+  const [professionalFilter, setProfessionalFilter] = useState('');
+  const [specialtyFilter, setSpecialtyFilter] = useState('');
+  const [agenda, setAgenda] = useState<AgendaData | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [booking, setBooking] = useState<Appointment | 'new' | null>(null);
+  const [cancelling, setCancelling] = useState<Appointment | null>(null);
+  const base = '/organizations/' + organizationId + '/agenda';
+  const { first, last } = range(day, view);
+
+  useEffect(() => {
+    if (!day) return;
+    const controller = new AbortController();
+    setAgenda(null);
+    request<AgendaData>(base + '?day=' + first + '&through=' + last, 'GET', undefined, controller.signal).then(setAgenda)
+      .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar a agenda.'); });
+    return () => controller.abort();
+  }, [base, day, first, last, refresh]);
+
+  function refreshDay(date?: string) {
+    if (date) setDay(date);
+    setError('');
+    setRefresh((count) => count + 1);
+  }
+
+  async function mutate(operation: () => Promise<unknown>, success: string) {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await operation();
+      setMessage(success);
+      refreshDay();
+      setCancelling(null);
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.status === 409
+        ? 'Este dia possui atendimentos ou o horário está indisponível.'
+        : 'Não foi possível concluir. Confira os dados e tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function saveLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    void mutate(() => request(base + '/links', 'POST', { professionalId: fields.get('professionalId'), serviceId: fields.get('serviceId') }),
+      'Serviço vinculado ao profissional.');
+  }
+
+  function saveBlock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    void mutate(() => request(base + '/blocks', 'POST', { day, professionalId: fields.get('professionalId') || null, reason: fields.get('reason') }),
+      'Bloqueio registrado.');
+  }
+
+  const rows = agenda?.rows.filter((item) => (!professionalFilter || item.professionalId === professionalFilter)
+    && (!specialtyFilter || agenda.services.find((service) => service.id === item.serviceId)?.specialtyId === specialtyFilter)) ?? [];
+  const calendar = view === 'week' || view === 'month';
+  const days = Array.from({ length: (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1 }, (_, offset) => dateAt(first, offset));
+  return <section className="clinic-section" aria-label="Agenda">
+    <h3>Agenda</h3>
+    <div className="agenda-heading">
+      <label>Data da agenda<input type="date" value={day} onChange={(event) => {
+        const date = event.target.value;
+        if (date) { setDay(date); setBooking(null); setCancelling(null); setError(''); setMessage(''); }
+      }} /></label>
+      <label>Visualização<select value={view} onChange={(event) => {
+        setView(event.target.value as View); setBooking(null); setCancelling(null);
+      }}>{Object.entries(views).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      {view === 'day' && !!agenda?.links.length && !booking && <button type="button" className="primary" onClick={() => setBooking('new')}>Novo agendamento</button>}
+    </div>
+    {agenda && <div className="agenda-heading">
+      <label>Filtrar por profissional<select value={professionalFilter} onChange={(event) => setProfessionalFilter(event.target.value)}>
+        <option value="">Todos</option>{agenda.staff.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>
+      {!!specialties.length && <label>Filtrar por especialidade<select value={specialtyFilter} onChange={(event) => setSpecialtyFilter(event.target.value)}>
+        <option value="">Todas</option>{specialties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>}
+    </div>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {message && <p className="notice" role="status">{message}</p>}
+    {!agenda && !error && <p role="status">Carregando agenda…</p>}
+    {!agenda && error && <button type="button" className="secondary" onClick={() => refreshDay()}>Tentar novamente</button>}
+    {agenda && booking && <BookingForm key={booking === 'new' ? 'new' : booking.id} base={base} organizationId={organizationId} agenda={agenda} selected={booking} day={day}
+      onClose={() => setBooking(null)} onSaved={(date) => { setBooking(null); setMessage('Agendamento salvo.'); refreshDay(date); }} />}
+    {agenda && calendar && <div className="calendar-days" aria-label={view === 'month' ? 'Calendário mensal' : 'Calendário semanal'}>{days.map((date) => {
+      const count = rows.filter((item) => dayInZone(new Date(item.startsAt), timeZone) === date && item.status === 'confirmed').length;
+      const position = date === first && view === 'month' ? { '--first-calendar-day': new Date(date + 'T00:00:00Z').getUTCDay() || 7 } as CSSProperties : undefined;
+      return <button key={date} type="button" className="secondary" style={position} onClick={() => { setDay(date); setView('day'); }}>
+        <strong>{new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' })
+          .format(new Date(date + 'T00:00:00Z'))}</strong><span>{count} {count === 1 ? 'atendimento' : 'atendimentos'}</span>
+      </button>;
+    })}</div>}
+    {agenda && !calendar && rows.length === 0 && <p>Nenhum agendamento neste período.</p>}
+    {!calendar && !!rows.length && <ul className="organization-list" aria-label="Agendamentos">
+      {rows.map((entry) => <li key={entry.id} className="schedule-entry">
+        <div>{view === 'list' && <span>{dayInZone(new Date(entry.startsAt), timeZone).split('-').reverse().join('/')}</span>}
+          <strong>{time(entry.startsAt, timeZone)} · {entry.patientName ?? 'Paciente'}</strong>
+          <span>{entry.serviceLabel} · {agenda?.staff.find((person) => person.id === entry.professionalId)?.name ?? 'Profissional'}</span>
+          <span>{entry.status === 'confirmed' ? 'Confirmado' : 'Cancelado'} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span></div>
+        {entry.status === 'confirmed' && new Date(entry.startsAt) > new Date() && <div className="clinic-actions">
+          <button type="button" className="secondary" onClick={() => { setCancelling(null); setBooking(entry); }}>Reagendar</button>
+          <button type="button" className="secondary" onClick={() => { setBooking(null); setCancelling(entry); }}>Cancelar agendamento</button>
+        </div>}
+      </li>)}
+    </ul>}
+    {cancelling && <form onSubmit={(event) => {
+      event.preventDefault();
+      const reason = new FormData(event.currentTarget).get('reason');
+      void mutate(() => request(base + '/appointments/' + cancelling.id + '/cancel', 'POST', { reason }), 'Agendamento cancelado.');
+    }}>
+      <label>Motivo do cancelamento<input name="reason" required minLength={2} maxLength={240} /></label>
+      <div className="clinic-actions"><button className="primary" disabled={busy}>Confirmar cancelamento</button>
+        <button type="button" className="secondary" onClick={() => setCancelling(null)}>Manter agendamento</button></div>
+    </form>}
+    {view === 'day' && agenda?.canConfigure && <>
+      {!!agenda.staff.length && !!agenda.services.length && <details className="invitation-form">
+        <summary>Vincular serviço a profissional</summary>
+        <form onSubmit={saveLink}>
+          <label>Profissional para serviço<select name="professionalId">{agenda.staff.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+          <label>Serviço a vincular<select name="serviceId">{agenda.services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>
+          <button className="primary" disabled={busy}>Vincular serviço</button>
+        </form>
+      </details>}
+      <details className="invitation-form">
+        <summary>Bloquear o dia selecionado</summary>
+        <form onSubmit={saveBlock}>
+          <label>Escopo do bloqueio<select name="professionalId"><option value="">Clínica inteira</option>
+            {agenda.staff.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select></label>
+          <label>Motivo do bloqueio<input name="reason" minLength={2} maxLength={240} required /></label>
+          <button className="primary" disabled={busy}>Registrar bloqueio</button>
+        </form>
+      </details>
+    </>}
+    {view === 'day' && !!agenda?.blocks.length && <ul className="organization-list" aria-label="Bloqueios">
+      {agenda.blocks.map((block) => <li key={block.id}><div><strong>{block.reason}</strong><span>
+        {block.professionalId ? agenda.staff.find((person) => person.id === block.professionalId)?.name ?? 'Profissional' : 'Clínica inteira'}
+      </span></div>
+        {agenda.canConfigure && <button type="button" className="secondary" disabled={busy} onClick={() =>
+          void mutate(() => request(base + '/blocks/' + block.id, 'DELETE'), 'Bloqueio removido.')}>Remover bloqueio</button>}
+      </li>)}
+    </ul>}
+  </section>;
+}
+
+function BookingForm({ base, organizationId, agenda, selected, day, onClose, onSaved }: {
+  base: string; organizationId: string; agenda: AgendaData; selected: Appointment | 'new'; day: string;
+  onClose: () => void; onSaved: (day: string) => void;
+}) {
+  const previous = selected === 'new' ? null : selected;
+  const [date, setDate] = useState(() => previous ? dayInZone(new Date(previous.startsAt), agenda.timeZone) : day);
+  const [serviceId, setServiceId] = useState(previous?.serviceId ?? '');
+  const [professionalId, setProfessionalId] = useState(previous?.professionalId ?? '');
+  const [insurancePlanId, setInsurancePlanId] = useState(previous?.insurancePlanId ?? '');
+  const [patientOptions, setPatientOptions] = useState<Option[]>([]);
+  const [patientQuery, setPatientQuery] = useState('');
+  const [patientSearch, setPatientSearch] = useState('');
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [key] = useState(() => crypto.randomUUID());
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (previous) return;
+    const controller = new AbortController();
+    request<{ items: Option[] }>('/organizations/' + organizationId + '/patients/search', 'POST', { search: patientSearch }, controller.signal)
+      .then(({ items }) => setPatientOptions(items))
+      .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar os pacientes.'); });
+    return () => controller.abort();
+  }, [organizationId, previous, patientSearch]);
+
+  useEffect(() => {
+    setSlots(null);
+    if (!serviceId || !professionalId || !date || (!insurancePlanId && agenda.careMode === 'insurance')) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ day: date, serviceId, professionalId });
+    if (insurancePlanId) query.set('insurancePlanId', insurancePlanId);
+    if (previous) query.set('appointmentId', previous.id);
+    request<Slot[]>(base + '/slots?' + query, 'GET', undefined, controller.signal)
+      .then((options) => setSlots(options.filter((slot) => slot.startsAt !== previous?.startsAt)))
+      .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar os horários.'); });
+    return () => controller.abort();
+  }, [agenda.careMode, base, date, professionalId, serviceId, insurancePlanId, previous, refresh]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const startsAt = fields.get('startsAt');
+    setBusy(true);
+    setError('');
+    try {
+      if (previous) {
+        await request(base + '/appointments/' + previous.id + '/reschedule', 'POST', { day: date, startsAt });
+      } else {
+        await request(base + '/appointments', 'POST', {
+          day: date, startsAt, serviceId, professionalId, patientId: fields.get('patientId'), creationKey: key,
+          insurancePlanId: insurancePlanId || undefined,
+          eligibilityVerified: fields.has('eligibilityVerified'),
+          authorizationRef: String(fields.get('authorizationRef') ?? '').trim() || undefined,
+        });
+      }
+      onSaved(date);
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.status === 409
+        ? 'O horário ficou indisponível. Escolha outro horário.'
+        : 'Não foi possível salvar o agendamento.');
+      setRefresh((count) => count + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const conditions = agenda.insuranceLinks.filter((link) => link.planId === insurancePlanId);
+  const matches = insurancePlanId ? agenda.links.filter((link) => conditions.some((rule) =>
+    rule.serviceId === link.serviceId && rule.professionalId === link.professionalId)) : agenda.links;
+  const options = agenda.staff.filter((person) => matches.some((link) => link.serviceId === serviceId && link.professionalId === person.id));
+  const authorizationRequired = conditions.some((rule) => rule.serviceId === serviceId && rule.professionalId === professionalId && rule.authorizationRequired);
+  return <form onSubmit={save} aria-label={previous ? 'Reagendar' : 'Novo agendamento'}>
+    <label>Data do atendimento<input type="date" value={date} required onChange={(event) => { setError(''); setDate(event.target.value); }} /></label>
+    {!previous && <>
+      <div className="agenda-heading">
+        <label>Nome ou código do paciente<input value={patientQuery} onChange={(event) => setPatientQuery(event.target.value)} maxLength={100} /></label>
+        <button type="button" className="secondary" onClick={() => setPatientSearch(patientQuery.trim())}>Buscar paciente</button>
+      </div>
+      <label>Paciente<select name="patientId" required><option value="">Selecionar</option>
+        {patientOptions.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+      </select></label>
+      {agenda.careMode !== 'particular' && <label>Modalidade<select value={insurancePlanId} required={agenda.careMode === 'insurance'} onChange={(event) => {
+        setInsurancePlanId(event.target.value); setServiceId(''); setProfessionalId('');
+      }}><option value="">{agenda.careMode === 'insurance' ? 'Selecione um plano' : 'Particular'}</option>
+        {agenda.plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.provider} · {plan.name}</option>)}</select></label>}
+      <label>Serviço<select value={serviceId} required onChange={(event) => { setServiceId(event.target.value); setProfessionalId(''); }}>
+        <option value="">Selecionar</option>{agenda.services.filter((service) => matches.some((link) => link.serviceId === service.id))
+          .map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>
+      <label>Profissional<select value={professionalId} required onChange={(event) => setProfessionalId(event.target.value)}>
+        <option value="">Selecionar</option>{options.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+      </select></label>
+      {insurancePlanId && <fieldset className="choices"><legend>Confirmação administrativa</legend>
+        <label><input name="eligibilityVerified" type="checkbox" required />Elegibilidade conferida com a operadora</label>
+      </fieldset>}
+      {authorizationRequired && <label>Referência da autorização<input name="authorizationRef" minLength={2} maxLength={100} required /></label>}
+    </>}
+    {error && <p role="alert" className="error">{error}</p>}
+    {slots?.length === 0 && <p>Nenhum horário disponível para esta seleção.</p>}
+    {slots && slots.length > 0 && <label>Horário disponível<select name="startsAt" required>
+      {slots.map((slot) => <option key={slot.startsAt} value={slot.startsAt}>{time(slot.startsAt, agenda.timeZone)}</option>)}
+    </select></label>}
+    <div className="clinic-actions">
+      <button className="primary" disabled={busy || !slots?.length}>{previous ? 'Confirmar reagendamento' : 'Confirmar agendamento'}</button>
+      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Voltar para agenda</button>
+    </div>
+  </form>;
+}

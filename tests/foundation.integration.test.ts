@@ -1,12 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
 import { appConfig, claimEvent, connect, createAuth, databaseConfig, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
 import { demo, demoCredentials, seedDemo } from '../packages/foundation/src/seed.js';
-import { createClinicFixture } from './clinic-fixture.js';
+import { createClinicFixture, nextWeekday } from './clinic-fixture.js';
 
 const settings = appConfig(true);
 const admin = connect(databaseConfig('migration', true));
@@ -513,5 +514,226 @@ describe('Vista Saúde Core', () => {
       eq(schema.auditEvents.resourceId, id), eq(schema.auditEvents.action, 'clinic.schedule.decided'),
     ));
     expect(events).toHaveLength(1);
+  });
+});
+
+describe('pacientes administrativos', () => {
+  it('persiste e edita cadastro, mantém telefones compartilhados e isola busca e detalhes', async () => {
+    const headers = await credentials(demo.professional.email);
+    const operator = await credentials(demo.operator.email);
+    const receptionistHeaders = await credentials(demo.receptionist.email);
+    const base = '/api/organizations/' + cali + '/patients';
+    const externalCode = randomUUID();
+    const creationKey = randomUUID();
+    const payload = {
+      name: 'Pessoa Sintética ' + creationKey.slice(-6), phone: '(00) 90000-0000',
+      email: 'paciente@vista-demo.test', externalCode, creationKey,
+    };
+    const created = await server.inject({ method: 'POST', url: base, headers: receptionistHeaders, payload });
+    expect(created.statusCode, created.payload).toBe(200);
+    expect(created.json()).toMatchObject({ phone: '+5500900000000', externalCode });
+    const patientId = created.json<{ id: string }>().id;
+    const repeated = await server.inject({ method: 'POST', url: base, headers: receptionistHeaders, payload });
+    expect(repeated.json()).toMatchObject({ id: patientId });
+    const duplicate = await server.inject({
+      method: 'POST', url: base, headers: receptionistHeaders, payload: { ...payload, creationKey: randomUUID() },
+    });
+    expect(duplicate.statusCode).toBe(409);
+    const shared = await server.inject({
+      method: 'POST', url: base, headers: receptionistHeaders,
+      payload: { ...payload, externalCode: null, creationKey: randomUUID() },
+    });
+    expect(shared.statusCode, shared.payload).toBe(200);
+    expect(shared.json<{ id: string }>().id).not.toBe(patientId);
+    expect((await server.inject({ url: base + '/' + patientId, headers: operator })).statusCode).toBe(404);
+    expect((await server.inject({
+      url: '/api/organizations/' + missFortune + '/patients/' + patientId, headers,
+    })).statusCode).toBe(403);
+    const changed = await server.inject({
+      method: 'PATCH', url: base + '/' + patientId, headers,
+      payload: { name: payload.name + ' Atualizada', phone: '', email: '', externalCode },
+    });
+    expect(changed.statusCode, changed.payload).toBe(200);
+    expect(changed.json()).toMatchObject({ id: patientId, email: null, phone: null });
+    const found = await server.inject({
+      method: 'POST', url: base + '/search', headers: receptionistHeaders, payload: { search: externalCode },
+    });
+    expect(found.json()).toMatchObject({ items: [{ id: patientId }], hasNext: false });
+  });
+
+  it('revisa CSV e XLSX, rejeita fórmulas e confirma o lote uma única vez no tenant', async () => {
+    const fixture = await createClinicFixture(admin.db, professional);
+    const headers = await credentials(demo.professional.email);
+    const other = await credentials(demo.receptionist.email);
+    const base = '/api/organizations/' + fixture.id + '/patients/imports';
+    const mapping = { name: 0, phone: 1, email: 2, externalCode: 3 };
+    const bytes = Buffer.from([
+      'nome,telefone,email,identificador', 'Paciente Importado,,importacao@vista-demo.test,IMP-001',
+      'Contato compartilhado,,importacao@vista-demo.test,IMP-002', 'Código repetido,,,IMP-001', 'Inválido,,email-invalido,IMP-003',
+    ].join('\n'));
+    const uploaded = await server.inject({
+      method: 'POST', url: base + '?format=csv', headers: { ...headers, 'content-type': 'application/octet-stream' }, payload: bytes,
+    });
+    expect(uploaded.statusCode, uploaded.payload).toBe(200);
+    expect(uploaded.json()).toMatchObject({ count: 4 });
+    const job = uploaded.json<{ id: string }>().id;
+    expect((await server.inject({ method: 'POST', url: base + '/' + job + '/preview', headers: other, payload: mapping })).statusCode).toBe(404);
+    const preview = await server.inject({ method: 'POST', url: base + '/' + job + '/preview', headers, payload: mapping });
+    expect(preview.statusCode, preview.payload).toBe(200);
+    expect(preview.json<{ state: string }[]>().map((row) => row.state)).toEqual(['valid', 'contact', 'duplicate', 'invalid']);
+    const request = {
+      method: 'POST' as const, url: base + '/' + job + '/confirm', headers, payload: { mapping, includeContactWarnings: false },
+    };
+    const responses = await Promise.all([server.inject(request), server.inject(request)]);
+    for (const response of responses) {
+      expect(response.statusCode, response.payload).toBe(200);
+      expect(response.json()).toEqual({ imported: 1, invalid: 1, duplicates: 1, warnings: 1 });
+    }
+    const [importJob] = await admin.db.select().from(schema.patientImports).where(eq(schema.patientImports.id, job));
+    expect(importJob?.matrix).toBeNull();
+    const saved = await admin.db.select().from(schema.patients).where(eq(schema.patients.organizationId, fixture.id));
+    expect(saved).toEqual([expect.objectContaining({ name: 'Paciente Importado' })]);
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Pacientes');
+    sheet.addRow(['Nome', 'Telefone', 'E-mail', 'Identificador']);
+    sheet.addRow(['Paciente de planilha', '', '', 'XLSX-001']);
+    sheet.addRow([{ formula: '1+1', result: 2 }, '', '', 'XLSX-002']);
+    const workbookBytes = Buffer.from(await workbook.xlsx.writeBuffer());
+    const xlsx = await server.inject({
+      method: 'POST', url: base + '?format=xlsx',
+      headers: { ...headers, 'content-type': 'application/octet-stream' }, payload: workbookBytes,
+    });
+    expect(xlsx.statusCode, xlsx.payload).toBe(200);
+    const xlsxPreview = await server.inject({
+      method: 'POST', url: base + '/' + xlsx.json<{ id: string }>().id + '/preview', headers, payload: mapping,
+    });
+    expect(xlsxPreview.statusCode, xlsxPreview.payload).toBe(200);
+    expect(xlsxPreview.json<{ state: string }[]>().map((row) => row.state)).toEqual(['valid', 'invalid']);
+  });
+});
+
+describe('agenda em PostgreSQL', () => {
+  it('protege a ocupação do profissional entre clínicas e preserva o histórico de alterações', async () => {
+    const a = await createClinicFixture(admin.db, professional);
+    const b = await createClinicFixture(admin.db, professional);
+    const day = nextWeekday(1);
+    const headers = await credentials(demo.professional.email);
+    const candidate = async (fixture: typeof a) => {
+      const organizationId = fixture.id;
+      await admin.db.insert(schema.professionalProfiles).values({ organizationId, membershipId: fixture.membershipId });
+      await admin.db.insert(schema.professionalHours).values({
+        organizationId, membershipId: fixture.membershipId, weekday: 1, opensAt: '09:00', closesAt: '15:00',
+      });
+      const [specialty] = await admin.db.insert(schema.specialties).values({ organizationId, name: 'Medicina', key: 'medicina' }).returning();
+      const [service] = await admin.db.insert(schema.services).values({
+        organizationId, specialtyId: required(specialty?.id), name: 'Consulta', key: 'consulta', durationMinutes: 30,
+      }).returning();
+      const [patient] = await admin.db.insert(schema.patients).values({
+        organizationId, name: 'Paciente Sintético ' + fixture.slug, creationKey: randomUUID(),
+      }).returning();
+      const base = '/api/organizations/' + organizationId + '/agenda';
+      const serviceId = required(service?.id);
+      const professionalId = fixture.membershipId;
+      const linked = await server.inject({ method: 'POST', url: base + '/links', headers, payload: { serviceId, professionalId } });
+      expect(linked.statusCode, linked.payload).toBe(200);
+      const query = new URLSearchParams({ day, professionalId, serviceId });
+      const availability = await server.inject({ url: base + '/slots?' + query, headers });
+      expect(availability.statusCode, availability.payload).toBe(200);
+      const available = availability.json<{ startsAt: string; endsAt: string }[]>();
+      expect(available[0]?.startsAt).toBe(day + 'T12:00:00.000Z');
+      return { base, organizationId, patientId: required(patient?.id), serviceId, professionalId, available };
+    };
+
+    const first = await candidate(a);
+    const second = await candidate(b);
+    const candidates = [first, second];
+    const payload = candidates.map((item) => ({
+      day, startsAt: required(item.available[0]?.startsAt), patientId: item.patientId, serviceId: item.serviceId,
+      professionalId: item.professionalId, creationKey: randomUUID(),
+    }));
+    const attempts = await Promise.all(candidates.map((item, index) => server.inject({
+      method: 'POST', url: item.base + '/appointments', headers, payload: payload[index],
+    })));
+    expect(attempts.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    const winnerIndex = attempts.findIndex((response) => response.statusCode === 200);
+    const winner = candidates[winnerIndex];
+    const loser = candidates[1 - winnerIndex];
+    const booked = attempts[winnerIndex]?.json<{ id: string; startsAt: string }>();
+    if (!winner || !loser || !booked) throw new Error('Agendamento vencedor não identificado.');
+    expect(attempts[1 - winnerIndex]?.payload).not.toContain(a.name);
+    expect(attempts[1 - winnerIndex]?.payload).not.toContain(b.name);
+
+    await expect(admin.db.insert(schema.appointments).values({
+      organizationId: loser.organizationId, patientId: loser.patientId, professionalId: loser.professionalId,
+      professionalUserId: professional, serviceId: loser.serviceId, serviceLabel: 'Consulta',
+      startsAt: new Date(booked.startsAt), endsAt: new Date(required(loser.available[0]?.endsAt)), creationKey: randomUUID(),
+    })).rejects.toMatchObject({ cause: { code: '23P01' } });
+
+    const proposed = await server.inject({
+      method: 'POST', url: '/api/organizations/' + winner.organizationId + '/clinic/schedule-changes', headers,
+      payload: { weekday: 1, opensAt: '10:00', closesAt: '15:00', reason: 'Teste de conflito com paciente confirmado' },
+    });
+    expect(proposed.statusCode, proposed.payload).toBe(200);
+    const denied = await server.inject({
+      method: 'PATCH', url: '/api/organizations/' + winner.organizationId + '/clinic/schedule-changes/' + proposed.json<{ id: string }>().id,
+      headers, payload: { decision: 'approved' },
+    });
+    expect(denied.statusCode, denied.payload).toBe(409);
+
+    const moved = await server.inject({
+      method: 'POST', url: winner.base + '/appointments/' + booked.id + '/reschedule',
+      headers, payload: { day, startsAt: required(winner.available[1]?.startsAt) },
+    });
+    expect(moved.statusCode, moved.payload).toBe(200);
+    const cancelled = await server.inject({
+      method: 'POST', url: winner.base + '/appointments/' + booked.id + '/cancel', headers, payload: { reason: 'Cancelamento de teste' },
+    });
+    expect(cancelled.statusCode, cancelled.payload).toBe(200);
+    const history = await admin.db.select().from(schema.appointmentHistory)
+      .where(eq(schema.appointmentHistory.appointmentId, booked.id)).orderBy(schema.appointmentHistory.recordedAt);
+    expect(history.map((event) => event.action)).toEqual(['booked', 'rescheduled', 'cancelled']);
+    const insurance = '/api/organizations/' + winner.organizationId + '/insurance';
+    await admin.db.insert(schema.clinicSettings).values({ organizationId: winner.organizationId, careMode: 'both' });
+    const provider = await server.inject({
+      method: 'POST', url: insurance + '/providers', headers, payload: { name: 'Operadora Sintética' },
+    });
+    expect(provider.statusCode, provider.payload).toBe(200);
+    const plan = await server.inject({
+      method: 'POST', url: insurance + '/plans', headers, payload: { name: 'Plano de demonstração', providerId: provider.json<{ id: string }>().id },
+    });
+    expect(plan.statusCode, plan.payload).toBe(200);
+    const insurancePlanId = plan.json<{ id: string }>().id;
+    const terms = await server.inject({
+      method: 'PUT', url: insurance + '/eligibility', headers, payload: {
+        planId: insurancePlanId, serviceId: winner.serviceId, professionalId: winner.professionalId,
+        amountCents: 15_400, expectedDays: 42, authorizationRequired: true, active: true,
+      },
+    });
+    expect(terms.statusCode, terms.payload).toBe(200);
+    const insuranceBooking = {
+      day, startsAt: booked.startsAt, professionalId: winner.professionalId, serviceId: winner.serviceId,
+      patientId: winner.patientId, insurancePlanId, eligibilityVerified: true, creationKey: randomUUID(),
+    };
+    const missingAuthorization = await server.inject({
+      method: 'POST', url: winner.base + '/appointments', headers, payload: insuranceBooking,
+    });
+    expect(missingAuthorization.statusCode).toBe(409);
+    const covered = await server.inject({
+      method: 'POST', url: winner.base + '/appointments', headers, payload: { ...insuranceBooking, authorizationRef: 'SINTETICA-01' },
+    });
+    expect(covered.statusCode, covered.payload).toBe(200);
+    const coveredId = covered.json<{ id: string }>().id;
+    const [persisted] = await admin.db.select().from(schema.appointments).where(eq(schema.appointments.id, coveredId));
+    expect(persisted).toMatchObject({ insurancePlanId, insuranceAmountCents: 15_400, insuranceExpectedDays: 42 });
+    expect((await server.inject({
+      method: 'POST', url: winner.base + '/appointments/' + coveredId + '/cancel', headers, payload: { reason: 'Cancelamento de teste' },
+    })).statusCode).toBe(200);
+    const block = await server.inject({
+      method: 'POST', url: winner.base + '/blocks', headers, payload: { day, professionalId: null, reason: 'Recesso de teste' },
+    });
+    expect(block.statusCode, block.payload).toBe(200);
+    const query = new URLSearchParams({ day, professionalId: winner.professionalId, serviceId: winner.serviceId });
+    expect((await server.inject({ url: winner.base + '/slots?' + query, headers })).json()).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from './schema.js';
 
 export function connect(url: string) {
-  const pool = new pg.Pool({ connectionString: url, max: 8, connectionTimeoutMillis: 5_000 });
+  const pool = new pg.Pool({ connectionString: url, max: 8, connectionTimeoutMillis: 15_000 });
   return { db: drizzle(pool, { schema }), close: () => pool.end(), pool };
 }
 

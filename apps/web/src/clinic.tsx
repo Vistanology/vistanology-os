@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
+import { AgendaPanel } from './agenda.js';
+import { InsurancePanel } from './insurance.js';
 import { Onboarding } from './onboarding.js';
+import { PatientsPanel } from './patients.js';
 import { SchedulePanel } from './schedules.js';
 
 type Specialty = { id: string; name: string };
@@ -10,6 +13,8 @@ type ClinicData = {
   organization: { id: string; name: string; timeZone: string };
   canConfigure: boolean;
   canAccessSchedule: boolean;
+  canViewPatients: boolean;
+  canUseAgenda: boolean;
   configured: boolean;
   setup: { step: number } | null;
   specialties: Specialty[];
@@ -20,7 +25,7 @@ type ClinicData = {
 export function ClinicPanel({ organizationId }: { organizationId: string }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule'>('overview');
+  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance'>('overview');
   const [retries, setRetries] = useState(0);
   const path = '/organizations/' + organizationId + '/clinic';
 
@@ -50,6 +55,9 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
       </button>}
       {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
       {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
+      {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
+      {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
+      {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
     </div>
     {mode === 'overview' && <div className="clinic-section">
       <div className="clinic-measures">
@@ -66,6 +74,10 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
       <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}
     {mode === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
     {mode === 'schedule' && <SchedulePanel path={path} />}
+    {mode === 'patients' && <PatientsPanel organizationId={organizationId} canViewHistory={clinic.canUseAgenda}
+      timeZone={clinic.organization.timeZone} />}
+    {mode === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}
+    {mode === 'insurance' && <InsurancePanel organizationId={organizationId} />}
   </div>;
 }
 
