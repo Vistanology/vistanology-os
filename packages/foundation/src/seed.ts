@@ -46,6 +46,10 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       { code: organizationPermissions.view, description: 'Visualizar a organização' },
       { code: organizationPermissions.rename, description: 'Alterar o nome da organização' },
       { code: organizationPermissions.invite, description: 'Convidar profissionais e recepcionistas' },
+      { code: organizationPermissions.configureClinic, description: 'Configurar a clínica e seus serviços' },
+      { code: organizationPermissions.viewProfessionals, description: 'Visualizar os profissionais da clínica' },
+      { code: organizationPermissions.scheduleRequest, description: 'Solicitar mudança nos próprios horários' },
+      { code: organizationPermissions.scheduleReview, description: 'Decidir solicitações de horários da clínica' },
     ]).onConflictDoNothing();
     await tx.insert(schema.platformGrants).values({ userId: operator, permission: 'platform.organizations.manage' }).onConflictDoNothing();
 
@@ -85,10 +89,15 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       const organizationRoles = await tx.select().from(schema.roles).where(eq(schema.roles.organizationId, organizationId));
       const grants = organizationRoles.flatMap((role) => {
         const view = { organizationId, roleId: role.id, permission: organizationPermissions.view };
-        return role.code === 'owner' ? [
-          view, { ...view, permission: organizationPermissions.rename },
-          { ...view, permission: organizationPermissions.invite },
-        ] : [view];
+        if (role.code === 'owner') return [
+          view, { ...view, permission: organizationPermissions.rename }, { ...view, permission: organizationPermissions.invite },
+          { ...view, permission: organizationPermissions.configureClinic }, { ...view, permission: organizationPermissions.viewProfessionals },
+          { ...view, permission: organizationPermissions.scheduleRequest }, { ...view, permission: organizationPermissions.scheduleReview },
+        ];
+        if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.scheduleRequest }];
+        return ['administrator', 'manager', 'reception'].includes(role.code)
+          ? [view, { ...view, permission: organizationPermissions.viewProfessionals }]
+          : [view];
       });
       await tx.insert(schema.rolePermissions).values(grants).onConflictDoNothing();
 

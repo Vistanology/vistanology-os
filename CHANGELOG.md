@@ -7,3 +7,4 @@
 - Implementados identidade e sessões, vínculo por organização, cargos, permissões, entitlements, RLS, auditoria, outbox e worker.
 - Adicionada a interface conectada de autenticação e troca de estabelecimento.
 - Adicionados perfil, fuso pessoal, sessões e convites com aceite transacional na central.
+- Adicionados onboarding retomável, visão da clínica, catálogo, perfil profissional e aprovação de mudanças de horário.

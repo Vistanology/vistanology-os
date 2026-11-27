@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { request } from './api.js';
+
+const titles = ['Identificação', 'Especialidades', 'Atuação do proprietário', 'Estrutura da equipe', 'Modalidades', 'Configuração inicial'];
+const specialties = ['Medicina', 'Odontologia', 'Fisioterapia', 'Psicologia', 'Nutrição', 'Podologia', 'Fonoaudiologia'];
+const team = [
+  ['reception', 'Recepcionistas'], ['professional', 'Profissionais de saúde'],
+  ['manager', 'Gerentes'], ['assistant', 'Auxiliares'],
+] as const;
+
+function payload(form: FormData, step: number) {
+  const field = (name: string) => String(form.get(name) ?? '').trim();
+  switch (step) {
+    case 1: return { step, email: field('email'), phone: field('phone'), address: field('address') };
+    case 2: {
+      const selections = form.getAll('specialty').map(String);
+      if (field('other')) selections.push(field('other'));
+      return { step, specialties: selections };
+    }
+    case 3: return { step, ownerPractices: field('ownerPractices') === 'yes' };
+    case 4: return { step, team: Object.fromEntries(team.map(([key]) => [key, Number(field(key))])) };
+    case 5: return { step, careMode: field('careMode') };
+    case 6: return { step, opensAt: field('opensAt'), closesAt: field('closesAt'), approval: field('approval'), scheduleChanges: field('scheduleChanges') };
+    default: throw new Error('Etapa indisponível.');
+  }
+}
+
+function fields(step: number, organization: { name: string; timeZone: string }): ReactNode {
+  switch (step) {
+    case 1: return <>
+      <p>{organization.name} · {organization.timeZone}</p>
+      <label>E-mail do estabelecimento<input name="email" type="email" maxLength={254} /></label>
+      <label>Telefone<input name="phone" type="tel" maxLength={40} /></label>
+      <label>Endereço<input name="address" autoComplete="street-address" maxLength={240} /></label>
+    </>;
+    case 2: return <>
+      <fieldset className="choices"><legend>Selecione as especialidades da clínica</legend>
+        {specialties.map((name) => <label key={name}><input type="checkbox" name="specialty" value={name} />{name}</label>)}
+      </fieldset>
+      <label>Outra especialidade<input name="other" minLength={2} maxLength={100} /></label>
+    </>;
+    case 3: return <fieldset className="choices"><legend>Você também realiza atendimentos?</legend>
+      <label><input type="radio" name="ownerPractices" value="yes" required />Sim</label>
+      <label><input type="radio" name="ownerPractices" value="no" required />Não</label>
+    </fieldset>;
+    case 4: return <>
+      <p>Informe quantas pessoas você planeja convidar por função.</p>
+      {team.map(([key, label]) => <label key={key}>{label}
+        <input name={key} type="number" min={0} max={100} defaultValue={0} required />
+      </label>)}
+    </>;
+    case 5: return <label>Modalidades de atendimento<select name="careMode">
+      <option value="particular">Particular</option><option value="insurance">Convênio</option><option value="both">Particular e convênio</option>
+    </select></label>;
+    case 6: return <>
+      <label>Abertura<input type="time" name="opensAt" defaultValue="08:00" required /></label>
+      <label>Fechamento<input type="time" name="closesAt" defaultValue="17:00" required /></label>
+      <label>Aprovação inicial de reservas<select name="approval"><option value="manual">Manual</option><option value="automatic">Automática</option></select></label>
+      <label>Mudanças de horário dos profissionais<select name="scheduleChanges">
+        <option value="review">Exigem aprovação</option>
+        <option value="immediate">Aplicação imediata</option>
+        <option value="blocked">Bloqueadas</option>
+      </select></label>
+    </>;
+  }
+  return null;
+}
+
+export function Onboarding({
+  organization, step, onSaved,
+}: { organization: { id: string; name: string; timeZone: string }; step: number; onSaved: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (step === 2 && !data.getAll('specialty').length && !String(data.get('other') ?? '').trim()) {
+      setError('Selecione ou informe pelo menos uma especialidade.');
+      return;
+    }
+    if (step === 6 && String(data.get('opensAt')) >= String(data.get('closesAt'))) {
+      setError('O horário de fechamento precisa ser posterior à abertura.');
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    try {
+      await request('/organizations/' + organization.id + '/clinic/onboarding', 'PATCH', payload(data, step));
+      await onSaved();
+    } catch {
+      setError('Não foi possível salvar a etapa. Confira os dados e tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="clinic-section" aria-labelledby="onboarding-heading">
+    <div className="clinic-heading"><h3 id="onboarding-heading">{titles[step - 1]}</h3><span>Etapa {step} de {titles.length}</span></div>
+    <progress max={titles.length} value={step - 1} aria-label="Etapas salvas" />
+    {error && <p className="error" role="alert">{error}</p>}
+    <form key={step} onSubmit={save} aria-busy={busy}>
+      {fields(step, organization)}
+      <button className="primary" disabled={busy}>{busy ? 'Salvando…' : step === 6 ? 'Concluir configuração' : 'Salvar e continuar'}</button>
+    </form>
+  </section>;
+}

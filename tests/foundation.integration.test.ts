@@ -2,10 +2,11 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
-import { appConfig, claimEvent, connect, createAuth, databaseConfig, localDirectory, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
+import { appConfig, claimEvent, connect, createAuth, databaseConfig, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
 import { demo, demoCredentials, seedDemo } from '../packages/foundation/src/seed.js';
+import { createClinicFixture } from './clinic-fixture.js';
 
 const settings = appConfig(true);
 const admin = connect(databaseConfig('migration', true));
@@ -52,6 +53,12 @@ beforeAll(async () => {
   missFortune = required(fixtures.ids[demo.missFortune.slug]);
   professional = fixtures.professional;
   receptionist = fixtures.receptionist;
+  // Browser runs leave legitimate pending events in the shared test database.
+  const { rows } = await admin.db.execute(sql`select count(*)::integer as count from outbox_event where completed_at is null and failed_at is null`);
+  const total = Number(rows[0]?.count ?? 0);
+  for (let index = 0; index <= total; index++) {
+    if (await processEvent(worker.db) === 'idle') break;
+  }
 });
 
 afterAll(async () => {
@@ -378,5 +385,133 @@ describe('central pessoal e convites', () => {
     ));
     expect(audits).toHaveLength(1);
     expect(audits[0]?.actorId).toBe(recipient.user.id);
+  });
+});
+
+describe('Vista Saúde Core', () => {
+  it('persiste seis etapas, retoma do próximo passo e só cria o perfil profissional do proprietário real', async () => {
+    const fixture = await createClinicFixture(admin.db, professional);
+    const headers = await credentials(demo.professional.email);
+    const other = await credentials(demo.receptionist.email);
+    const base = '/api/organizations/' + fixture.id + '/clinic';
+    const stage = (payload: object) => server.inject({ method: 'PATCH', url: base + '/onboarding', headers, payload });
+    expect((await server.inject({ url: base, headers: other })).statusCode).toBe(404);
+    expect((await server.inject({ url: base, headers })).json()).toMatchObject({ configured: false, setup: { step: 1 } });
+    expect((await stage({ step: 3, ownerPractices: true })).statusCode).toBe(409);
+
+    const contact = { step: 1, email: 'clinica@vista-demo.test', phone: '', address: 'Endereço sintético' };
+    const responses = await Promise.all([stage(contact), stage(contact)]);
+    for (const response of responses) {
+      expect(response.statusCode, response.payload).toBe(200);
+      expect(response.json()).toEqual({ step: 2 });
+    }
+    expect((await server.inject({ url: base, headers })).json()).toMatchObject({
+      configured: false, setup: { step: 2, address: contact.address },
+    });
+    const audit = await admin.db.select().from(schema.auditEvents).where(eq(schema.auditEvents.organizationId, fixture.id));
+    expect(audit).toHaveLength(1);
+
+    for (const entry of [
+      { step: 2, specialties: ['Fisioterapia', 'fisioterapia', 'Medicina'] },
+      { step: 3, ownerPractices: true },
+      { step: 4, team: { reception: 2, professional: 3, manager: 1, assistant: 0 } },
+      { step: 5, careMode: 'both' },
+      { step: 6, approval: 'manual', opensAt: '08:00', closesAt: '17:00' },
+    ]) {
+      const response = await stage(entry);
+      expect(response.statusCode, response.payload).toBe(200);
+      expect(response.json()).toEqual({ step: entry.step + 1 });
+    }
+    const current = await server.inject({ url: base, headers });
+    expect(current.statusCode, current.payload).toBe(200);
+    expect(current.json()).toMatchObject({
+      configured: true, setup: { step: 7, ownerPractices: true },
+      specialties: [{ name: 'Fisioterapia' }, { name: 'Medicina' }],
+      professionals: [{ name: demo.professional.name }],
+    });
+    const memberships = await admin.db.select().from(schema.memberships).where(eq(schema.memberships.organizationId, fixture.id));
+    expect(memberships).toHaveLength(1);
+  });
+
+  it('cadastra e edita serviços autorizados e rejeita especialidade pertencente a outra clínica', async () => {
+    const first = await createClinicFixture(admin.db, professional);
+    const second = await createClinicFixture(admin.db, professional);
+    const headers = await credentials(demo.professional.email);
+    const base = '/api/organizations/' + first.id + '/clinic';
+    const special = await server.inject({
+      method: 'POST', url: base + '/specialties', headers, payload: { name: 'Medicina' },
+    });
+    expect(special.statusCode, special.payload).toBe(200);
+    const specialtyId = special.json<{ id: string }>().id;
+    const otherClinicService = await server.inject({
+      method: 'POST', url: '/api/organizations/' + second.id + '/clinic/services', headers,
+      payload: { name: 'Primeira consulta', specialtyId, durationMinutes: 35 },
+    });
+    expect(otherClinicService.statusCode).toBe(404);
+    const save = await server.inject({
+      method: 'POST', url: base + '/services', headers, payload: { name: 'Primeira consulta', specialtyId, durationMinutes: 35 },
+    });
+    expect(save.statusCode, save.payload).toBe(200);
+    const serviceId = save.json<{ id: string }>().id;
+    const changed = await server.inject({
+      method: 'PATCH', url: base + '/services/' + serviceId, headers,
+      payload: { name: 'Primeira consulta', specialtyId, durationMinutes: 40 },
+    });
+    expect(changed.statusCode, changed.payload).toBe(200);
+    expect(changed.json()).toMatchObject({ id: serviceId, durationMinutes: 40 });
+    const receptionistHeaders = await credentials(demo.receptionist.email);
+    const rejected = await server.inject({
+      method: 'POST', url: '/api/organizations/' + cali + '/clinic/specialties',
+      headers: receptionistHeaders, payload: { name: 'Especialidade de teste' },
+    });
+    expect(rejected.statusCode).toBe(403);
+  });
+
+  it('registra a proposta, aplica somente a aprovação autorizada e mantém o horário quando a próxima proposta é recusada', async () => {
+    const fixture = await createClinicFixture(admin.db, professional);
+    const organizationId = fixture.id;
+    const [member] = await admin.db.insert(schema.memberships).values({ organizationId, userId: receptionist }).returning();
+    const [role] = await admin.db.insert(schema.roles).values({ organizationId, code: 'professional', name: 'Profissional' }).returning();
+    const membershipId = required(member?.id);
+    const roleId = required(role?.id);
+    await admin.db.insert(schema.rolePermissions).values([
+      { organizationId, roleId, permission: organizationPermissions.view },
+      { organizationId, roleId, permission: organizationPermissions.scheduleRequest },
+    ]);
+    await admin.db.insert(schema.membershipRoles).values({ organizationId, membershipId, roleId });
+    const owner = await credentials(demo.professional.email);
+    const requester = await credentials(demo.receptionist.email);
+    const base = '/api/organizations/' + organizationId + '/clinic/schedule-changes';
+    const payload = { weekday: 2, opensAt: '08:30', closesAt: '16:30', reason: 'Alteração administrativa de teste' };
+    const requested = await server.inject({ method: 'POST', url: base, headers: requester, payload });
+    expect(requested.statusCode, requested.payload).toBe(200);
+    expect(requested.json()).toMatchObject({ status: 'pending', previousOpensAt: null });
+    const id = requested.json<{ id: string }>().id;
+    const readShift = () => admin.db.select().from(schema.professionalHours).where(eq(schema.professionalHours.organizationId, organizationId));
+    expect(await readShift()).toEqual([]);
+    const decision = { method: 'PATCH' as const, url: base + '/' + id, payload: { decision: 'approved' } };
+    expect((await server.inject({ ...decision, headers: requester })).statusCode).toBe(403);
+    const attempts = await Promise.all([
+      server.inject({ ...decision, headers: owner }),
+      server.inject({ ...decision, headers: owner }),
+    ]);
+    for (const result of attempts) {
+      expect(result.statusCode, result.payload).toBe(200);
+      expect(result.json()).toMatchObject({ status: 'approved', decidedBy: professional });
+    }
+    expect(await readShift()).toEqual([expect.objectContaining({ opensAt: '08:30:00', closesAt: '16:30:00', revision: 1 })]);
+
+    const second = await server.inject({ method: 'POST', url: base, headers: requester, payload: { ...payload, opensAt: '09:00' } });
+    expect(second.statusCode, second.payload).toBe(200);
+    expect(second.json()).toMatchObject({ previousOpensAt: '08:30:00', previousRevision: 1 });
+    const rejected = await server.inject({
+      method: 'PATCH', url: base + '/' + second.json<{ id: string }>().id, headers: owner, payload: { decision: 'rejected' },
+    });
+    expect(rejected.statusCode, rejected.payload).toBe(200);
+    expect(await readShift()).toEqual([expect.objectContaining({ opensAt: '08:30:00', revision: 1 })]);
+    const events = await admin.db.select().from(schema.auditEvents).where(and(
+      eq(schema.auditEvents.resourceId, id), eq(schema.auditEvents.action, 'clinic.schedule.decided'),
+    ));
+    expect(events).toHaveLength(1);
   });
 });

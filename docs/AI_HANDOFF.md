@@ -8,4 +8,6 @@ Falhas resolvidas nesta fase: concorrência dos clientes de teste com o limite d
 
 O núcleo da fase 02 inclui perfil, preferências, sessões e convites. O aceite vincula o e-mail verificado e preserva a unicidade sob concorrência. Foram verificados onze testes em PostgreSQL e duas jornadas no Edge. [Evidência da fase 02](../reports/phase-02/verification.md)
 
-Tarefa seguinte: implementar o onboarding retomável e os cadastros operacionais.
+O núcleo da fase 03 implementa onboarding em seis etapas, catálogo e aprovação de horário semanal. Quatorze testes de integração e duas jornadas no Edge foram verificados. [Evidência da fase 03](../reports/phase-03/verification.md)
+
+Tarefa seguinte: adicionar pacientes e agenda. A aprovação de mudança semanal já verifica revisão e vínculo. Quando houver ocupações, integre sua validação à aprovação antes de liberar a agenda.

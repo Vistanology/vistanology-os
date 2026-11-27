@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import { z } from 'zod';
 import { fromNodeHeaders } from 'better-auth/node';
-import { AccessError, listOrganizations, readOrganization, renameOrganization } from '../../../packages/foundation/src/index.js';
+import { AccessError, ClinicConflict, listOrganizations, readOrganization, renameOrganization } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { registerAccount } from './account.js';
+import { registerClinic } from './clinic.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
 const renameBody = z.strictObject({ name: z.string().trim().min(2).max(120) });
@@ -32,6 +33,10 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
       return reply.code(missing ? 403 : 404).send({
         message: missing ? 'Você não tem permissão para esta ação.' : 'O estabelecimento está indisponível.',
       });
+    }
+    if (error instanceof ClinicConflict) return reply.code(409).send({ message: error.message });
+    if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23505') {
+      return reply.code(409).send({ message: 'Já existe um registro com estes dados.' });
     }
     const status = error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number'
       ? error.statusCode : 500;
@@ -107,5 +112,6 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
   });
 
   registerAccount(app, db, auth, origin);
+  registerClinic(app, db, auth, origin);
   return app;
 }

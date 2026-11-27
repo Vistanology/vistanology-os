@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ApiError, request } from './api.js';
+import { Onboarding } from './onboarding.js';
+import { SchedulePanel } from './schedules.js';
+
+type Specialty = { id: string; name: string };
+type Service = { id: string; name: string; specialtyId: string; durationMinutes: number; active: boolean };
+type ClinicData = {
+  organization: { id: string; name: string; timeZone: string };
+  canConfigure: boolean;
+  canAccessSchedule: boolean;
+  configured: boolean;
+  setup: { step: number } | null;
+  specialties: Specialty[];
+  services: Service[];
+  professionals: { id: string; name: string }[] | null;
+};
+
+export function ClinicPanel({ organizationId }: { organizationId: string }) {
+  const [clinic, setClinic] = useState<ClinicData | null>(null);
+  const [error, setError] = useState('');
+  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule'>('overview');
+  const [retries, setRetries] = useState(0);
+  const path = '/organizations/' + organizationId + '/clinic';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<ClinicData>(path, 'GET', undefined, controller.signal).then(setClinic)
+      .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar a clínica.'); });
+    return () => controller.abort();
+  }, [path, retries]);
+
+  async function refresh() {
+    const updated = await request<ClinicData>(path);
+    setClinic(updated);
+    if (updated.configured && mode === 'onboarding') setMode('overview');
+  }
+
+  if (error) return <><p role="alert" className="error">{error}</p>
+    <button className="secondary" type="button" onClick={() => { setError(''); setRetries((count) => count + 1); }}>Tentar novamente</button></>;
+  if (!clinic) return <p role="status">Carregando Vista Saúde…</p>;
+
+  const needsSetup = clinic.canConfigure && clinic.setup && !clinic.configured;
+  return <div className="clinic-panel">
+    <div className="clinic-actions">
+      {mode !== 'overview' && <button className="secondary" type="button" onClick={() => setMode('overview')}>Visão da clínica</button>}
+      {needsSetup && mode !== 'onboarding' && <button className="secondary" type="button" onClick={() => setMode('onboarding')}>
+        {clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração'}
+      </button>}
+      {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
+      {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
+    </div>
+    {mode === 'overview' && <div className="clinic-section">
+      <div className="clinic-measures">
+        <div><strong>{clinic.specialties.length}</strong><span>Especialidades</span></div>
+        <div><strong>{clinic.services.filter((service) => service.active).length}</strong><span>Serviços ativos</span></div>
+        {clinic.professionals && <div><strong>{clinic.professionals.length}</strong><span>Profissionais</span></div>}
+      </div>
+      {clinic.professionals && clinic.professionals.length > 0 && <section aria-labelledby="professionals-heading">
+        <h3 id="professionals-heading">Profissionais</h3>
+        <ul className="organization-list">{clinic.professionals.map((person) => <li key={person.id}>{person.name}</li>)}</ul>
+      </section>}
+    </div>}
+    {mode === 'onboarding' && needsSetup && clinic.setup &&
+      <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}
+    {mode === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
+    {mode === 'schedule' && <SchedulePanel path={path} />}
+  </div>;
+}
+
+function Catalog({ clinic, path, onSaved }: { clinic: ClinicData; path: string; onSaved: () => Promise<void> }) {
+  const [edit, setEdit] = useState<Service | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function save(event: FormEvent<HTMLFormElement>, kind: 'specialty' | 'service') {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if (kind === 'specialty') {
+        await request(path + '/specialties', 'POST', { name: data.get('name') });
+      } else {
+        const destination = path + '/services' + (edit ? '/' + edit.id : '');
+        await request(destination, edit ? 'PATCH' : 'POST', {
+          name: data.get('name'), specialtyId: data.get('specialtyId'), durationMinutes: Number(data.get('duration')),
+        });
+        setEdit(null);
+      }
+      form.reset();
+      await onSaved();
+      setNotice(kind === 'specialty' ? 'Especialidade salva.' : 'Serviço salvo.');
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.status === 409
+        ? 'Já existe um serviço com esse nome nesta especialidade.'
+        : 'Não foi possível salvar. Confira os dados e tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="clinic-section">
+    <h3>Especialidades e serviços</h3>
+    {error && <p className="error" role="alert">{error}</p>}
+    {notice && <p className="notice" role="status">{notice}</p>}
+    {clinic.specialties.length > 0 && <ul className="specialty-list" aria-label="Especialidades">
+      {clinic.specialties.map((specialty) => <li key={specialty.id}>{specialty.name}</li>)}
+    </ul>}
+    {clinic.services.length === 0 && <p>Nenhum serviço registrado.</p>}
+    {clinic.services.length > 0 && <ul className="organization-list" aria-label="Serviços">
+      {clinic.services.map((service) => <li key={service.id}>
+        <div><strong>{service.name}</strong><span>{service.durationMinutes} min</span></div>
+        {clinic.canConfigure && <button type="button" className="secondary" disabled={busy}
+          aria-label={'Editar ' + service.name} onClick={() => setEdit(service)}>Editar</button>}
+      </li>)}
+    </ul>}
+    {clinic.canConfigure && <div className="catalog-forms">
+      <form onSubmit={(event) => void save(event, 'specialty')} aria-label="Nova especialidade">
+        <label>Nome da especialidade<input name="name" required minLength={2} maxLength={100} /></label>
+        <button className="primary" disabled={busy}>Adicionar especialidade</button>
+      </form>
+      {clinic.specialties.length > 0 && <form key={edit?.id ?? 'new'} onSubmit={(event) => void save(event, 'service')} aria-label="Serviço">
+        <label>Nome do serviço<input name="name" defaultValue={edit?.name} required minLength={2} maxLength={100} /></label>
+        <label>Especialidade do serviço<select name="specialtyId" defaultValue={edit?.specialtyId} required>
+          {clinic.specialties.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}
+        </select></label>
+        <label>Duração em minutos<input name="duration" type="number" min={5} max={480} defaultValue={edit?.durationMinutes ?? 30} required /></label>
+        <button className="primary" disabled={busy}>{edit ? 'Salvar serviço' : 'Adicionar serviço'}</button>
+        {edit && <button className="secondary" type="button" onClick={() => setEdit(null)}>Cancelar edição</button>}
+      </form>}
+    </div>}
+  </div>;
+}

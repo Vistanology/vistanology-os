@@ -1,11 +1,39 @@
 import { join } from 'node:path';
-import { test, expect } from '@playwright/test';
-import { localDirectory } from '../../packages/foundation/src/config.js';
+import { test as base, expect } from '@playwright/test';
+import { eq } from 'drizzle-orm';
+import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
+import { connect } from '../../packages/foundation/src/database.js';
+import { memberships, user } from '../../packages/foundation/src/schema.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
+import { createClinicFixture } from '../clinic-fixture.js';
 
-test('autentica, troca o estabelecimento e encerra a sessão', async ({ page }, testInfo) => {
+const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture>> }>({
+  clinic: async ({ baseURL }, use) => {
+    if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Use o servidor local de testes.');
+    const admin = connect(databaseConfig('migration', true));
+    try {
+      const [owner] = await admin.db.select({ id: user.id }).from(user).where(eq(user.email, demo.professional.email));
+      if (!owner) throw new Error('Conta demonstrativa ausente.');
+      const fixture = await createClinicFixture(admin.db, owner.id);
+      try {
+        await use(fixture);
+      } finally {
+        await admin.db.update(memberships).set({ status: 'inactive' }).where(eq(memberships.id, fixture.membershipId));
+      }
+    } finally {
+      await admin.close();
+    }
+  },
+});
+
+test('troca de estabelecimento, retoma o onboarding e atualiza a conta', async ({ page, clinic }, testInfo) => {
+  const renderErrors: string[] = [];
+  page.on('pageerror', (error) => renderErrors.push(error.message));
+  page.on('console', (entry) => {
+    if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
+  });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-02', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', 'phase-03', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -17,10 +45,50 @@ test('autentica, troca o estabelecimento e encerra a sessão', async ({ page }, 
   await page.getByRole('button', { name: 'Abrir Cali Saúde' }).click();
   const active = page.getByRole('region', { name: 'Estabelecimento em uso' });
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar estabelecimento' }).click();
   await page.getByRole('button', { name: 'Abrir Miss Fortune Saúde' }).click();
   await expect(active.getByRole('heading', { name: 'Miss Fortune Saúde', exact: true })).toBeVisible();
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toHaveCount(0);
   await page.screenshot({ path: evidence('estabelecimentos') });
+
+  await page.getByRole('button', { name: 'Trocar estabelecimento' }).click();
+  await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
+  await page.getByRole('button', { name: 'Configurar clínica', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Identificação', exact: true })).toBeVisible();
+  await page.getByLabel('E-mail do estabelecimento').fill('clinica-teste@vista-demo.test');
+  await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Especialidades', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
+  await page.getByRole('button', { name: 'Retomar configuração', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Especialidades', exact: true })).toBeVisible();
+  await page.getByLabel('Fisioterapia').check();
+  await page.screenshot({ path: evidence('onboarding') });
+  await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Atuação do proprietário', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Sim', exact: true }).check();
+  await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
+  await page.getByLabel('Recepcionistas').fill('2');
+  await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
+  await page.getByLabel('Modalidades de atendimento').selectOption('both');
+  await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir configuração', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Profissionais', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Catálogo de atendimento', exact: true }).click();
+  await page.getByLabel('Nome do serviço').fill('Avaliação inicial');
+  await page.getByRole('button', { name: 'Adicionar serviço', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Serviços', exact: true })).toContainText('Avaliação inicial');
+  await page.screenshot({ path: evidence('catalogo'), fullPage: true });
+  await page.getByRole('button', { name: 'Mudanças de horário', exact: true }).click();
+  await page.getByText('Solicitar mudança no meu horário', { exact: true }).click();
+  await page.getByLabel('Novo início').fill('09:00');
+  await page.getByLabel('Novo fim').fill('16:00');
+  await page.getByLabel('Motivo').fill('Ajuste sintético de expediente');
+  await page.getByRole('button', { name: 'Registrar solicitação', exact: true }).click();
+  await expect(page.getByText('Segunda-feira · Pendente', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Aprovar', exact: true }).click();
+  await expect(page.getByText('Segunda-feira · Aprovada', { exact: true })).toBeVisible();
+  await page.screenshot({ path: evidence('aprovacao'), fullPage: true });
 
   await page.getByRole('button', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
@@ -41,4 +109,5 @@ test('autentica, troca o estabelecimento e encerra a sessão', async ({ page }, 
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
+  expect(renderErrors).toEqual([]);
 });

@@ -7,6 +7,10 @@ export const organizationPermissions = {
   view: 'organization.view',
   rename: 'organization.rename',
   invite: 'organization.invite',
+  configureClinic: 'clinic.configure',
+  viewProfessionals: 'clinic.professionals.view',
+  scheduleRequest: 'clinic.schedule.request',
+  scheduleReview: 'clinic.schedule.review',
 } as const;
 export const renamedEvent = 'organization.renamed';
 

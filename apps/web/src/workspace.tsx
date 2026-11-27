@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { request } from './api.js';
 import type { Identity, Organization } from './api.js';
 import { AccountPanel } from './account.js';
+import { ClinicPanel } from './clinic.js';
 import { CreateInvitation, Inbox } from './invitations.js';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
@@ -66,7 +67,7 @@ export function Workspace({ user, onLogout, onProfile }: {
       <main className="workspace-content">
         {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
         {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
-        {section === 'organizations' && <>
+        {section === 'organizations' && !active && <>
         <h1>Meus estabelecimentos</h1>
         <p className="summary">{user.name} · {user.email}</p>
         {organizations === null && !loadError && <p role="status">Carregando estabelecimentos…</p>}
@@ -84,14 +85,14 @@ export function Workspace({ user, onLogout, onProfile }: {
             })}
           </ul>
         )}
-        {active && (
-          <section className="active-organization" aria-label="Estabelecimento em uso" aria-live="polite">
-            <h2>{active.name}</h2>
-            <p>Vista Saúde · {active.timeZone}</p>
-            {active.canInvite && <CreateInvitation key={active.id} organizationId={active.id} />}
-          </section>
-        )}
         </>}
+        {section === 'organizations' && active && <section className="active-organization" aria-label="Estabelecimento em uso">
+          <button className="secondary" type="button" onClick={() => setActive(null)}>Trocar estabelecimento</button>
+          <h1>{active.name}</h1>
+          <p>Vista Saúde · {active.timeZone}</p>
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} />
+          {active.canInvite && <CreateInvitation key={'invite-' + active.id} organizationId={active.id} />}
+        </section>}
         {loadError && <p role="alert" className="error">{loadError}</p>}
       </main>
     </div>
