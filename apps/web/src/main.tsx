@@ -10,6 +10,7 @@ import { AppConnection } from './pwa.js';
 import './style.css';
 import './communication.css';
 import './pwa.css';
+import './renaissance.css';
 
 function App() {
   const [user, setUser] = useState<Identity | null>();

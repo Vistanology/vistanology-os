@@ -74,7 +74,7 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas nove largur
   expect(await page.evaluate(() => ({
     institutional: getComputedStyle(document.querySelector('.workspace-header')!).fontFamily,
     operations: getComputedStyle(document.querySelector('.clinic-panel')!).fontFamily,
-  }))).toMatchObject({ institutional: expect.stringContaining('Source Sans 3'), operations: expect.stringContaining('Segoe UI') });
+  }))).toMatchObject({ institutional: expect.stringContaining('Source Sans 3'), operations: expect.stringContaining('Source Sans 3') });
   await page.getByRole('button', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
   await expect(page.getByLabel('Filtrar por profissional')).toBeVisible();
@@ -83,7 +83,8 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas nove largur
     await noOverflow();
     if ([320, 390, 1440, 1920].includes(width)) await page.screenshot({ path: join('reports', 'phase-11', 'clinica-' + width + '.png'), fullPage: true });
   }
-  await page.getByText('Mais funções da clínica', { exact: true }).click();
+  const menu = page.getByRole('button', { name: 'Mais', exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'Avisos da clínica', exact: true }).click();
   await expect(page.getByText(/Avisos no dispositivo indisponíveis neste ambiente/)).toBeVisible();
 });

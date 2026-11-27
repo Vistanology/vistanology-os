@@ -89,7 +89,7 @@ export function Workspace({ user, onLogout, onProfile }: {
   }
 
   return (
-    <div className="workspace">
+    <div className={'workspace' + (section === 'organizations' && active && !subscription ? ' workspace-clinic' : ' workspace-os')}>
       <header className="workspace-header">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>
         <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
@@ -118,17 +118,21 @@ export function Workspace({ user, onLogout, onProfile }: {
         {section === 'organizations' && subscription && <SubscriptionPanel key={subscription} organizationId={subscription}
           onClose={() => setSubscription(null)} />}
         {section === 'organizations' && !active && !subscription && <>
-        <h1>Meus estabelecimentos</h1>
-        <p className="summary">{user.name} · {user.email}</p>
+        <div className="os-welcome"><p className="eyebrow">Vistanology OS · Seu espaço de trabalho</p>
+          <h1>Olá, {user.name.split(' ')[0]}.</h1><p>Escolha seu ambiente e cuide do que importa.</p>
+          <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</span>
+        </div>
+        <h2 className="os-environments-title">Meus estabelecimentos</h2>
         {organizations === null && !loadError && <p role="status">Carregando estabelecimentos…</p>}
         {organizations === null && loadError && <button type="button" onClick={() => { setLoadError(''); setReload(reload + 1); }}>Tentar novamente</button>}
         {organizations?.length === 0 && <p className="notice">Sua conta ainda não tem acesso a um estabelecimento.</p>}
         {!!organizations?.length && (
-          <ul className="organization-list" aria-label="Estabelecimentos disponíveis">
+          <ul className="organization-list os-environments" aria-label="Estabelecimentos disponíveis">
             {organizations.map((organization) => {
               const enabled = organization.products.includes('vista-saude');
               return <li key={organization.id}>
-                <div><strong>{organization.name}</strong><span>{enabled ? 'Vista Saúde' : 'Acesso indisponível'}</span></div>
+                <div className="environment-identity"><span className="app-tile" aria-hidden="true">V</span><strong>{organization.name}</strong>
+                  <span>{enabled ? 'Vista Saúde' : 'Acesso indisponível'}</span></div>
                 <div className="clinic-actions">
                   {enabled && <button type="button" className="organization-action" disabled={busy}
                     aria-label={'Abrir ' + organization.name} onClick={() => void open(organization)}>Abrir</button>}
@@ -143,10 +147,10 @@ export function Workspace({ user, onLogout, onProfile }: {
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <button className="secondary" type="button" onClick={() => { void recordExit(); setActive(null); }}>Trocar estabelecimento</button>
           <h1>{active.name}</h1>
-          <p>Vista Saúde · {active.timeZone}</p>
+          <p className="clinic-context-label">Seu ambiente de trabalho</p>
           {organizations?.find((entry) => entry.id === active.id)?.canManageSubscription &&
             <button className="secondary" type="button" onClick={() => setSubscription(active.id)}>Assinatura e recuperação</button>}
-          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} onSettings={(details) => {
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} firstName={user.name.split(' ')[0] ?? user.name} accountId={user.id} onSettings={(details) => {
             setActive({ ...active, ...details });
             setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);
           }} />

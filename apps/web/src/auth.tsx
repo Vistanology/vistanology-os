@@ -26,6 +26,7 @@ export function AuthPanel({ onLogin }: { onLogin: (user: Identity) => void }) {
   const [resetToken] = useState(() => new URLSearchParams(window.location.search).get('token'));
   const [mode, setMode] = useState<Mode>(resetToken ? 'reset' : 'login');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [title, description, action] = captions[mode];
@@ -70,7 +71,8 @@ export function AuthPanel({ onLogin }: { onLogin: (user: Identity) => void }) {
 
   return (
     <main className="auth-shell">
-      <div className="art" aria-hidden="true" />
+      <div className="art" aria-hidden="true"><div className="welcome-art-copy"><span>VISTANOLOGY</span>
+        <h2>Um novo olhar<br />para o seu dia.</h2><p>Natureza, pessoas e tecnologia em harmonia.</p></div></div>
       <section className="auth-panel" aria-labelledby="auth-title">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>
         <h1 id="auth-title">{title}</h1>
@@ -80,8 +82,9 @@ export function AuthPanel({ onLogin }: { onLogin: (user: Identity) => void }) {
           {mode !== 'reset' && <label>E-mail<input name="email" type="email" autoComplete="username" required maxLength={254} /></label>}
           {mode !== 'recover' && (
             <label>Senha
-              <input name="password" type="password" required minLength={mode === 'login' ? 1 : 12} maxLength={128}
+              <input aria-label="Senha" name="password" type={showPassword ? 'text' : 'password'} required minLength={mode === 'login' ? 1 : 12} maxLength={128}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              <button className="password-toggle" type="button" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</button>
             </label>
           )}
           <button className="primary" disabled={busy}>{busy ? 'Aguarde…' : action}</button>

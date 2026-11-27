@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { WorkWindows } from './clinic-settings.js';
+import { AgendaTimeline } from './agenda-timeline.js';
 import { reservationStatus } from './public-booking.js';
 
 type Option = { id: string; name: string };
@@ -180,8 +181,10 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
           </button>)}
       </div>;
     })}</div>}
+    {agenda && view === 'day' && <AgendaTimeline rows={rows} staff={agenda.staff.filter((person) => !professionalFilter || person.id === professionalFilter)} zone={timeZone}
+      onSelect={(entry) => { const record = rows.find((row) => row.id === entry.id); if (record) openBooking(record); }} />}
     {agenda && !calendar && rows.length === 0 && <p>Nenhum agendamento neste período.</p>}
-    {!calendar && !!rows.length && <ul className="organization-list" aria-label="Agendamentos">
+    {!calendar && !!rows.length && <ul aria-label="Agendamentos" className={view === 'day' ? 'organization-list appointment-actions-list' : 'organization-list'}>
       {rows.map((entry) => <li key={entry.id} className="schedule-entry">
         <div>{view === 'list' && <span>{dayInZone(new Date(entry.startsAt), timeZone).split('-').reverse().join('/')}</span>}
           <strong>{time(entry.startsAt, timeZone)} · {entry.patientName ?? 'Paciente'}</strong>

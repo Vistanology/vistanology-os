@@ -43,6 +43,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
   const [mode, setMode] = useState<Action | null>(null);
   const [creationKey, setCreationKey] = useState('');
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -108,12 +109,17 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
 
   const item = data?.items.find((entry) => entry.id === selectedId);
   const appointment = data?.reservations.find((entry) => entry.id === item?.appointmentId);
-  const visible = data?.items.filter((entry) => filter === 'all' || filter === entry.payer) ?? [];
+  const visible = data?.items.filter((entry) => (filter === 'all' || filter === entry.payer) && (data.reservations.find((booking) => booking.id === entry.appointmentId)?.patient ?? '').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR').trim())) ?? [];
   const canPrep = data?.prepaymentAllowed && data.canReceive;
   const pending = data?.reservations.filter((entry) => !entry.obligation_id) ?? [];
 
   return <section className="clinic-section" aria-label="Financeiro">
     <h3>Financeiro administrativo</h3>
+    {data && <div className="metric-grid finance-summary">
+      <div className="metric-card"><strong>{money(data.items.reduce((sum, row) => sum + (row.amountCents ?? 0), 0))}</strong><span>Valor cobrado · registros exibidos</span></div>
+      <div className="metric-card"><strong>{money(data.items.reduce((sum, row) => sum + row.receivedCents, 0))}</strong><span>Recebido líquido</span></div>
+      <div className="metric-card"><strong>{money(data.items.reduce((sum, row) => sum + (row.balanceCents ?? 0), 0))}</strong><span>Saldo a receber</span></div>
+    </div>}
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status" className="notice">{notice}</p>}
     {!data && !error && <p role="status">Carregando financeiro…</p>}
@@ -160,6 +166,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
           <li key={change.id}><div><strong>{change.stage ? claimLabels[change.stage] : money(change.previousAmountCents) + ' → ' + money(change.amountCents)}</strong>
             <span>{change.reason}</span></div></li>)}</ul>}
       </> : <>
+        <label>Buscar paciente no financeiro<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do paciente" /></label>
         <label>Modalidade financeira<select value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="all">Todas</option><option value="direct">Particular</option><option value="insurance">Convênio</option>
         </select></label>

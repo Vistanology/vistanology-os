@@ -33,8 +33,8 @@ function clock(value: string, zone: string) {
 }
 function civil(value: string) { return value.split('-').reverse().join('/'); }
 
-export function ReceptionPanel({ organizationId, canBookReturns, services }: {
-  organizationId: string; canBookReturns: boolean; services: { id: string; name: string }[];
+export function ReceptionPanel({ organizationId, canBookReturns, services, initialTab = 'queue' }: {
+  organizationId: string; canBookReturns: boolean; services: { id: string; name: string }[]; initialTab?: 'queue' | 'returns';
 }) {
   const base = '/organizations/' + organizationId + '/reception';
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -43,7 +43,7 @@ export function ReceptionPanel({ organizationId, canBookReturns, services }: {
   const [revision, setRevision] = useState(0);
   const [now, setNow] = useState(Date.now);
   const [finishing, setFinishing] = useState<Visit | null>(null);
-  const [tab, setTab] = useState<'queue' | 'returns' | 'notices'>('queue');
+  const [tab, setTab] = useState<'queue' | 'returns' | 'notices'>(initialTab);
   const [notifications, setNotifications] = useState<Notice[] | null>(null);
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
@@ -108,6 +108,7 @@ export function ReceptionPanel({ organizationId, canBookReturns, services }: {
       {notifications?.map((entry) => <li key={entry.id}>{messages[entry.event] ?? 'A recepção foi atualizada.'}</li>)}
     </ul>}
     {tab === 'queue' && <>
+      {queue && <div className="reception-status-tabs" aria-label="Filtrar fila por etapa">{(['expected', 'waiting', 'in_service', 'completed', 'cancelled', 'no_show'] as const).map((stage) => <button key={stage} type="button" aria-pressed={filter === stage} onClick={() => setFilter(filter === stage ? '' : stage)}><strong>{queue.rows.filter((visit) => visit.stage === stage).length}</strong><span>{stages[stage]}</span></button>)}</div>}
       <div className="agenda-heading">
         <label>Data da recepção<input type="date" value={day || queue?.today || ''} onChange={(event) => {
           setDay(event.target.value); setFinishing(null); setError('');

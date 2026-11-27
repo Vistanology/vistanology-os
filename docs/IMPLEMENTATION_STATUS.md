@@ -25,3 +25,7 @@
 | Produção | Depende da homologação, infraestrutura e procedimentos de operação e privacidade. |
 
 Consulte [Aceite local](ACCEPTANCE.md), [Evidência integrada](../reports/phase-12/verification.md) e [Integrações](INTEGRATIONS.md).
+
+## V1.1 Visual Renaissance
+
+Em desenvolvimento. Sidebar por permissões, navegação inferior, painel contextual, login, central e grade diária implementados. A conclusão visual depende dos itens registrados em docs/V1.1_VISUAL_RENAISSANCE.md.

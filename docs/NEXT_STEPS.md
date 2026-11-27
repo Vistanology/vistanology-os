@@ -1,5 +1,11 @@
-# Continuidade após o aceite local
+# Próximos passos
 
-1. Use o [roteiro de demonstração](DESMONSTRACAO.md) para revisar a operação de Cali Saúde e o isolamento de Miss Fortune Saúde.
-2. Na homologação autorizada, valide provedor de e-mail, WhatsApp oficial, Web Push em dispositivos reais e as políticas de tratamento e retenção do ambiente. [Integrações](INTEGRATIONS.md)
-3. Após homologação, confirme infraestrutura, gestão de segredos, restauração operacional e procedimentos de privacidade antes de liberar dados reais. [Privacidade e retenção](PRIVACIDADE_E_RETENCAO.md)
+A V1.1 Visual Renaissance está em desenvolvimento na branch v1.1-visual-renaissance. A referência v1-foundation preserva aad0387.
+
+1. Concluir a regressão em andamento após reconstrução de shell, login, central, dashboard e grade diária.
+2. Refinar calendário semanal, ações contextuais, disponibilidade, financeiro em tabela e fluxo de recepção.
+3. Aplicar o sistema visual aos módulos restantes e ao agendamento público.
+4. Enriquecer o cenário sintético, revisar todas as larguras e gerar comparações antes/depois.
+5. Registrar evidências finais, atualizar rastreabilidade e avaliar a experiência completa antes de declarar a V1.1 concluída.
+
+Consulte docs/V1.1_VISUAL_RENAISSANCE.md e reports/v1.1-visual-renaissance/verification.md.

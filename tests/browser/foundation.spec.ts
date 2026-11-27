@@ -33,8 +33,11 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
 });
 
 async function clinicFunction(page: Page, name: string) {
-  await expect(page.getByText('Mais funções da clínica', { exact: true })).toBeVisible();
-  await page.getByText('Mais funções da clínica', { exact: true }).click();
+  await expect(page.locator('.clinic-panel')).toBeVisible();
+  if (page.viewportSize()!.width <= 760) {
+    await page.getByRole('button', { name: 'Mais', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Módulos da clínica' })).toBeVisible();
+  }
   await page.getByRole('button', { name, exact: true }).click();
 }
 
@@ -269,10 +272,10 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('combobox', { name: 'Indicação de retorno', exact: true }).selectOption('months');
   await page.getByLabel('Quantidade', { exact: true }).fill('3');
   await page.getByRole('button', { name: 'Concluir atendimento', exact: true }).click();
-  await page.getByRole('button', { name: 'Retornos', exact: true }).click();
+  await page.getByRole('region', { name: 'Recepção', exact: true }).getByRole('button', { name: 'Retornos', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Retornos solicitados', exact: true })).toContainText('Pendente');
   await page.screenshot({ path: evidence('retorno'), fullPage: true });
-  await page.getByRole('button', { name: 'Financeiro', exact: true }).click();
+  await clinicFunction(page, 'Financeiro');
   await page.getByRole('button', { name: 'Detalhes financeiros', exact: true }).click();
   await expect(page.getByText('Nenhum recebimento registrado.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();

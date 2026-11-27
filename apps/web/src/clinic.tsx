@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
+import { ClinicNavigation, clinicIcons } from './clinic-navigation.js';
+import type { NavigationGroup } from './clinic-navigation.js';
+import { ClinicOverview } from './clinic-overview.js';
 import { AuditPanel, ChatPanel, NoticePanel, NoticeToast, ReportsPanel } from './communication.js';
 import type { NoticeCategory } from './communication.js';
 import { BookingSettings } from './booking-settings.js';
@@ -44,14 +47,15 @@ type ClinicData = {
 };
 
 export type ClinicMode = 'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'
-  | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team';
+  | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team' | 'returns';
 export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
   reception: 'reception', agenda: 'agenda', schedule: 'schedule', chat: 'chat',
   finance: 'finance', reports: 'reports', commercial: 'overview',
 };
 
-export function ClinicPanel({ organizationId, initial, onSettings }: {
+export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId }: {
   organizationId: string; initial?: { mode: ClinicMode; resource: string };
+  firstName: string; accountId: string;
   onSettings: (details: { id: string; name: string; timeZone: string }) => void;
 }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
@@ -59,7 +63,8 @@ export function ClinicPanel({ organizationId, initial, onSettings }: {
   const [mode, setMode] = useState<ClinicMode>(initial?.mode ?? 'overview');
   const [resource, setResource] = useState(initial?.resource);
   const [retries, setRetries] = useState(0);
-  const more = useRef<HTMLDetailsElement>(null);
+  const preference = 'vista.nav.collapsed.' + accountId;
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(preference) === '1');
   const path = '/organizations/' + organizationId + '/clinic';
 
   useEffect(() => {
@@ -79,84 +84,75 @@ export function ClinicPanel({ organizationId, initial, onSettings }: {
     <button className="secondary" type="button" onClick={() => { setError(''); setRetries((count) => count + 1); }}>Tentar novamente</button></>;
   if (!clinic) return <p role="status">Carregando Vista Saúde…</p>;
 
-  const needsSetup = clinic.canConfigure && clinic.setup && !clinic.configured;
-  return <div className="clinic-panel" style={clinic.accentColor ? { '--clinic-accent': clinic.accentColor } as CSSProperties : undefined}>
+  const needsSetup = Boolean(clinic.canConfigure && clinic.setup && !clinic.configured);
+  const groups: NavigationGroup[] = [
+    ['Operação', [
+      ['overview', 'Visão da clínica', clinicIcons.overview],
+      ...(clinic.canUseAgenda ? [['agenda', 'Agenda', clinicIcons.agenda], ['returns', 'Retornos', clinicIcons.returns], ['waitlist', 'Lista de espera', clinicIcons.waitlist]] as NavigationGroup[1] : []),
+      ...(clinic.canUseReception ? [['reception', 'Recepção', clinicIcons.reception]] as NavigationGroup[1] : []),
+      ...(clinic.canViewPatients ? [['patients', 'Pacientes', clinicIcons.patients]] as NavigationGroup[1] : []),
+    ].filter(([id]) => id !== 'waitlist' || clinic.canUseWaitlist) as NavigationGroup[1]],
+    ['Gestão', [
+      ['catalog', 'Catálogo de atendimento', clinicIcons.catalog],
+      ...(clinic.canManageTeam ? [['team', 'Equipe e cargos', clinicIcons.team]] as NavigationGroup[1] : []),
+      ...(clinic.canConfigure ? [['insurance', 'Convênios', clinicIcons.insurance]] as NavigationGroup[1] : []),
+      ...(clinic.canUseFinance ? [['finance', 'Financeiro', clinicIcons.finance]] as NavigationGroup[1] : []),
+      ...(clinic.canUseReports ? [['reports', 'Relatórios mensais', clinicIcons.reports]] as NavigationGroup[1] : []),
+    ]],
+    ['Comunicação', [
+      ['notices', 'Avisos da clínica', clinicIcons.notices],
+      ...(clinic.canUseChat ? [['chat', 'Chat interno', clinicIcons.chat]] as NavigationGroup[1] : []),
+    ]],
+    ['Administração', [
+      ...(needsSetup ? [['onboarding', clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração', clinicIcons.onboarding]] as NavigationGroup[1] : []),
+      ...(clinic.canAccessSchedule ? [['schedule', 'Mudanças de horário', clinicIcons.schedule]] as NavigationGroup[1] : []),
+      ...(clinic.canUseAudit ? [['audit', 'Auditoria', clinicIcons.audit]] as NavigationGroup[1] : []),
+      ...(clinic.canManageSettings ? [['settings', 'Configurações do estabelecimento', clinicIcons.settings]] as NavigationGroup[1] : []),
+      ...(clinic.canEnableOnline ? [['public', 'Agendamento online', clinicIcons.public]] as NavigationGroup[1] : []),
+    ]],
+  ];
+  const destination = groups.flatMap(([, entries]) => entries).find(([id]) => id === mode);
+  const screen = destination?.[0] ?? 'overview';
+  function navigate(next: ClinicMode) {
+    setResource(undefined);
+    setMode(next);
+  }
+
+  return <div className={'clinic-panel' + (collapsed ? ' clinic-collapsed' : '')}
+    style={clinic.accentColor ? { '--clinic-accent': clinic.accentColor } as CSSProperties : undefined}>
     <NoticeToast organizationId={organizationId} />
-    <nav className="clinic-tools" aria-label="Operação da clínica">
-      <div className="clinic-actions">
-        {mode !== 'overview' && <button className="secondary" type="button" onClick={() => setMode('overview')}>Visão da clínica</button>}
-        {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
-        {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
-        {clinic.canUseReception && mode !== 'reception' && <button className="secondary" type="button" onClick={() => setMode('reception')}>Recepção</button>}
-        {clinic.canUseFinance && mode !== 'finance' && <button className="secondary" type="button" onClick={() => setMode('finance')}>Financeiro</button>}
-      </div>
-      <details ref={more}>
-        <summary>Mais funções da clínica</summary>
-        <div className="clinic-actions" onClick={(event) => {
-          if (event.target instanceof HTMLButtonElement && more.current) more.current.open = false;
-        }}>
-          {needsSetup && mode !== 'onboarding' && <button className="secondary" type="button" onClick={() => setMode('onboarding')}>
-            {clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração'}
-          </button>}
-          {mode !== 'notices' && <button className="secondary" type="button" onClick={() => setMode('notices')}>Avisos da clínica</button>}
-          {clinic.canUseChat && mode !== 'chat' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('chat'); }}>Chat interno</button>}
-          {clinic.canUseReports && mode !== 'reports' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('reports'); }}>Relatórios mensais</button>}
-          {clinic.canUseAudit && mode !== 'audit' && <button className="secondary" type="button" onClick={() => setMode('audit')}>Auditoria</button>}
-          {clinic.canManageTeam && mode !== 'team' && <button className="secondary" type="button" onClick={() => setMode('team')}>Equipe e cargos</button>}
-          {clinic.canManageSettings && mode !== 'settings' && <button className="secondary" type="button" onClick={() => setMode('settings')}>Configurações do estabelecimento</button>}
-          {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
-          {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
-          {clinic.canUseWaitlist && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
-          {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
-          {clinic.canEnableOnline && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
-        </div>
-      </details>
-    </nav>
-    {mode === 'overview' && <div className="clinic-section">
-      {clinic.logoImage && <img className="clinic-logo" src={clinic.logoImage} alt={'Logotipo de ' + clinic.organization.name} />}
-      {clinic.today && <section aria-label={clinic.today.own ? 'Seus atendimentos de hoje' : 'Hoje na clínica'}>
-        <h3>{clinic.today.own ? 'Seus atendimentos de hoje' : 'Hoje na clínica'}</h3>
-        <div className="clinic-measures">
-          <div><strong>{clinic.today.expected}</strong><span>Previstos</span></div>
-          <div><strong>{clinic.today.waiting}</strong><span>Aguardando</span></div>
-          <div><strong>{clinic.today.active}</strong><span>Em atendimento</span></div>
-          <div><strong>{clinic.today.completed}</strong><span>Concluídos</span></div>
-        </div>
-      </section>}
-      <h3>Estrutura do estabelecimento</h3>
-      <div className="clinic-measures">
-        <div><strong>{clinic.specialties.length}</strong><span>Especialidades</span></div>
-        <div><strong>{clinic.services.filter((service) => service.active).length}</strong><span>Serviços ativos</span></div>
-        {clinic.professionals && <div><strong>{clinic.professionals.length}</strong><span>Profissionais</span></div>}
-      </div>
-      {clinic.professionals && clinic.professionals.length > 0 && <section aria-labelledby="professionals-heading">
-        <h3 id="professionals-heading">Profissionais</h3>
-        <ul className="organization-list">{clinic.professionals.map((person) => <li key={person.id}>{person.name}</li>)}</ul>
-      </section>}
-    </div>}
-    {mode === 'onboarding' && needsSetup && clinic.setup &&
+    <ClinicNavigation groups={groups} current={screen} navigate={navigate} collapsed={collapsed} onToggle={() => {
+      setCollapsed(!collapsed); localStorage.setItem(preference, collapsed ? '0' : '1');
+    }} />
+    <div className="clinic-body">
+      <p className="clinic-breadcrumb"><span>Vista Saúde</span><span aria-hidden="true">/</span>{destination?.[1] ?? 'Visão da clínica'}</p>
+      {screen === 'overview' && <ClinicOverview id={organizationId} name={clinic.organization.name} timeZone={clinic.organization.timeZone}
+        firstName={firstName} today={clinic.today} logo={clinic.logoImage} professionals={clinic.professionals} finance={clinic.canUseFinance}
+        returns={clinic.canUseAgenda} schedule={clinic.canAccessSchedule} navigate={navigate} />}
+    {screen === 'onboarding' && needsSetup && clinic.setup &&
       <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}
-    {mode === 'settings' && clinic.canManageSettings && <ClinicSettingsPanel organizationId={organizationId} onSaved={async (details) => {
+    {screen === 'settings' && clinic.canManageSettings && <ClinicSettingsPanel organizationId={organizationId} onSaved={async (details) => {
       onSettings(details);
       await refresh();
     }} />}
-    {mode === 'team' && clinic.canManageTeam && <TeamPanel organizationId={organizationId} />}
-    {mode === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
-    {mode === 'schedule' && <SchedulePanel path={path} organizationId={organizationId} />}
-    {mode === 'patients' && <PatientsPanel organizationId={organizationId} canViewHistory={clinic.canUseAgenda}
+    {screen === 'team' && clinic.canManageTeam && <TeamPanel organizationId={organizationId} />}
+    {screen === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
+    {screen === 'schedule' && <SchedulePanel path={path} organizationId={organizationId} />}
+    {screen === 'patients' && <PatientsPanel organizationId={organizationId} canViewHistory={clinic.canUseAgenda}
       timeZone={clinic.organization.timeZone} />}
-    {mode === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}
-    {mode === 'insurance' && <InsurancePanel organizationId={organizationId} />}
-    {mode === 'public' && <BookingSettings organizationId={organizationId} />}
-    {mode === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
-    {mode === 'reception' && <ReceptionPanel organizationId={organizationId} canBookReturns={clinic.canUseAgenda} services={clinic.services} />}
-    {mode === 'finance' && <FinancePanel organizationId={organizationId} />}
-    {mode === 'notices' && <NoticePanel organizationId={organizationId} onOpen={(category, id) => {
+    {screen === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}
+    {screen === 'insurance' && <InsurancePanel organizationId={organizationId} />}
+    {screen === 'public' && <BookingSettings organizationId={organizationId} />}
+    {screen === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
+    {(screen === 'reception' || screen === 'returns') && <ReceptionPanel key={screen} initialTab={screen === 'returns' ? 'returns' : 'queue'} organizationId={organizationId} canBookReturns={clinic.canUseAgenda} services={clinic.services} />}
+    {screen === 'finance' && <FinancePanel organizationId={organizationId} />}
+    {screen === 'notices' && <NoticePanel organizationId={organizationId} onOpen={(category, id) => {
       setResource(id); setMode(noticeDestination[category]);
     }} />}
-    {mode === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} />}
-    {mode === 'reports' && clinic.canUseReports && <ReportsPanel organizationId={organizationId} initialReport={resource} />}
-    {mode === 'audit' && clinic.canUseAudit && <AuditPanel organizationId={organizationId} />}
+    {screen === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} />}
+    {screen === 'reports' && clinic.canUseReports && <ReportsPanel organizationId={organizationId} initialReport={resource} />}
+    {screen === 'audit' && clinic.canUseAudit && <AuditPanel organizationId={organizationId} />}
+    </div>
   </div>;
 }
 
