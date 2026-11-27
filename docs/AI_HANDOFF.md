@@ -25,3 +25,7 @@ A fase 09 passou por 23 integrações com PostgreSQL e duas jornadas no Edge. In
 A fase 10 foi verificada com 24 integrações e quatro jornadas no Edge. O operador gerencia contratos e suporte sem obter vínculo de clínica. O proprietário dispõe de exportação paginada mesmo com a operação suspensa. [Evidência da fase 10](../reports/phase-10/verification.md)
 
 A fase 11 foi verificada com 25 integrações, quatro jornadas clínicas/comerciais e duas provas da PWA compilada no Edge. A fila de Push foi testada sem entrega externa. [Evidência da fase 11](../reports/phase-11/verification.md)
+
+A fase 12 consolidou equipes, cargos, configurações, intervalos, exceções, duração profissional e fluxo de aprovação. As verificações mais recentes são 30 integrações, quatro jornadas Edge e duas provas da PWA. O PostgreSQL 18.7 foi restaurado com 45 migrations e a fronteira de RLS verificada. O último checkpoint de código tem o assunto 'feat: consolidate and validate Vista Saude V1 locally'. Consulte git log -1 --oneline para o identificador.
+
+Para continuar, rode `npm run db:local`, `npm run db:migrate`, `npm run db:demo` e abra a [demonstração](DESMONSTRACAO.md). O [aceite local](ACCEPTANCE.md) e a [verificação](../reports/phase-12/verification.md) listam as evidências. Os canais externos, a conformidade operacional e a infraestrutura pertencem à homologação autorizada, sem uso de dados reais neste checkpoint.

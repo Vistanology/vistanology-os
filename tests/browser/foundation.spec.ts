@@ -46,8 +46,8 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => ['chat', 'relatorios', 'auditoria', 'compromissos'].includes(name)
-    ? join('reports', 'phase-09', testInfo.project.name + '-' + name + '.png')
+  const evidence = (name: string) => ['calendario', 'equipe', 'configuracoes'].includes(name)
+    ? join('reports', 'phase-12', testInfo.project.name + '-' + name + '.png')
     : join('test-results', 'journey', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
@@ -99,11 +99,21 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByText('Solicitar mudança no meu horário', { exact: true }).click();
   await page.getByLabel('Novo início').fill('09:00');
   await page.getByLabel('Novo fim').fill('16:00');
-  await page.getByLabel('Motivo').fill('Ajuste sintético de expediente');
+  await page.getByLabel('Motivo', { exact: true }).fill('Ajuste sintético de expediente');
   await page.getByRole('button', { name: 'Registrar solicitação', exact: true }).click();
   await expect(page.getByText('Segunda-feira · Pendente', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Aprovar', exact: true }).click();
   await expect(page.getByText('Segunda-feira · Aprovada', { exact: true })).toBeVisible();
+  await page.getByText('Propor alteração de disponibilidade', { exact: true }).click();
+  const leave = new Date(agendaDay + 'T00:00:00Z');
+  leave.setUTCDate(leave.getUTCDate() + 1);
+  const leaveDay = leave.toISOString().slice(0, 10);
+  await page.getByLabel('Primeiro dia da ausência', { exact: true }).fill(leaveDay);
+  await page.getByLabel('Último dia da ausência', { exact: true }).fill(leaveDay);
+  await page.getByLabel('Motivo da proposta', { exact: true }).fill('Ausência sintética no navegador');
+  await page.getByRole('button', { name: 'Registrar proposta de disponibilidade', exact: true }).click();
+  await page.getByRole('button', { name: 'Aprovar disponibilidade', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Propostas de disponibilidade' })).toContainText('Ausência ou férias · Aprovada');
   await page.screenshot({ path: evidence('aprovacao'), fullPage: true });
   await page.getByRole('button', { name: 'Pacientes', exact: true }).click();
   await page.getByRole('button', { name: 'Cadastrar paciente', exact: true }).click();
@@ -140,10 +150,15 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.screenshot({ path: evidence('agenda'), fullPage: true });
   await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('month');
   await expect(page.getByLabel('Calendário mensal')).toContainText('1 atendimento');
-  await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('day');
-  await page.getByRole('button', { name: 'Reagendar', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('week');
+  const movable = page.getByRole('button', { name: '09:00 · Paciente Sintético de Navegador', exact: true });
+  await expect(movable).toBeVisible();
+  await page.screenshot({ path: evidence('calendario'), fullPage: true });
+  if (testInfo.project.name === 'desktop') await movable.dragTo(page.locator('[data-date="' + agendaDay + '"] > button').first());
+  else await movable.click();
   await page.getByLabel('Horário disponível').selectOption({ label: '09:30' });
   await page.getByRole('button', { name: 'Confirmar reagendamento', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('day');
   await expect(appointments).toContainText('09:30 · Paciente Sintético de Navegador');
   await page.getByRole('button', { name: 'Cancelar agendamento', exact: true }).click();
   await page.getByLabel('Motivo do cancelamento', { exact: true }).fill('Cancelamento sintético no navegador');
@@ -310,6 +325,18 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await clinicFunction(page, 'Auditoria');
   await expect(page.getByText('report.exported', { exact: true })).toBeVisible();
   await page.screenshot({ path: evidence('auditoria'), fullPage: true });
+  await clinicFunction(page, 'Equipe e cargos');
+  await page.getByText('Cargos e permissões', { exact: true }).click();
+  await page.getByLabel('Nome do cargo', { exact: true }).fill('Apoio demonstrativo');
+  await page.getByRole('button', { name: 'Salvar cargo', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Cargos disponíveis' })).toContainText('Apoio demonstrativo');
+  await page.screenshot({ path: evidence('equipe'), fullPage: true });
+  await clinicFunction(page, 'Configurações do estabelecimento');
+  await page.getByLabel('Logotipo', { exact: true }).setInputFiles(join('apps', 'web', 'public', 'vista-192.png'));
+  await expect(page.getByRole('img', { name: 'Prévia do logotipo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar configurações', exact: true }).click();
+  await expect(page.getByText('Configurações salvas.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: evidence('configuracoes'), fullPage: true });
   await page.getByRole('button', { name: 'Compromissos', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Próximos compromissos', exact: true })).toBeVisible();
   await page.screenshot({ path: evidence('compromissos'), fullPage: true });

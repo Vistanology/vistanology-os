@@ -105,6 +105,7 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
         const view = { organizationId, roleId: role.id, permission: organizationPermissions.view };
         if (role.code === 'owner') return [
           { ...view, permission: organizationPermissions.chatUse }, { ...view, permission: organizationPermissions.reportRead },
+          { ...view, permission: organizationPermissions.teamManage },
           { ...view, permission: organizationPermissions.reportRebuild }, { ...view, permission: organizationPermissions.auditRead },
           view, { ...view, permission: organizationPermissions.rename }, { ...view, permission: organizationPermissions.invite },
           { ...view, permission: organizationPermissions.configureClinic }, { ...view, permission: organizationPermissions.viewProfessionals },

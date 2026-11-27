@@ -1,0 +1,2 @@
+ALTER TABLE "clinic_settings" ADD COLUMN "logo_image" text;--> statement-breakpoint
+ALTER TABLE "clinic_settings" ADD CONSTRAINT "clinic_logo_bytes" CHECK ("clinic_settings"."logo_image" IS NULL OR (length("clinic_settings"."logo_image") <= 18200 AND left("clinic_settings"."logo_image", 23) = 'data:image/webp' || chr(59) || 'base64,'));

@@ -39,5 +39,12 @@ const local = {
 export default defineConfig({
   plugins: [publicAppShell()],
   server: local,
-  preview: local,
+  preview: {
+    ...local,
+    headers: {
+      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self';",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  },
 });

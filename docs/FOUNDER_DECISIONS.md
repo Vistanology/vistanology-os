@@ -10,6 +10,7 @@
 | Confirmada | Frutiger Aero expressivo nas superfícies de identidade. Operação legível e densa. Tipografia sujeita a comparação visual. | Ordem 001 §06 |
 | Configurável | Aprovação em 2 horas úteis, autoatendimento até 48 horas antes, lembrete em 24 horas, oferta de 30 minutos e retorno de exames de 30 minutos. | Master §§18–24 |
 | Técnica | Usar ZIP oficial no workspace e instâncias de desenvolvimento e testes no perfil local. Credenciais separadas por função. | Plano §02 e Ordem 001 §02 |
-| Pendente de validação | Tipografia, WhatsApp oficial, retenção e validação jurídica e operacional antes de atender com dados reais. | Plano §§05, 07 e Ordem 001 §06 |
+| Técnica | Source Sans 3 nas superfícies institucionais e Segoe UI com fallback do sistema na operação clínica. | Verificação de interface da fase 11 |
+| Pendente de validação | WhatsApp oficial, e-mail externo, entrega Web Push, retenção e validação jurídica e operacional antes de atender com dados reais. | Plano §§05, 07 e Ordem 001 §06 |
 
 A Ordem 001 prevalece onde complementa ou corrige o plano. Veja [V1_SCOPE](V1_SCOPE.md) para funcionalidades futuras.

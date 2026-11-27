@@ -171,6 +171,8 @@ const events: Record<string, string> = {
   'appointment.requested': 'Novo pedido de agendamento', 'appointment.approved': 'Agendamento aprovado',
   'appointment.cancelled': 'Agendamento cancelado', 'clinic.schedule.requested': 'Mudança de horário solicitada',
   'clinic.schedule.decided': 'Solicitação de horário decidida', 'chat.message': 'Nova mensagem',
+  'clinic.schedule.extra.requested': 'Proposta de disponibilidade registrada',
+  'clinic.schedule.extra.decided': 'Proposta de disponibilidade decidida',
   'finance.claim_changed': 'Andamento de convênio atualizado', 'finance.refunded': 'Estorno registrado',
   'report.generated': 'Relatório mensal disponível', 'report.rebuilt': 'Relatório mensal revisado',
 };

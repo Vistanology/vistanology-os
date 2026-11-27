@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
+import { WorkWindows } from './clinic-settings.js';
 import { reservationStatus } from './public-booking.js';
 
 type Option = { id: string; name: string };
@@ -62,6 +63,8 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
   const [busy, setBusy] = useState(false);
   const [booking, setBooking] = useState<Appointment | 'new' | null>(null);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
+  const [draggedId, setDraggedId] = useState<string>();
+  const [destination, setDestination] = useState<string>();
   const [approving, setApproving] = useState<Appointment | null>(null);
   const base = '/organizations/' + organizationId + '/agenda';
   const { first, last } = range(day, view);
@@ -114,6 +117,12 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
       'Bloqueio registrado.');
   }
 
+  function openBooking(item: Appointment, date?: string) {
+    setDestination(date);
+    setCancelling(null);
+    setBooking(item);
+  }
+
   const rows = agenda?.rows.filter((item) => (!professionalFilter || item.professionalId === professionalFilter)
     && (!specialtyFilter || agenda.services.find((service) => service.id === item.serviceId)?.specialtyId === specialtyFilter)) ?? [];
   const calendar = view === 'week' || view === 'month';
@@ -128,7 +137,7 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
       <label>Visualização<select value={view} onChange={(event) => {
         setView(event.target.value as View); setBooking(null); setCancelling(null); setApproving(null);
       }}>{Object.entries(views).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      {view === 'day' && !!agenda?.links.length && !booking && <button type="button" className="primary" onClick={() => setBooking('new')}>Novo agendamento</button>}
+      {view === 'day' && !!agenda?.links.length && !booking && <button type="button" className="primary" onClick={() => { setDestination(undefined); setBooking('new'); }}>Novo agendamento</button>}
     </div>
     {agenda && <div className="agenda-heading">
       <label>Filtrar por profissional<select value={professionalFilter} onChange={(event) => setProfessionalFilter(event.target.value)}>
@@ -143,14 +152,33 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
     {!agenda && !error && <p role="status">Carregando agenda…</p>}
     {!agenda && error && <button type="button" className="secondary" onClick={() => refreshDay()}>Tentar novamente</button>}
     {agenda && booking && <BookingForm key={booking === 'new' ? 'new' : booking.id} base={base} organizationId={organizationId} agenda={agenda} selected={booking} day={day}
-      onClose={() => setBooking(null)} onSaved={(date) => { setBooking(null); setMessage('Agendamento salvo.'); refreshDay(date); }} />}
+      destinationDay={destination} onClose={() => { setDestination(undefined); setBooking(null); }} onSaved={(date) => { setDestination(undefined); setBooking(null); setMessage('Agendamento salvo.'); refreshDay(date); }} />}
     {agenda && calendar && <div className="calendar-days" aria-label={view === 'month' ? 'Calendário mensal' : 'Calendário semanal'}>{days.map((date) => {
-      const count = rows.filter((item) => dayInZone(new Date(item.startsAt), timeZone) === date && item.status === 'confirmed').length;
+      const entries = rows.filter((item) => dayInZone(new Date(item.startsAt), timeZone) === date && item.status === 'confirmed');
       const position = date === first && view === 'month' ? { '--first-calendar-day': new Date(date + 'T00:00:00Z').getUTCDay() || 7 } as CSSProperties : undefined;
-      return <button key={date} type="button" className="secondary" style={position} onClick={() => { setDay(date); setView('day'); }}>
-        <strong>{new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' })
-          .format(new Date(date + 'T00:00:00Z'))}</strong><span>{count} {count === 1 ? 'atendimento' : 'atendimentos'}</span>
-      </button>;
+      return <div className="calendar-day" key={date} style={position} data-date={date} onDragOver={(event) => {
+        if (draggedId) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }
+      }} onDrop={(event) => {
+        const item = rows.find((entry) => entry.id === draggedId && entry.id === event.dataTransfer.getData('text/plain'));
+        if (!item) return;
+        event.preventDefault();
+        setDraggedId(undefined);
+        setDay(date); setView('day'); openBooking(item, date);
+      }}>
+        <button type="button" className="secondary" onClick={() => { setDay(date); setView('day'); }}>
+          <strong>{new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' })
+            .format(new Date(date + 'T00:00:00Z'))}</strong><span>{entries.length} {entries.length === 1 ? 'atendimento' : 'atendimentos'}</span>
+        </button>
+        {view === 'week' && entries.filter((item) => new Date(item.startsAt) > new Date()).slice(0, 4).map((item) =>
+          <button key={item.id} type="button" className="calendar-booking" draggable
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/plain', item.id);
+              event.dataTransfer.effectAllowed = 'move';
+              setDraggedId(item.id);
+            }} onDragEnd={() => setDraggedId(undefined)} onClick={() => openBooking(item, date)}>
+            {time(item.startsAt, timeZone)} · {item.patientName ?? 'Paciente'}
+          </button>)}
+      </div>;
     })}</div>}
     {agenda && !calendar && rows.length === 0 && <p>Nenhum agendamento neste período.</p>}
     {!calendar && !!rows.length && <ul className="organization-list" aria-label="Agendamentos">
@@ -160,7 +188,7 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
           <span>{entry.serviceLabel} · {agenda?.staff.find((person) => person.id === entry.professionalId)?.name ?? 'Profissional'}</span>
           <span>{reservationStatus[entry.status]} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span></div>
         {entry.status === 'confirmed' && new Date(entry.startsAt) > new Date() && <div className="clinic-actions">
-          <button type="button" className="secondary" onClick={() => { setCancelling(null); setBooking(entry); }}>Reagendar</button>
+          <button type="button" className="secondary" onClick={() => openBooking(entry)}>Reagendar</button>
           <button type="button" className="secondary" onClick={() => { setBooking(null); setCancelling(entry); }}>Cancelar agendamento</button>
         </div>}
         {entry.status === 'pending' && <div className="clinic-actions">
@@ -218,6 +246,8 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
         </form>
       </details>
     </>}
+    {view === 'day' && agenda && <WorkWindows path={base} day={day} professionals={agenda.staff}
+      canConfigure={agenda.canConfigure} onSaved={() => refreshDay()} />}
     {view === 'day' && !!agenda?.blocks.length && <ul className="organization-list" aria-label="Bloqueios">
       {agenda.blocks.map((block) => <li key={block.id}><div><strong>{block.reason}</strong><span>
         {block.professionalId ? agenda.staff.find((person) => person.id === block.professionalId)?.name ?? 'Profissional' : 'Clínica inteira'}
@@ -229,12 +259,12 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
   </section>;
 }
 
-function BookingForm({ base, organizationId, agenda, selected, day, onClose, onSaved }: {
+function BookingForm({ base, organizationId, agenda, selected, day, destinationDay, onClose, onSaved }: {
   base: string; organizationId: string; agenda: AgendaData; selected: Appointment | 'new'; day: string;
-  onClose: () => void; onSaved: (day: string) => void;
+  destinationDay?: string; onClose: () => void; onSaved: (day: string) => void;
 }) {
   const previous = selected === 'new' ? null : selected;
-  const [date, setDate] = useState(() => previous ? dayInZone(new Date(previous.startsAt), agenda.timeZone) : day);
+  const [date, setDate] = useState(() => destinationDay ?? (previous ? dayInZone(new Date(previous.startsAt), agenda.timeZone) : day));
   const [serviceId, setServiceId] = useState(previous?.serviceId ?? '');
   const [professionalId, setProfessionalId] = useState(previous?.professionalId ?? '');
   const [insurancePlanId, setInsurancePlanId] = useState(previous?.insurancePlanId ?? '');

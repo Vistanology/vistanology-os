@@ -267,6 +267,55 @@
       "when": 1795797956551,
       "tag": "0037_web_push_access",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795798550990,
+      "tag": "0038_clinic_schedule_windows",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795798552725,
+      "tag": "0039_clinical_agenda_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795798800352,
+      "tag": "0040_clinic_team_and_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795799004342,
+      "tag": "0041_team_scope_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795799264314,
+      "tag": "0042_clinic_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795799874204,
+      "tag": "0043_professional_availability_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795799876293,
+      "tag": "0044_professional_availability_policies",
+      "breakpoints": true
     }
   ]
 }

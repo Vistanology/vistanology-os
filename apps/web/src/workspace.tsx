@@ -53,12 +53,18 @@ export function Workspace({ user, onLogout, onProfile }: {
     return () => controller.abort();
   }, []);
 
+  async function recordExit() {
+    if (active) await request('/organizations/' + active.id + '/clinic/context', 'POST', { event: 'closed' }).catch(() => {});
+  }
+
   async function open(organization: Organization, destination?: { mode: ClinicMode; resource: string }) {
     setActive(null);
     setLoadError('');
     setBusy(true);
     try {
-      setActive(await request<Detail>('/organizations/' + organization.id));
+      const clinic = await request<Detail>('/organizations/' + organization.id);
+      await request('/organizations/' + organization.id + '/clinic/context', 'POST', { event: 'opened' });
+      setActive(clinic);
       setInitial(destination);
       setSection('organizations');
     } catch {
@@ -72,6 +78,7 @@ export function Workspace({ user, onLogout, onProfile }: {
     setBusy(true);
     setLoadError('');
     try {
+      await recordExit();
       await request('/auth/sign-out', 'POST');
       onLogout();
     } catch {
@@ -134,12 +141,15 @@ export function Workspace({ user, onLogout, onProfile }: {
         )}
         </>}
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
-          <button className="secondary" type="button" onClick={() => setActive(null)}>Trocar estabelecimento</button>
+          <button className="secondary" type="button" onClick={() => { void recordExit(); setActive(null); }}>Trocar estabelecimento</button>
           <h1>{active.name}</h1>
           <p>Vista Saúde · {active.timeZone}</p>
           {organizations?.find((entry) => entry.id === active.id)?.canManageSubscription &&
             <button className="secondary" type="button" onClick={() => setSubscription(active.id)}>Assinatura e recuperação</button>}
-          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} />
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} onSettings={(details) => {
+            setActive({ ...active, ...details });
+            setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);
+          }} />
           {active.canInvite && <CreateInvitation key={'invite-' + active.id} organizationId={active.id} />}
         </section>}
         {loadError && <p role="alert" className="error">{loadError}</p>}

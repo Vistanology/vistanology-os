@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
 import { AuditPanel, ChatPanel, NoticePanel, NoticeToast, ReportsPanel } from './communication.js';
 import type { NoticeCategory } from './communication.js';
 import { BookingSettings } from './booking-settings.js';
+import { ClinicSettingsPanel } from './clinic-settings.js';
 import { InsurancePanel } from './insurance.js';
 import { FinancePanel } from './finance.js';
 import { currencyInput, money } from './money.js';
@@ -12,13 +13,19 @@ import { Onboarding } from './onboarding.js';
 import { PatientsPanel } from './patients.js';
 import { ReceptionPanel } from './reception.js';
 import { SchedulePanel } from './schedules.js';
+import { TeamPanel } from './team.js';
 import { WaitlistPanel } from './waitlist.js';
 
 type Specialty = { id: string; name: string };
 type Service = { id: string; name: string; specialtyId: string; durationMinutes: number; active: boolean; priceCents: number | null };
 type ClinicData = {
   organization: { id: string; name: string; timeZone: string };
+  today: { expected: number; waiting: number; active: number; completed: number; own: boolean } | null;
   canConfigure: boolean;
+  canManageSettings: boolean;
+  canManageTeam: boolean;
+  accentColor: string | null;
+  logoImage: string | null;
   canAccessSchedule: boolean;
   canViewPatients: boolean;
   canUseAgenda: boolean;
@@ -37,14 +44,15 @@ type ClinicData = {
 };
 
 export type ClinicMode = 'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'
-  | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit';
+  | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team';
 export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
   reception: 'reception', agenda: 'agenda', schedule: 'schedule', chat: 'chat',
   finance: 'finance', reports: 'reports', commercial: 'overview',
 };
 
-export function ClinicPanel({ organizationId, initial }: {
+export function ClinicPanel({ organizationId, initial, onSettings }: {
   organizationId: string; initial?: { mode: ClinicMode; resource: string };
+  onSettings: (details: { id: string; name: string; timeZone: string }) => void;
 }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
@@ -72,7 +80,7 @@ export function ClinicPanel({ organizationId, initial }: {
   if (!clinic) return <p role="status">Carregando Vista Saúde…</p>;
 
   const needsSetup = clinic.canConfigure && clinic.setup && !clinic.configured;
-  return <div className="clinic-panel">
+  return <div className="clinic-panel" style={clinic.accentColor ? { '--clinic-accent': clinic.accentColor } as CSSProperties : undefined}>
     <NoticeToast organizationId={organizationId} />
     <nav className="clinic-tools" aria-label="Operação da clínica">
       <div className="clinic-actions">
@@ -87,22 +95,35 @@ export function ClinicPanel({ organizationId, initial }: {
         <div className="clinic-actions" onClick={(event) => {
           if (event.target instanceof HTMLButtonElement && more.current) more.current.open = false;
         }}>
-      {needsSetup && mode !== 'onboarding' && <button className="secondary" type="button" onClick={() => setMode('onboarding')}>
-        {clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração'}
-      </button>}
-      {mode !== 'notices' && <button className="secondary" type="button" onClick={() => setMode('notices')}>Avisos da clínica</button>}
-      {clinic.canUseChat && mode !== 'chat' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('chat'); }}>Chat interno</button>}
-      {clinic.canUseReports && mode !== 'reports' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('reports'); }}>Relatórios mensais</button>}
-      {clinic.canUseAudit && mode !== 'audit' && <button className="secondary" type="button" onClick={() => setMode('audit')}>Auditoria</button>}
-      {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
-      {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
-      {clinic.canUseWaitlist && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
-      {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
-      {clinic.canEnableOnline && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
+          {needsSetup && mode !== 'onboarding' && <button className="secondary" type="button" onClick={() => setMode('onboarding')}>
+            {clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração'}
+          </button>}
+          {mode !== 'notices' && <button className="secondary" type="button" onClick={() => setMode('notices')}>Avisos da clínica</button>}
+          {clinic.canUseChat && mode !== 'chat' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('chat'); }}>Chat interno</button>}
+          {clinic.canUseReports && mode !== 'reports' && <button className="secondary" type="button" onClick={() => { setResource(undefined); setMode('reports'); }}>Relatórios mensais</button>}
+          {clinic.canUseAudit && mode !== 'audit' && <button className="secondary" type="button" onClick={() => setMode('audit')}>Auditoria</button>}
+          {clinic.canManageTeam && mode !== 'team' && <button className="secondary" type="button" onClick={() => setMode('team')}>Equipe e cargos</button>}
+          {clinic.canManageSettings && mode !== 'settings' && <button className="secondary" type="button" onClick={() => setMode('settings')}>Configurações do estabelecimento</button>}
+          {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
+          {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
+          {clinic.canUseWaitlist && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
+          {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
+          {clinic.canEnableOnline && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
         </div>
       </details>
     </nav>
     {mode === 'overview' && <div className="clinic-section">
+      {clinic.logoImage && <img className="clinic-logo" src={clinic.logoImage} alt={'Logotipo de ' + clinic.organization.name} />}
+      {clinic.today && <section aria-label={clinic.today.own ? 'Seus atendimentos de hoje' : 'Hoje na clínica'}>
+        <h3>{clinic.today.own ? 'Seus atendimentos de hoje' : 'Hoje na clínica'}</h3>
+        <div className="clinic-measures">
+          <div><strong>{clinic.today.expected}</strong><span>Previstos</span></div>
+          <div><strong>{clinic.today.waiting}</strong><span>Aguardando</span></div>
+          <div><strong>{clinic.today.active}</strong><span>Em atendimento</span></div>
+          <div><strong>{clinic.today.completed}</strong><span>Concluídos</span></div>
+        </div>
+      </section>}
+      <h3>Estrutura do estabelecimento</h3>
       <div className="clinic-measures">
         <div><strong>{clinic.specialties.length}</strong><span>Especialidades</span></div>
         <div><strong>{clinic.services.filter((service) => service.active).length}</strong><span>Serviços ativos</span></div>
@@ -115,8 +136,13 @@ export function ClinicPanel({ organizationId, initial }: {
     </div>}
     {mode === 'onboarding' && needsSetup && clinic.setup &&
       <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}
+    {mode === 'settings' && clinic.canManageSettings && <ClinicSettingsPanel organizationId={organizationId} onSaved={async (details) => {
+      onSettings(details);
+      await refresh();
+    }} />}
+    {mode === 'team' && clinic.canManageTeam && <TeamPanel organizationId={organizationId} />}
     {mode === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
-    {mode === 'schedule' && <SchedulePanel path={path} />}
+    {mode === 'schedule' && <SchedulePanel path={path} organizationId={organizationId} />}
     {mode === 'patients' && <PatientsPanel organizationId={organizationId} canViewHistory={clinic.canUseAgenda}
       timeZone={clinic.organization.timeZone} />}
     {mode === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}

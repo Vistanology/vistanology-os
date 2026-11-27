@@ -1,19 +1,27 @@
 # Estado da implementação
 
-| Fase | Estado | Evidência |
+| Fase | Estado local | Evidência |
 |---|---|---|
-| 00 · Planejamento e preservação | Verificada | Commit `0e91e24`, hash do anexo e matriz inicial. |
-| 01 · Fundação | Implementada e testada localmente | PostgreSQL 18.7, sessão persistente, vínculos e permissões, entitlements, RLS, auditoria, outbox, worker e seeds. Nove testes de integração e duas jornadas no Edge. |
-| 02 · Vistanology OS | Núcleo implementado e testado | Central, perfil, preferência, sessões, convites e troca de estabelecimento. Compromissos e notificações serão conectados pelos respectivos módulos. |
-| 03 · Vista Saúde Core | Núcleo implementado e testado | Seis etapas retomáveis, visão da clínica, catálogo, atuação profissional do proprietário e mudança semanal com aprovação e histórico. Gestão completa da equipe, configurações amplas e indicadores dependentes de outros módulos seguem abertos. |
-| 04 · Agenda e pacientes | Núcleo implementado e testado | Pacientes, histórico, importação CSV/XLSX, agenda em quatro vistas, bloqueios de dia, concorrência entre clínicas e elegibilidade administrativa de convênio. Arrastar e soltar, intervalos e exceções intradiárias seguem abertos. |
-| 05 · Experiência pública | Implementada e testada localmente | Link opt-in, reserva manual ou automática, prazo útil, gerenciamento por credencial, presença e WhatsApp simulado. Verificação real de número e entrega externa são dependências de integração. |
-| 06 · Lista de espera | Implementada e testada localmente | Prioridade cronológica ou simultânea, ofertas com validade, aceite único, reserva original protegida, redistribuição em cadeia e acesso pela reserva. |
-| 07 · Recepção e retornos | Núcleo implementado e testado | Chegada, fila, ausência, atendimento, aviso persistente com SSE e solicitação de retorno confirmada pela recepção. Push depende da PWA. |
-| 08 · Financeiro | Núcleo implementado e testado | Obrigações, recebimentos parciais, ajustes, estornos e faturamento manual de convênios. |
-| 09 · Comunicação e gestão | Núcleo implementado e testado | Chat privado, central de avisos, compromissos próprios, auditoria e relatórios versionados com três exportações protegidas. |
-| 10 · Administração Vistanology | Núcleo implementado e testado | Contratos independentes, limites, recursos, pagamentos de assinatura, suporte e recuperação autorizada durante suspensão. |
-| 11 · PWA e refinamento | Implementada e testada localmente | Instalação, atualização, cache público, avisos offline e nove larguras. Web Push implementado com fila testada; entrega externa pendente de configuração e homologação. |
-| 12 · Validação integrada | Em andamento | Lacunas funcionais, restauração e prontidão. |
+| 00 · Planejamento e preservação | Verificada | Master Prompt integral, plano aprovado, Ordem 001, decisões e rastreabilidade. |
+| 01 · Fundação | Implementada e testada | PostgreSQL 18.7, identidade, sessões, vínculos, contratos, RLS, auditoria, outbox e worker. |
+| 02 · Vistanology OS | Implementada e testada | Central pessoal, troca de contexto, perfil, preferências, sessões, convites, compromissos e avisos. |
+| 03 · Vista Saúde Core | Implementada e testada | Onboarding retomável, equipe, cargos, especialidades, serviços, atuação profissional e revisões com histórico. |
+| 04 · Agenda e pacientes | Implementada e testada | Cadastros, CSV/XLSX, calendário em quatro visões, reagendamento por formulário e por arraste, intervalos, ausências e ocupação entre clínicas. |
+| 05 · Experiência pública | Implementada e testada com canal simulado | Publicação opt-in, reserva e aprovação, expiração, gerenciamento limitado e presença. |
+| 06 · Lista de espera | Implementada e testada | Prioridade cronológica ou simultânea, escolha única, horário original protegido, vencimento e redistribuição. |
+| 07 · Recepção e retornos | Implementada e testada | Check-in, fila, falta, atendimento, aviso por SSE e retorno confirmado pela recepção. |
+| 08 · Financeiro | Implementada e testada | Obrigações, recebimentos parciais, ajustes, estornos e faturamento manual de convênios. |
+| 09 · Comunicação e gestão | Implementada e testada | Chat por participante, central de avisos, auditoria, relatórios versionados e exportação PDF, XLSX e CSV. |
+| 10 · Administração Vistanology | Implementada e testada | Contratos independentes, limites, recursos, pagamentos de assinatura, suporte e recuperação durante suspensão. |
+| 11 · PWA e refinamento | Implementada e testada localmente | Instalação, atualização, recursos públicos em cache, nove larguras e Web Push opcional com fila testada. |
+| 12 · Validação integrada | Verificada localmente | Suítes em PostgreSQL e Edge, cenário sintético, restauração e revisão da rastreabilidade. |
 
-A demonstração local cobre a fundação. A demonstração comercial do Vista Saúde, a homologação externa e a produção estão pendentes. E-mail de verificação e recuperação usa caixa local simulada.
+## Prontidão
+
+| Entrega | Situação |
+|---|---|
+| Demonstração local | Disponível com duas organizações e dados sintéticos reproduzíveis. |
+| Homologação | Pendente de validação dos provedores de e-mail e WhatsApp, entrega Web Push em dispositivos reais, acessibilidade assistiva e políticas do ambiente escolhido. |
+| Produção | Depende da homologação, infraestrutura e procedimentos de operação e privacidade. |
+
+Consulte [Aceite local](ACCEPTANCE.md), [Evidência integrada](../reports/phase-12/verification.md) e [Integrações](INTEGRATIONS.md).

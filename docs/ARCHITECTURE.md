@@ -1,9 +1,11 @@
 # Arquitetura local
 
-A interface React e Vite usa o mesmo origin para acessar a API Fastify, por meio do proxy de desenvolvimento. A API traduz requisições em comandos do monólito modular. Better Auth persiste identidade e sessões no PostgreSQL. O worker usa o mesmo banco e o mesmo código de domínio.
+React e Vite compõem a interface. A API Fastify traduz requisições em comandos do monólito modular. Better Auth persiste identidade e sessões no PostgreSQL. A PWA é emitida no build e o proxy mantém navegador e API na mesma origem local.
 
-O PostgreSQL tem papéis de migrations, aplicação e worker. O papel da API tem operações SQL limitadas. O isolamento por organização é aplicado por RLS a partir de valores locais à transação. A API deriva a identidade da sessão e autoriza o contexto, o vínculo, a permissão e o produto. O trabalhador obtém um evento por vez com uma função restrita e usa a organização e o identificador que vieram da reserva registrada no banco.
+O PostgreSQL tem papéis de migrations, aplicação e worker. A identidade vem da sessão. A aplicação autoriza o contexto, o vínculo, a permissão e o produto em cada transação. RLS, chaves compostas e constraints protegem os dados na segunda fronteira. A administração comercial opera com funções específicas e sem obtenção automática de um vínculo de clínica.
 
-O comando de alteração do nome da organização é o primeiro fluxo completo. Ele confirma autorização, grava a alteração, acrescenta o evento de auditoria e insere a mensagem do outbox na mesma transação. O worker consome a mensagem e registra processamento e conclusão juntos. O recibo pela chave do evento torna a entrega interna idempotente. O recebimento persistido desta fase valida a infraestrutura para os consumidores que serão adicionados posteriormente.
+A agenda centraliza cálculo e escrita. Uma exclusão por profissional e intervalo protege reservas pendentes e confirmadas em clínicas distintas. Na lista de espera, a oportunidade e a troca de reserva são persistidas, com deduplicação e revalidação na transação.
 
-As tabelas e relações iniciais estão em [DATA_MODEL](DATA_MODEL.md). O plano aprovado contém a ordem de liberação das superfícies seguintes.
+O transactional outbox registra efeitos assíncronos ao lado do comando. O worker adquire tarefas com lease e registra a conclusão. O mesmo processo trata expiração, redistribuição da lista de espera, retenção, relatórios e entrega autorizada. SSE revalida a sessão e recupera avisos do destinatário. O service worker da PWA armazena recursos públicos do build.
+
+As entidades principais estão em [Modelo relacional](DATA_MODEL.md). As transições estão em [Regras operacionais](BUSINESS_RULES.md). O [plano aprovado](APPROVED_ENGINEERING_PLAN.md) preserva as decisões de base.

@@ -52,9 +52,24 @@ export function readClinic(db: Database, actorId: string, organizationId: string
       ? await tx.execute(sql`select * from vista_private.clinic_professionals(${organizationId})`)
       : null;
 
+    const canSeeReception = grants.has(organizationPermissions.receptionView);
+    const today = canSeeReception || grants.has(organizationPermissions.encounterOwn)
+      ? await tx.execute<{ expected: number; waiting: number; active: number; completed: number }>(sql`
+        select count(*) filter (where stage in ('expected','pending'))::int as expected,
+          count(*) filter (where stage = 'waiting')::int as waiting,
+          count(*) filter (where stage = 'in_service')::int as active,
+          count(*) filter (where stage = 'completed')::int as completed
+        from vista_private.reception_rows(${organizationId},(statement_timestamp() at time zone ${organization.timeZone})::date)
+      `) : null;
+
     return {
+      today: today?.rows[0] ? { ...today.rows[0], own: !canSeeReception } : null,
       organization: { id: organization.id, name: organization.name, timeZone: organization.timeZone },
       canConfigure,
+      canManageTeam: grants.has(organizationPermissions.teamManage),
+      canManageSettings: canConfigure && grants.has(organizationPermissions.rename),
+      accentColor: settings?.accentColor ?? null,
+      logoImage: settings?.logoImage ?? null,
       canAccessSchedule: grants.has(organizationPermissions.scheduleRequest) || grants.has(organizationPermissions.scheduleReview),
       canViewPatients: grants.has(organizationPermissions.patientRead),
       canUseAgenda: grants.has(organizationPermissions.agendaManage),

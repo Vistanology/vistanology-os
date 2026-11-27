@@ -1,23 +1,25 @@
 # Vistanology OS
 
-Fundação compartilhada de identidade, organizações, acesso e produtos. O Vista Saúde usa essa fundação para gerir a operação administrativa de profissionais e clínicas brasileiras.
+O Vista Saúde é o primeiro produto da Vistanology OS. Ele conecta agenda, pacientes, recepção, retornos, convênios, financeiro administrativo e comunicação em estabelecimentos isolados.
 
 ## Ambiente local Windows
 
-Com Node 26 LTS, npm 11 e Edge:
+Requisitos de desenvolvimento incluem Node.js 26 LTS, npm 11 e Edge para os testes de navegador.
 
 ```powershell
 npm ci
 npm run db:local
 npm run db:migrate
-npm run db:seed
+npm run db:demo
 ```
 
-A primeira execução baixa o ZIP oficial do PostgreSQL 18.7, verifica o SHA-256 e inicia o cluster em `127.0.0.1:55432`. Os binários ficam em `.tools/`. O cluster e as configurações individuais da API, worker e migrations ficam em `%LOCALAPPDATA%/VistanologyOS/dev`.
+Na primeira execução, `db:local` verifica o ZIP oficial do PostgreSQL 18.7 e inicia o banco em `127.0.0.1:55432`. Os binários ficam em `.tools/`. O cluster, os segredos, as caixas de e-mail e os backups ficam em `%LOCALAPPDATA%\VistanologyOS\dev`.
 
-Em terminais separados, rode `npm run dev:api`, `npm run dev:worker` e `npm run dev:web`. Abra [127.0.0.1:5173](http://127.0.0.1:5173). Entre com `alex@vista-demo.test` e a senha sintética de `%LOCALAPPDATA%/VistanologyOS/dev/demo-password.txt`. Ela é gerada no primeiro seed. A conta pertence às duas organizações demonstrativas. As mensagens simuladas de verificação e recuperação ficam na subpasta `mail/`.
+Em terminais separados, execute `npm run dev:api`, `npm run dev:worker` e `npm run dev:web`. Abra [Vista Saúde local](http://127.0.0.1:5173). Use `alex@vista-demo.test` e a senha gerada em `%LOCALAPPDATA%\VistanologyOS\dev\demo-password.txt`. A [demonstração](docs/DESMONSTRACAO.md) indica as outras contas sintéticas e suas jornadas.
 
-Para pausar o banco, rode `npm run db:local -- -Action stop`. Um novo `npm run db:local` reutiliza o cluster. Migrations e seeds podem ser reexecutados.
+Para testar a instalação da PWA, use `npm run build` e `npm run preview --workspace @vistanology/web` no lugar de `dev:web`. As duas opções reutilizam a API e o worker. O ambiente local usa entrega simulada de e-mail e WhatsApp. O Web Push opcional requer VAPID e configuração privada na API e no worker. Por padrão, a central mantém os avisos internos.
+
+Rode `npm run db:local -- -Action stop` para parar o cluster. A próxima inicialização reutiliza o banco. `npm run db:seed` prepara contas e vínculos básicos. `npm run db:demo` adiciona o cenário completo.
 
 ## Verificações
 
@@ -28,7 +30,11 @@ npm run build
 npm run db:check
 npm test
 npm run test:e2e
+npm run test:pwa
 npm audit
+npm run db:verify-restore
 ```
 
-Os testes usam `vista_test`. O Playwright precisa das portas locais 3001 e 5173 livres. Consulte o [escopo](docs/V1_SCOPE.md), o [estado](docs/IMPLEMENTATION_STATUS.md) e o [handoff](docs/AI_HANDOFF.md).
+As suítes usam `vista_test`. Deixe as portas 3001 e 5173 livres durante Playwright. A verificação de restauração usa uma nova base local derivada de `vista_dev`.
+
+Consulte o [escopo](docs/V1_SCOPE.md), o [estado](docs/IMPLEMENTATION_STATUS.md), a [privacidade e retenção](docs/PRIVACIDADE_E_RETENCAO.md) e o [handoff](docs/AI_HANDOFF.md).

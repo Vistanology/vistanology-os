@@ -1,5 +1,5 @@
-# Próximos passos
+# Continuidade após o aceite local
 
-1. Concluir equipe, configurações de estabelecimento e as regras de intervalos e exceções da agenda.
-2. Preparar os dados sintéticos para demonstração e executar a restauração de PostgreSQL.
-3. Reexecutar todas as verificações e registrar a prontidão local e as dependências de homologação.
+1. Use o [roteiro de demonstração](DESMONSTRACAO.md) para revisar a operação de Cali Saúde e o isolamento de Miss Fortune Saúde.
+2. Na homologação autorizada, valide provedor de e-mail, WhatsApp oficial, Web Push em dispositivos reais e as políticas de tratamento e retenção do ambiente. [Integrações](INTEGRATIONS.md)
+3. Após homologação, confirme infraestrutura, gestão de segredos, restauração operacional e procedimentos de privacidade antes de liberar dados reais. [Privacidade e retenção](PRIVACIDADE_E_RETENCAO.md)

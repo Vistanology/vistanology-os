@@ -19,6 +19,7 @@ export const organizationPermissions = {
   receptionCheckIn: 'reception.check_in',
   encounterOwn: 'encounter.own',
   chatUse: 'chat.use',
+  teamManage: 'team.manage',
   reportRead: 'report.read',
   reportRebuild: 'report.rebuild',
   auditRead: 'audit.read',

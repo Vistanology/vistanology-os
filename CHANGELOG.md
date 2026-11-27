@@ -16,3 +16,4 @@
 - Adicionados comunicação interna, compromissos, avisos, relatórios mensais versionados e exportações com auditoria.
 - Adicionado painel comercial da Vistanology, com contratos, limites e recuperação durante suspensão.
 - Adicionadas instalação PWA, atualização controlada, navegação responsiva, estado offline e fila opcional de Web Push.
+- Consolidada a V1 local com equipes, configurações, inventário e propostas de disponibilidade, demonstração reproduzível e restauração do banco.

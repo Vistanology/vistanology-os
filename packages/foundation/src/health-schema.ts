@@ -43,8 +43,10 @@ export const professionalServices = pgTable('professional_service', {
   serviceId: uuid('service_id').notNull(),
   active: boolean().notNull().default(true),
   publicEnabled: boolean('public_enabled').notNull().default(false),
+  durationMinutes: integer('duration_minutes'),
 }, (t) => [
   primaryKey({ columns: [t.organizationId, t.professionalId, t.serviceId] }),
+  check('professional_service_duration', sql`${t.durationMinutes} IS NULL OR ${t.durationMinutes} BETWEEN 5 AND 480`),
   foreignKey({ columns: [t.organizationId, t.professionalId],
     foreignColumns: [professionalProfiles.organizationId, professionalProfiles.membershipId], name: 'professional_service_professional_fk' }),
   foreignKey({ columns: [t.organizationId, t.serviceId], foreignColumns: [services.organizationId, services.id], name: 'professional_service_service_fk' }),
@@ -131,6 +133,7 @@ export const appointments = pgTable('appointment', {
   startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
   endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
   status: appointmentStatus().notNull().default('confirmed'),
+  bufferMinutes: integer('buffer_minutes').notNull().default(0),
   approvalDeadline: timestamp('approval_deadline', { withTimezone: true }),
   manageHash: text('manage_hash').unique(),
   manageExpiresAt: timestamp('manage_expires_at', { withTimezone: true }),
@@ -150,6 +153,7 @@ export const appointments = pgTable('appointment', {
   check('appointment_insurance_snapshot', sql`(${t.insurancePlanId} IS NULL) = (${t.insuranceAmountCents} IS NULL)
     AND (${t.insurancePlanId} IS NULL) = (${t.insuranceExpectedDays} IS NULL)`),
   check('appointment_interval', sql`${t.endsAt} > ${t.startsAt}`),
+  check('appointment_buffer_range', sql`${t.bufferMinutes} BETWEEN 0 AND 120`),
   check('appointment_management', sql`(${t.manageHash} IS NULL) = (${t.manageExpiresAt} IS NULL)
     AND (${t.status} <> 'pending' OR ${t.approvalDeadline} IS NOT NULL)`),
 ]);

@@ -6,7 +6,7 @@ import { auditEvents, invitations, outbox, roles } from './schema.js';
 
 export const invitationIssued = 'organization.invited';
 export const invitationAccepted = 'organization.invite-accepted';
-export const invitationRole = z.enum(['professional', 'reception']);
+export const invitationRole = z.string().regex(/^(?:professional|reception|administrator|manager|finance|assistant|custom_[0-9a-f-]{36})$/);
 
 const pending = z.object({
   id: z.uuid(),
@@ -35,6 +35,8 @@ export function issueInvitation(
       eq(roles.organizationId, organizationId), eq(roles.code, request.role),
     ));
     if (!role) throw new AccessError('unavailable');
+    const { rows: [policy] } = await tx.execute<{ allowed: boolean }>(sql`select vista_private.staff_inviter(${organizationId},${actorId},${request.role}) as allowed`);
+    if (!policy?.allowed) throw new AccessError('missing-permission');
 
     const identity = [organizationId, actorId, email, role.id].join(':');
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);

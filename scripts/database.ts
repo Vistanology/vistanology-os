@@ -1,10 +1,12 @@
 import { appConfig, connect, createAuth, databaseConfig, localDirectory } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
+import { seedFullDemo } from '../packages/foundation/src/demo-scenario.js';
 import { demo, demoCredentials, seedDemo } from '../packages/foundation/src/seed.js';
 
 const command = process.argv[2];
 const isTest = process.argv.includes('--test');
-if (command !== 'migrate' && command !== 'seed') throw new Error('Use migrate ou seed.');
+if (command !== 'migrate' && command !== 'seed' && command !== 'demo') throw new Error('Use migrate, seed ou demo.');
+if (command === 'demo' && isTest) throw new Error('Use o cenário completo no banco local de demonstração.');
 
 const admin = connect(databaseConfig('migration', isTest));
 try {
@@ -19,7 +21,10 @@ try {
       const auth = createAuth(app.db, {
         origin: settings.APP_ORIGIN, secret: settings.BETTER_AUTH_SECRET, mail: async () => {},
       });
-      await seedDemo(admin.db, auth, password);
+      if (command === 'demo') {
+        if (new URL(settings.DATABASE_URL).pathname !== '/vista_dev') throw new Error('O cenário completo precisa de vista_dev.');
+        await seedFullDemo(admin.db, auth, password);
+      } else await seedDemo(admin.db, auth, password);
       console.log('Contas demonstrativas: ' + [demo.professional.email, demo.receptionist.email, demo.operator.email].join(', '));
       console.log('A senha sintética está em ' + file);
     } finally {

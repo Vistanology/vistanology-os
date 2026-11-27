@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
+import { AvailabilityChanges } from './availability.js';
 
 type Change = {
   id: string; weekday: number; status: 'pending' | 'approved' | 'rejected';
@@ -17,7 +18,7 @@ function period(start: string | null, end: string | null) {
   return start && end ? start.slice(0, 5) + '–' + end.slice(0, 5) : 'Sem horário registrado';
 }
 
-export function SchedulePanel({ path }: { path: string }) {
+export function SchedulePanel({ path, organizationId }: { path: string; organizationId: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -93,5 +94,6 @@ export function SchedulePanel({ path }: { path: string }) {
         </div>}
       </li>)}
     </ul>}
+    {data && <AvailabilityChanges organizationId={organizationId} canRequest={data.canRequest} />}
   </section>;
 }
