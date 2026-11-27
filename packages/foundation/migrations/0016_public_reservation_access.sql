@@ -1,0 +1,1 @@
+ALTER TABLE appointment DROP CONSTRAINT appointment_no_professional_overlap;

@@ -12,4 +12,6 @@ O núcleo da fase 03 implementa onboarding em seis etapas, catálogo e aprovaç�
 
 A fase 04 tem pacientes, importação, convênios e agenda com ocupação protegida, inclusive para um profissional em clínicas distintas. A revisão de horários integra a verificação de ocupações futuras. Foram confirmados 17 testes de integração e duas jornadas no Edge. [Evidência da fase 04](../reports/phase-04/verification.md)
 
-Tarefa seguinte: canal público. Reutilize o cálculo de disponibilidade e mantenha leitura anônima limitada a combinações publicadas. O índice de exclusão deve proteger também reservas pendentes quando a máquina de estados for estendida.
+A experiência pública usa o mesmo inventário da agenda e protege reservas pendentes na restrição de sobreposição. O link opaco só revela a reserva correspondente. Cancelamento, reagendamento, presença e preferência de WhatsApp são escopos da credencial. O worker processa expirações e lembretes. Foram confirmados 18 testes de integração e duas jornadas no navegador. [Evidência da fase 05](../reports/phase-05/verification.md)
+
+Tarefa seguinte: lista de espera. Capture a vaga liberada na transação da alteração e preserve o agendamento de origem até a troca efetiva.

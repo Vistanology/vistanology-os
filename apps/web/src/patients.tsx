@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { PatientImport } from './patient-import.js';
+import { reservationStatus } from './public-booking.js';
 
 type Patient = { id: string; name: string; phone: string | null; email: string | null; externalCode: string | null };
 type Collection = { items: Patient[]; hasNext: boolean; canEdit: boolean; canImport: boolean };
-type HistoryEntry = { id: string; serviceLabel: string; startsAt: string; status: 'confirmed' | 'cancelled' };
+type HistoryEntry = { id: string; serviceLabel: string; startsAt: string; status: keyof typeof reservationStatus };
 
 export function PatientsPanel({ organizationId, canViewHistory, timeZone }: {
   organizationId: string; canViewHistory: boolean; timeZone: string;
@@ -100,7 +101,7 @@ export function PatientsPanel({ organizationId, canViewHistory, timeZone }: {
       {!!history?.length && <ul className="organization-list" aria-label="Histórico de agendamentos">{history.map((entry) => <li key={entry.id}>
         <div><strong>{entry.serviceLabel}</strong>
           <span>{new Intl.DateTimeFormat('pt-BR', { timeZone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(entry.startsAt))}</span>
-          <span>{entry.status === 'confirmed' ? 'Confirmado' : 'Cancelado'}</span></div>
+          <span>{reservationStatus[entry.status]}</span></div>
       </li>)}</ul>}
     </div> : form ? <form key={current?.id ?? creationKey} onSubmit={save}>
       <label>Nome do paciente<input name="name" defaultValue={current?.name} minLength={2} maxLength={140} required /></label>

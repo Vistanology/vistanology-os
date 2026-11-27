@@ -7,7 +7,8 @@
 | 02 · Vistanology OS | Núcleo implementado e testado | Central, perfil, preferência, sessões, convites e troca de estabelecimento. Compromissos e notificações serão conectados pelos respectivos módulos. |
 | 03 · Vista Saúde Core | Núcleo implementado e testado | Seis etapas retomáveis, visão da clínica, catálogo, atuação profissional do proprietário e mudança semanal com aprovação e histórico. Gestão completa da equipe, configurações amplas e indicadores dependentes de outros módulos seguem abertos. |
 | 04 · Agenda e pacientes | Núcleo implementado e testado | Pacientes, histórico, importação CSV/XLSX, agenda em quatro vistas, bloqueios de dia, concorrência entre clínicas e elegibilidade administrativa de convênio. Arrastar e soltar, intervalos e exceções intradiárias seguem abertos. |
-| 05 · Experiência pública | Em preparação | Link opt-in por clínica, com publicação de combinações elegíveis e credenciais temporárias por reserva. |
-| 06–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
+| 05 · Experiência pública | Implementada e testada localmente | Link opt-in, reserva manual ou automática, prazo útil, gerenciamento por credencial, presença e WhatsApp simulado. Verificação real de número e entrega externa são dependências de integração. |
+| 06 · Lista de espera | Em preparação | Distribuir vagas liberadas, preservar a reserva original até confirmar a antecipação e testar concorrência. |
+| 07–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
 
 A demonstração local cobre a fundação. A demonstração comercial do Vista Saúde, a homologação externa e a produção estão pendentes. E-mail de verificação e recuperação usa caixa local simulada.

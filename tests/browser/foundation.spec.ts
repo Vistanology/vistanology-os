@@ -3,7 +3,7 @@ import { test as base, expect } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
 import { connect } from '../../packages/foundation/src/database.js';
-import { memberships, user } from '../../packages/foundation/src/schema.js';
+import { appointments, memberships, user } from '../../packages/foundation/src/schema.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
 import { createClinicFixture, nextWeekday } from '../clinic-fixture.js';
 
@@ -18,6 +18,7 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
       try {
         await use(fixture);
       } finally {
+        await admin.db.update(appointments).set({ status: 'cancelled' }).where(eq(appointments.organizationId, fixture.id));
         await admin.db.update(memberships).set({ status: 'inactive' }).where(eq(memberships.id, fixture.membershipId));
       }
     } finally {
@@ -26,14 +27,15 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
   },
 });
 
-test('troca de estabelecimento, retoma o onboarding e atualiza a conta', async ({ page, clinic }, testInfo) => {
+test('troca de clínica, configura agenda e recebe reserva pública', async ({ page, clinic, browser }, testInfo) => {
   const renderErrors: string[] = [];
+  const agendaDay = nextWeekday(1, testInfo.project.name === 'desktop' ? 2 : 3);
   page.on('pageerror', (error) => renderErrors.push(error.message));
   page.on('console', (entry) => {
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-04', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', 'phase-05', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -110,7 +112,7 @@ test('troca de estabelecimento, retoma o onboarding e atualiza a conta', async (
   await expect(page.getByText('1 importados · 0 inválidos · 0 duplicados · 0 avisos ignorados.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Agenda', exact: true }).click();
-  await page.getByLabel('Data da agenda').fill(nextWeekday(1));
+  await page.getByLabel('Data da agenda').fill(agendaDay);
   await page.getByText('Vincular serviço a profissional', { exact: true }).click();
   await page.getByRole('button', { name: 'Vincular serviço', exact: true }).click();
   await page.getByRole('button', { name: 'Novo agendamento', exact: true }).click();
@@ -133,6 +135,44 @@ test('troca de estabelecimento, retoma o onboarding e atualiza a conta', async (
   await page.getByLabel('Motivo do cancelamento', { exact: true }).fill('Cancelamento sintético no navegador');
   await page.getByRole('button', { name: 'Confirmar cancelamento', exact: true }).click();
   await expect(appointments).toContainText('Cancelado');
+
+  await page.getByRole('button', { name: 'Agendamento online', exact: true }).click();
+  await page.getByLabel('Aceitar reservas pelo link público').check();
+  await page.getByLabel('Avaliação inicial · ' + demo.professional.name).check();
+  await page.getByRole('button', { name: 'Salvar publicação', exact: true }).click();
+  const publicLink = page.getByRole('link', { name: 'Abrir link público', exact: true });
+  await expect(publicLink).toBeVisible();
+  const visitor = await browser.newPage({ viewport: page.viewportSize() ?? { width: 390, height: 844 } });
+  try {
+    const address = await publicLink.getAttribute('href');
+    if (!address) throw new Error('Link público ausente.');
+    await visitor.goto(new URL(address, page.url()).href);
+    await expect(visitor.getByRole('heading', { name: clinic.name })).toBeVisible();
+    await visitor.getByRole('combobox', { name: 'Serviço', exact: true }).selectOption({ label: 'Avaliação inicial' });
+    await visitor.getByRole('combobox', { name: 'Profissional', exact: true }).selectOption({ label: demo.professional.name });
+    await visitor.getByLabel('Data do atendimento', { exact: true }).fill(agendaDay);
+    await visitor.getByLabel('Nome', { exact: true }).fill('Visitante Sintético de Navegador');
+    await visitor.getByLabel('Telefone', { exact: true }).fill('(00) 90000-0000');
+    await visitor.screenshot({ path: evidence('reserva-publica'), fullPage: true });
+    await visitor.getByRole('button', { name: 'Reservar horário', exact: true }).click();
+    await expect(visitor.getByRole('heading', { name: 'Aguardando aprovação', exact: true })).toBeVisible();
+    const manage = visitor.getByRole('link', { name: 'Gerenciar minha reserva', exact: true });
+    await manage.click();
+    await expect(visitor.getByText('Aguardando aprovação', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Agenda', exact: true }).click();
+    await page.getByLabel('Data da agenda').fill(agendaDay);
+    await page.getByRole('button', { name: 'Aprovar reserva', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirmar aprovação', exact: true }).click();
+    await expect(page.getByText('Reserva aprovada.', { exact: true })).toBeVisible();
+    await visitor.reload();
+    await expect(visitor.getByRole('heading', { name: 'Confirmado', exact: true })).toBeVisible();
+    await visitor.screenshot({ path: evidence('reserva-confirmada'), fullPage: true });
+    await visitor.getByRole('button', { name: 'Cancelar reserva', exact: true }).click();
+    await visitor.getByRole('button', { name: 'Confirmar cancelamento', exact: true }).click();
+    await expect(visitor.getByRole('heading', { name: 'Cancelado', exact: true })).toBeVisible();
+  } finally {
+    await visitor.close();
+  }
 
   await page.getByRole('button', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();

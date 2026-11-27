@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
+import { BookingSettings } from './booking-settings.js';
 import { InsurancePanel } from './insurance.js';
 import { Onboarding } from './onboarding.js';
 import { PatientsPanel } from './patients.js';
@@ -25,7 +26,7 @@ type ClinicData = {
 export function ClinicPanel({ organizationId }: { organizationId: string }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance'>('overview');
+  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'>('overview');
   const [retries, setRetries] = useState(0);
   const path = '/organizations/' + organizationId + '/clinic';
 
@@ -58,6 +59,7 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
       {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
       {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
       {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
+      {clinic.canConfigure && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
     </div>
     {mode === 'overview' && <div className="clinic-section">
       <div className="clinic-measures">
@@ -78,6 +80,7 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
       timeZone={clinic.organization.timeZone} />}
     {mode === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}
     {mode === 'insurance' && <InsurancePanel organizationId={organizationId} />}
+    {mode === 'public' && <BookingSettings organizationId={organizationId} />}
   </div>;
 }
 

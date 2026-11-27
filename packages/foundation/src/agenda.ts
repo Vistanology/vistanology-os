@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { ClinicConflict } from './clinic.js';
@@ -23,7 +23,10 @@ export const moveInput = z.strictObject(dateAndStart);
 export const reasonInput = z.strictObject({ reason: z.string().trim().min(2).max(240) });
 export const bookingBlockInput = reasonInput.extend({ day: date, professionalId: z.uuid().nullable() });
 export const serviceLinkInput = z.strictObject({ serviceId: z.uuid(), professionalId: z.uuid(), active: z.boolean().default(true) });
-export const agendaEvents = ['appointment.booked', 'appointment.rescheduled', 'appointment.cancelled'] as const;
+export const agendaEvents = [
+  'appointment.booked', 'appointment.rescheduled', 'appointment.cancelled', 'appointment.requested', 'appointment.approved', 'appointment.expired',
+  'appointment.reminder', 'appointment.attendance_confirmed', 'appointment.whatsapp_opt_in',
+] as const;
 
 type SlotQuery = z.infer<typeof availabilityInput>;
 type NewAppointment = z.infer<typeof appointmentInput>;
@@ -33,7 +36,7 @@ const slot = z.object({ starts_at: z.coerce.date(), ends_at: z.coerce.date(), us
 const appointmentData = {
   id: appointments.id, patientId: appointments.patientId, serviceId: appointments.serviceId, serviceLabel: appointments.serviceLabel,
   professionalId: appointments.professionalId, startsAt: appointments.startsAt, endsAt: appointments.endsAt,
-  status: appointments.status, insurancePlanId: appointments.insurancePlanId,
+  status: appointments.status, insurancePlanId: appointments.insurancePlanId, approvalDeadline: appointments.approvalDeadline,
 };
 
 function dayStart(day: string, timeZone: string) {
@@ -80,7 +83,7 @@ async function lockProfessionalSlot(tx: Transaction, organizationId: string, que
 
 async function recordAppointment(
   tx: Transaction, organizationId: string, actorId: string, appointmentId: string, correlationId: string,
-  action: 'booked' | 'rescheduled' | 'cancelled', previousStart: Date | null, nextStart: Date | null, reason?: string,
+  action: 'booked' | 'rescheduled' | 'cancelled' | 'approved', previousStart: Date | null, nextStart: Date | null, reason?: string,
 ) {
   await tx.insert(appointmentHistory).values({ organizationId, appointmentId, actorId, action, previousStart, nextStart, reason });
   const type = 'appointment.' + action;
@@ -210,10 +213,41 @@ export function cancelAppointment(
     const [current] = await tx.select(appointmentData).from(appointments).where(where);
     if (!current) throw new AccessError('unavailable');
     if (current.status === 'cancelled') return current;
+    if (current.status === 'expired' || (current.status === 'pending' && current.approvalDeadline && current.approvalDeadline <= new Date())) {
+      throw new ClinicConflict('A solicitação já expirou.');
+    }
     if (current.startsAt <= new Date()) throw new ClinicConflict('O horário do agendamento já começou.');
     const [updated] = await tx.update(appointments).set({ status: 'cancelled' }).where(where).returning(appointmentData);
     if (!updated) throw new AccessError('unavailable');
     await recordAppointment(tx, organizationId, actorId, appointmentId, correlationId, 'cancelled', current.startsAt, null, reason);
+    return updated;
+  });
+}
+
+export function approveAppointment(
+  db: Database, actorId: string, organizationId: string, appointmentId: string,
+  input: { eligibilityVerified?: boolean; authorizationRef?: string }, correlationId: string,
+) {
+  return withOrganization(db, actorId, organizationId, organizationPermissions.agendaManage, async (tx) => {
+    await lockAgenda(tx, organizationId);
+    const where = and(eq(appointments.organizationId, organizationId), eq(appointments.id, appointmentId));
+    const [current] = await tx.select(appointmentData).from(appointments).where(where);
+    if (!current) throw new AccessError('unavailable');
+    if (current.status === 'confirmed') return current;
+    if (current.status !== 'pending' || !current.approvalDeadline || current.approvalDeadline <= new Date()) {
+      throw new ClinicConflict('A solicitação não está mais pendente de aprovação.');
+    }
+    if (current.insurancePlanId) {
+      const terms = await insuranceTerms(tx, organizationId, current.insurancePlanId, current.serviceId, current.professionalId);
+      if (!terms || !input.eligibilityVerified || (terms.authorizationRequired && !input.authorizationRef)) {
+        throw new ClinicConflict('Confirme a elegibilidade e a autorização exigida para este convênio.');
+      }
+    }
+    const [updated] = await tx.update(appointments).set({
+      status: 'confirmed', insuranceAuthorizationRef: current.insurancePlanId ? input.authorizationRef : undefined,
+    }).where(and(where, eq(appointments.status, 'pending'), sql`${appointments.approvalDeadline} > clock_timestamp()`)).returning(appointmentData);
+    if (!updated) throw new ClinicConflict('A solicitação não está mais pendente de aprovação.');
+    await recordAppointment(tx, organizationId, actorId, appointmentId, correlationId, 'approved', current.startsAt, current.startsAt);
     return updated;
   });
 }
@@ -240,7 +274,7 @@ export function addScheduleBlock(
       if (!profile.parse(staff.rows).some((person) => person.id === input.professionalId)) throw new AccessError('unavailable');
     }
     const [existing] = await tx.select({ id: appointments.id }).from(appointments).where(and(
-      eq(appointments.organizationId, organizationId), eq(appointments.status, 'confirmed'),
+      eq(appointments.organizationId, organizationId), inArray(appointments.status, ['pending', 'confirmed']),
       input.professionalId ? eq(appointments.professionalId, input.professionalId) : undefined,
       gte(appointments.startsAt, dayStart(input.day, org.timeZone)), lt(appointments.startsAt, dayEnd(input.day, org.timeZone)),
     )).limit(1);

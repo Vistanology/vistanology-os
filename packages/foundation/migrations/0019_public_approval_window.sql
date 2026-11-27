@@ -1,0 +1,2 @@
+ALTER TABLE "public_booking_settings" ADD COLUMN "approval_work_minutes" integer DEFAULT 120 NOT NULL;--> statement-breakpoint
+ALTER TABLE "public_booking_settings" ADD CONSTRAINT "public_approval_limit" CHECK ("public_booking_settings"."approval_work_minutes" BETWEEN 15 AND 1440);

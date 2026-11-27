@@ -128,12 +128,17 @@ export const invitations = pgTable('organization_invitation', {
 export const auditEvents = pgTable('audit_event', {
   id: id(),
   organizationId: organizationId(),
-  actorId: uuid('actor_id').notNull().references(() => user.id),
+  actorId: uuid('actor_id').references(() => user.id),
+  actorKind: text('actor_kind', { enum: ['account', 'public', 'system'] }).notNull().default('account'),
   action: text().notNull(),
   resourceId: uuid('resource_id').notNull(),
   correlationId: uuid('correlation_id').notNull(),
   createdAt: time('created_at').notNull().defaultNow(),
-}, (t) => [index().on(t.organizationId, t.createdAt)]);
+}, (t) => [
+  index().on(t.organizationId, t.createdAt),
+  check('audit_actor_kind', sql`(${t.actorKind} = 'account' AND ${t.actorId} IS NOT NULL)
+    OR (${t.actorKind} IN ('public', 'system') AND ${t.actorId} IS NULL)`),
+]);
 
 export const outbox = pgTable('outbox_event', {
   id: id(),

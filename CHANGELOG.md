@@ -9,3 +9,4 @@
 - Adicionados perfil, fuso pessoal, sessões e convites com aceite transacional na central.
 - Adicionados onboarding retomável, visão da clínica, catálogo, perfil profissional e aprovação de mudanças de horário.
 - Adicionados cadastro e importação de pacientes, convênios administrativos e calendário com ocupação protegida no PostgreSQL.
+- Adicionados reserva pública com publicação seletiva, gestão por link, expiração, confirmação de presença e WhatsApp simulado.

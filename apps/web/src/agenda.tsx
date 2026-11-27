@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
+import { reservationStatus } from './public-booking.js';
 
 type Option = { id: string; name: string };
 type Appointment = {
   id: string; patientName: string | null; professionalId: string; serviceId: string; serviceLabel: string;
-  startsAt: string; endsAt: string; status: 'confirmed' | 'cancelled'; insurancePlanId: string | null;
+  startsAt: string; endsAt: string; status: keyof typeof reservationStatus; insurancePlanId: string | null;
 };
 type AgendaData = {
   rows: Appointment[]; staff: Option[]; services: (Option & { specialtyId: string })[];
@@ -61,6 +62,7 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
   const [busy, setBusy] = useState(false);
   const [booking, setBooking] = useState<Appointment | 'new' | null>(null);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
+  const [approving, setApproving] = useState<Appointment | null>(null);
   const base = '/organizations/' + organizationId + '/agenda';
   const { first, last } = range(day, view);
 
@@ -88,6 +90,7 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
       setMessage(success);
       refreshDay();
       setCancelling(null);
+      setApproving(null);
     } catch (failure) {
       setError(failure instanceof ApiError && failure.status === 409
         ? 'Este dia possui atendimentos ou o horário está indisponível.'
@@ -120,10 +123,10 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
     <div className="agenda-heading">
       <label>Data da agenda<input type="date" value={day} onChange={(event) => {
         const date = event.target.value;
-        if (date) { setDay(date); setBooking(null); setCancelling(null); setError(''); setMessage(''); }
+        if (date) { setDay(date); setBooking(null); setCancelling(null); setApproving(null); setError(''); setMessage(''); }
       }} /></label>
       <label>Visualização<select value={view} onChange={(event) => {
-        setView(event.target.value as View); setBooking(null); setCancelling(null);
+        setView(event.target.value as View); setBooking(null); setCancelling(null); setApproving(null);
       }}>{Object.entries(views).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       {view === 'day' && !!agenda?.links.length && !booking && <button type="button" className="primary" onClick={() => setBooking('new')}>Novo agendamento</button>}
     </div>
@@ -155,10 +158,14 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
         <div>{view === 'list' && <span>{dayInZone(new Date(entry.startsAt), timeZone).split('-').reverse().join('/')}</span>}
           <strong>{time(entry.startsAt, timeZone)} · {entry.patientName ?? 'Paciente'}</strong>
           <span>{entry.serviceLabel} · {agenda?.staff.find((person) => person.id === entry.professionalId)?.name ?? 'Profissional'}</span>
-          <span>{entry.status === 'confirmed' ? 'Confirmado' : 'Cancelado'} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span></div>
+          <span>{reservationStatus[entry.status]} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span></div>
         {entry.status === 'confirmed' && new Date(entry.startsAt) > new Date() && <div className="clinic-actions">
           <button type="button" className="secondary" onClick={() => { setCancelling(null); setBooking(entry); }}>Reagendar</button>
           <button type="button" className="secondary" onClick={() => { setBooking(null); setCancelling(entry); }}>Cancelar agendamento</button>
+        </div>}
+        {entry.status === 'pending' && <div className="clinic-actions">
+          <button type="button" className="secondary" onClick={() => { setApproving(entry); setBooking(null); setCancelling(null); }}>Aprovar reserva</button>
+          <button type="button" className="secondary" onClick={() => { setApproving(null); setCancelling(entry); setBooking(null); }}>Recusar reserva</button>
         </div>}
       </li>)}
     </ul>}
@@ -170,6 +177,26 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
       <label>Motivo do cancelamento<input name="reason" required minLength={2} maxLength={240} /></label>
       <div className="clinic-actions"><button className="primary" disabled={busy}>Confirmar cancelamento</button>
         <button type="button" className="secondary" onClick={() => setCancelling(null)}>Manter agendamento</button></div>
+    </form>}
+    {approving && <form onSubmit={(event) => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      void mutate(() => request(base + '/appointments/' + approving.id + '/approve', 'POST', {
+        eligibilityVerified: fields.has('eligibilityVerified'), authorizationRef: String(fields.get('authorizationRef') ?? '') || undefined,
+      }), 'Reserva aprovada.');
+    }}>
+      {approving.insurancePlanId && <>
+        <fieldset className="choices"><legend>Verificação do convênio</legend>
+          <label><input type="checkbox" name="eligibilityVerified" required />Elegibilidade conferida com a operadora</label>
+        </fieldset>
+        <label>Referência da autorização<input name="authorizationRef" maxLength={100} required={agenda?.insuranceLinks.some((rule) =>
+          rule.planId === approving.insurancePlanId && rule.professionalId === approving.professionalId &&
+          rule.serviceId === approving.serviceId && rule.authorizationRequired)} /></label>
+      </>}
+      <div className="clinic-actions">
+        <button className="primary" disabled={busy}>Confirmar aprovação</button>
+        <button type="button" className="secondary" onClick={() => setApproving(null)}>Voltar para agenda</button>
+      </div>
     </form>}
     {view === 'day' && agenda?.canConfigure && <>
       {!!agenda.staff.length && !!agenda.services.length && <details className="invitation-form">

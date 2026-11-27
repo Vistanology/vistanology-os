@@ -10,7 +10,7 @@ const auth = createAuth(connection.db, {
   secret: settings.BETTER_AUTH_SECRET,
   mail: (message) => writeLocalMail(join(localDirectory(), isTest ? 'mail-test' : 'mail'), message),
 });
-const app = createServer({ db: connection.db, auth, origin: settings.APP_ORIGIN });
+const app = createServer({ db: connection.db, auth, origin: settings.APP_ORIGIN, publicSecret: settings.BETTER_AUTH_SECRET });
 app.addHook('onClose', () => connection.close());
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

@@ -3,8 +3,8 @@ import { organizationPermissions, vistaSaude } from '../packages/foundation/src/
 import type { Database } from '../packages/foundation/src/database.js';
 import * as schema from '../packages/foundation/src/schema.js';
 
-export function nextWeekday(weekday: number) {
-  const date = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000);
+export function nextWeekday(weekday: number, additionalWeeks = 0) {
+  const date = new Date(Date.now() + (8 + additionalWeeks * 7) * 24 * 60 * 60 * 1000);
   date.setUTCDate(date.getUTCDate() + (weekday - date.getUTCDay() + 7) % 7);
   return date.toISOString().slice(0, 10);
 }

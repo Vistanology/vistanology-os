@@ -113,6 +113,55 @@
       "when": 1795765053184,
       "tag": "0015_import_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795765697056,
+      "tag": "0016_public_reservation_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795765716324,
+      "tag": "0017_public_reservation_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795765728823,
+      "tag": "0018_public_booking_flows",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795766198124,
+      "tag": "0019_public_approval_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795766199704,
+      "tag": "0020_public_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795766464820,
+      "tag": "0021_simulated_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795766466428,
+      "tag": "0022_simulated_delivery_policies",
+      "breakpoints": true
     }
   ]
 }

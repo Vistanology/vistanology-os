@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
-import { memberships, organizations, user } from './core-schema.js';
+import { memberships, organizations, outbox, user } from './core-schema.js';
 import { professionalProfiles, services } from './clinic-schema.js';
 
 const organizationId = () => uuid('organization_id').notNull().references(() => organizations.id);
@@ -12,6 +12,8 @@ export const patients = pgTable('patient', {
   phone: text(),
   email: text(),
   externalCode: text('external_code'),
+  whatsappAllowed: boolean('whatsapp_allowed').notNull().default(false),
+  whatsappPreferenceAt: timestamp('whatsapp_preference_at', { withTimezone: true }),
   creationKey: uuid('creation_key').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -40,6 +42,7 @@ export const professionalServices = pgTable('professional_service', {
   professionalId: uuid('professional_id').notNull(),
   serviceId: uuid('service_id').notNull(),
   active: boolean().notNull().default(true),
+  publicEnabled: boolean('public_enabled').notNull().default(false),
 }, (t) => [
   primaryKey({ columns: [t.organizationId, t.professionalId, t.serviceId] }),
   foreignKey({ columns: [t.organizationId, t.professionalId],
@@ -100,7 +103,18 @@ export const insuranceEligibility = pgTable('insurance_eligibility', {
   check('eligibility_values', sql`${t.amountCents} >= 0 AND ${t.expectedDays} BETWEEN 0 AND 365`),
 ]);
 
-export const appointmentStatus = pgEnum('appointment_status', ['confirmed', 'cancelled']);
+export const appointmentStatus = pgEnum('appointment_lifecycle', ['pending', 'confirmed', 'cancelled', 'expired']);
+
+export const publicBookingSettings = pgTable('public_booking_settings', {
+  organizationId: organizationId().primaryKey(),
+  active: boolean().notNull().default(false),
+  minimumNoticeMinutes: integer('minimum_notice_minutes').notNull().default(120),
+  approvalWorkMinutes: integer('approval_work_minutes').notNull().default(120),
+  selfServiceCutoffHours: integer('self_service_cutoff_hours').notNull().default(48),
+}, (t) => [
+  check('public_booking_limits', sql`${t.minimumNoticeMinutes} BETWEEN 0 AND 43200 AND ${t.selfServiceCutoffHours} BETWEEN 0 AND 720`),
+  check('public_approval_limit', sql`${t.approvalWorkMinutes} BETWEEN 15 AND 1440`),
+]);
 
 export const appointments = pgTable('appointment', {
   id: uuid().defaultRandom().primaryKey(),
@@ -117,6 +131,9 @@ export const appointments = pgTable('appointment', {
   startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
   endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
   status: appointmentStatus().notNull().default('confirmed'),
+  approvalDeadline: timestamp('approval_deadline', { withTimezone: true }),
+  manageHash: text('manage_hash').unique(),
+  manageExpiresAt: timestamp('manage_expires_at', { withTimezone: true }),
   creationKey: uuid('creation_key').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -133,14 +150,17 @@ export const appointments = pgTable('appointment', {
   check('appointment_insurance_snapshot', sql`(${t.insurancePlanId} IS NULL) = (${t.insuranceAmountCents} IS NULL)
     AND (${t.insurancePlanId} IS NULL) = (${t.insuranceExpectedDays} IS NULL)`),
   check('appointment_interval', sql`${t.endsAt} > ${t.startsAt}`),
+  check('appointment_management', sql`(${t.manageHash} IS NULL) = (${t.manageExpiresAt} IS NULL)
+    AND (${t.status} <> 'pending' OR ${t.approvalDeadline} IS NOT NULL)`),
 ]);
 
 export const appointmentHistory = pgTable('appointment_history', {
   id: uuid().defaultRandom().primaryKey(),
   organizationId: organizationId(),
   appointmentId: uuid('appointment_id').notNull(),
-  actorId: uuid('actor_id').notNull().references(() => user.id),
-  action: text('action', { enum: ['booked', 'rescheduled', 'cancelled'] }).notNull(),
+  actorId: uuid('actor_id').references(() => user.id),
+  actorKind: text('actor_kind', { enum: ['account', 'public', 'system'] }).notNull().default('account'),
+  action: text('action', { enum: ['booked', 'rescheduled', 'cancelled', 'requested', 'approved', 'expired', 'attendance_confirmed'] }).notNull(),
   previousStart: timestamp('previous_start', { withTimezone: true }),
   nextStart: timestamp('next_start', { withTimezone: true }),
   reason: text(),
@@ -149,4 +169,39 @@ export const appointmentHistory = pgTable('appointment_history', {
   foreignKey({ columns: [t.organizationId, t.appointmentId],
     foreignColumns: [appointments.organizationId, appointments.id], name: 'appointment_history_fk' }),
   index().on(t.organizationId, t.appointmentId, t.recordedAt),
+  check('appointment_history_actor', sql`(${t.actorKind} = 'account' AND ${t.actorId} IS NOT NULL)
+    OR (${t.actorKind} IN ('public', 'system') AND ${t.actorId} IS NULL)`),
+]);
+
+export const appointmentPresence = pgTable('appointment_presence', {
+  organizationId: organizationId(),
+  appointmentId: uuid('appointment_id').notNull(),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.organizationId, t.appointmentId] }),
+  foreignKey({ columns: [t.organizationId, t.appointmentId],
+    foreignColumns: [appointments.organizationId, appointments.id], name: 'appointment_presence_fk' }),
+]);
+
+export const appointmentReminders = pgTable('appointment_reminder', {
+  organizationId: organizationId(),
+  eventId: uuid('event_id').notNull(),
+  expectedStart: timestamp('expected_start', { withTimezone: true }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.organizationId, t.eventId] }),
+  foreignKey({ columns: [t.organizationId, t.eventId],
+    foreignColumns: [outbox.organizationId, outbox.id], name: 'appointment_reminder_event_fk' }),
+]);
+
+export const simulatedDeliveries = pgTable('simulated_delivery', {
+  organizationId: organizationId(),
+  eventId: uuid('event_id').notNull(),
+  type: text().notNull(),
+  maskedRecipient: text('masked_recipient').notNull(),
+  content: text().notNull(),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.organizationId, t.eventId] }),
+  foreignKey({ columns: [t.organizationId, t.eventId],
+    foreignColumns: [outbox.organizationId, outbox.id], name: 'simulated_delivery_event_fk' }),
 ]);

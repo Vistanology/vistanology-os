@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
-  addScheduleBlock, agendaForDay, agendaRange, appointmentInput, availabilityInput, availableSlots, bookAppointment, bookingBlockInput,
+  addScheduleBlock, agendaForDay, agendaRange, appointmentInput, approveAppointment, availabilityInput, availableSlots, bookAppointment, bookingBlockInput,
   cancelAppointment, linkProfessionalService, moveAppointment, moveInput, patientAppointments, reasonInput,
   removeScheduleBlock, serviceLinkInput,
 } from '../../../packages/foundation/src/index.js';
@@ -56,6 +56,17 @@ export function registerAgenda(app: FastifyInstance, db: Database, auth: Auth, o
     const parsed = reasonInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ message: 'Informe o motivo do cancelamento.' });
     return cancelAppointment(db, scope.actorId, scope.organizationId, params.data.id, parsed.data.reason, req.id);
+  });
+  app.post(base + '/appointments/:id/approve', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = byId.safeParse(req.params);
+    if (!params.success) return reply.code(404).send({ message: 'Agendamento indisponível.' });
+    const parsed = z.strictObject({
+      eligibilityVerified: z.boolean().optional(), authorizationRef: z.string().trim().min(2).max(100).optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ message: 'Confira os dados da aprovação.' });
+    return approveAppointment(db, scope.actorId, scope.organizationId, params.data.id, parsed.data, req.id);
   });
   app.get('/api/organizations/:organizationId/patients/:id/appointments', async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);

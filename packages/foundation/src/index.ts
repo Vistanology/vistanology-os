@@ -12,4 +12,5 @@ export * from './import-parser.js';
 export * from './outbox.js';
 export * from './patient-import.js';
 export * from './patients.js';
+export * from './public-booking.js';
 export * from './schedules.js';

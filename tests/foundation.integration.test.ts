@@ -3,10 +3,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
-import { appConfig, claimEvent, connect, createAuth, databaseConfig, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
+import { appConfig, claimEvent, connect, createAuth, databaseConfig, expirePublicReservations, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
-import { demo, demoCredentials, seedDemo } from '../packages/foundation/src/seed.js';
+import { demo, demoCredentials, fixtureIdentity, seedDemo } from '../packages/foundation/src/seed.js';
 import { createClinicFixture, nextWeekday } from './clinic-fixture.js';
 
 const settings = appConfig(true);
@@ -20,7 +20,7 @@ const auth = createAuth(appDb.db, {
   origin: settings.APP_ORIGIN, secret: settings.BETTER_AUTH_SECRET,
   mail: async (message) => { messages.push(message); },
 });
-const server = createServer({ db: appDb.db, auth, origin: settings.APP_ORIGIN });
+const server = createServer({ db: appDb.db, auth, origin: settings.APP_ORIGIN, publicSecret: settings.BETTER_AUTH_SECRET });
 const origin = settings.APP_ORIGIN;
 let cali: string;
 let missFortune: string;
@@ -615,10 +615,12 @@ describe('pacientes administrativos', () => {
 
 describe('agenda em PostgreSQL', () => {
   it('protege a ocupação do profissional entre clínicas e preserva o histórico de alterações', async () => {
-    const a = await createClinicFixture(admin.db, professional);
-    const b = await createClinicFixture(admin.db, professional);
+    const actor = { name: 'Agenda Integração', email: 'agenda-' + randomUUID() + '@vista-demo.test' };
+    const actorId = await fixtureIdentity(admin.db, auth, actor, password);
+    const a = await createClinicFixture(admin.db, actorId);
+    const b = await createClinicFixture(admin.db, actorId);
     const day = nextWeekday(1);
-    const headers = await credentials(demo.professional.email);
+    const headers = await credentials(actor.email);
     const candidate = async (fixture: typeof a) => {
       const organizationId = fixture.id;
       await admin.db.insert(schema.professionalProfiles).values({ organizationId, membershipId: fixture.membershipId });
@@ -666,7 +668,7 @@ describe('agenda em PostgreSQL', () => {
 
     await expect(admin.db.insert(schema.appointments).values({
       organizationId: loser.organizationId, patientId: loser.patientId, professionalId: loser.professionalId,
-      professionalUserId: professional, serviceId: loser.serviceId, serviceLabel: 'Consulta',
+      professionalUserId: actorId, serviceId: loser.serviceId, serviceLabel: 'Consulta',
       startsAt: new Date(booked.startsAt), endsAt: new Date(required(loser.available[0]?.endsAt)), creationKey: randomUUID(),
     })).rejects.toMatchObject({ cause: { code: '23P01' } });
 
@@ -735,5 +737,133 @@ describe('agenda em PostgreSQL', () => {
     expect(block.statusCode, block.payload).toBe(200);
     const query = new URLSearchParams({ day, professionalId: winner.professionalId, serviceId: winner.serviceId });
     expect((await server.inject({ url: winner.base + '/slots?' + query, headers })).json()).toEqual([]);
+  });
+});
+
+describe('reserva pública', () => {
+  it('publica apenas pares escolhidos, mantém a reserva pendente, aprova e expira sem expor dados pessoais', async () => {
+    const actor = { name: 'Agendamento Público Integração', email: 'publico-' + randomUUID() + '@vista-demo.test' };
+    const actorId = await fixtureIdentity(admin.db, auth, actor, password);
+    const clinic = await createClinicFixture(admin.db, actorId);
+    const organizationId = clinic.id;
+    const headers = await credentials(actor.email);
+    await admin.db.insert(schema.clinicSettings).values({ organizationId, step: 7, completedAt: new Date(), approval: 'manual' });
+    await admin.db.insert(schema.professionalProfiles).values({ organizationId, membershipId: clinic.membershipId });
+    await admin.db.insert(schema.professionalHours).values({
+      organizationId, membershipId: clinic.membershipId, weekday: 1, opensAt: '09:00', closesAt: '15:00',
+    });
+    const [specialty] = await admin.db.insert(schema.specialties).values({ organizationId, name: 'Medicina', key: 'medicina' }).returning();
+    const items = await admin.db.insert(schema.services).values(['Público teste', 'Privado teste'].map((name) => ({
+      organizationId, specialtyId: required(specialty?.id), name, key: name, durationMinutes: 30,
+    }))).returning();
+    const serviceId = required(items[0]?.id);
+    const privateService = required(items[1]?.id);
+    for (const item of items) await admin.db.insert(schema.professionalServices).values({
+      organizationId, professionalId: clinic.membershipId, serviceId: item.id,
+    });
+    const staff = '/api/organizations/' + organizationId;
+    const publicPath = '/api/public/clinics/' + clinic.slug;
+    const remoteAddress = '198.19.' + randomInt(0, 256) + '.' + randomInt(1, 255);
+    expect((await server.inject({ url: publicPath, remoteAddress })).statusCode).toBe(404);
+    const published = await server.inject({
+      method: 'PUT', url: staff + '/public-booking', headers, payload: {
+        active: true, minimumNoticeMinutes: 120, selfServiceCutoffHours: 48,
+        selected: [{ professionalId: clinic.membershipId, serviceId }],
+      },
+    });
+    expect(published.statusCode, published.payload).toBe(200);
+    const catalog = await server.inject({ url: publicPath, remoteAddress });
+    expect(catalog.statusCode, catalog.payload).toBe(200);
+    expect(catalog.json()).toMatchObject({ services: [{ serviceId, service: 'Público teste' }] });
+    const day = nextWeekday(1);
+    const unavailable = await server.inject({
+      url: publicPath + '/slots?' + new URLSearchParams({ day, professionalId: clinic.membershipId, serviceId: privateService }), remoteAddress,
+    });
+    expect(unavailable.json()).toEqual([]);
+    const list = () => server.inject({
+      url: publicPath + '/slots?' + new URLSearchParams({ day, professionalId: clinic.membershipId, serviceId }), remoteAddress,
+    });
+    const available = (await list()).json<{ startsAt: string }[]>()[0];
+    const input = {
+      day, startsAt: required(available?.startsAt), professionalId: clinic.membershipId, serviceId,
+      name: 'Visitante Sintético', phone: '(00) 90000-0000', email: 'visitante@vista-demo.test', creationKey: randomUUID(),
+    };
+    const book = (payload: typeof input) => server.inject({
+      method: 'POST', url: publicPath + '/appointments', remoteAddress, headers: { origin }, payload,
+    });
+    const created = await book(input);
+    expect(created.statusCode, created.payload).toBe(200);
+    const guest = created.json<{ status: string; manageToken: string }>();
+    expect(guest.status).toBe('pending');
+    expect((await book(input)).json()).toMatchObject({ manageToken: guest.manageToken });
+    expect((await list()).json()).not.toContainEqual(expect.objectContaining({ startsAt: input.startsAt }));
+    const [pending] = await admin.db.select().from(schema.appointments).where(eq(schema.appointments.creationKey, input.creationKey));
+    expect(pending?.manageHash).not.toBe(guest.manageToken);
+    expect(pending?.approvalDeadline).toBeInstanceOf(Date);
+    const managed = await server.inject({
+      method: 'POST', url: '/api/public/reservations/view', headers: { origin }, remoteAddress, payload: { token: guest.manageToken },
+    });
+    expect(managed.json()).toMatchObject({ status: 'pending', canCancel: true });
+    expect(managed.payload).not.toContain(input.name);
+    expect(managed.payload).not.toContain(actorId);
+    const approved = await server.inject({
+      method: 'POST', url: staff + '/agenda/appointments/' + required(pending?.id) + '/approve', headers, payload: {},
+    });
+    expect(approved.statusCode, approved.payload).toBe(200);
+    expect(approved.json()).toMatchObject({ status: 'confirmed' });
+    const subscription = await server.inject({
+      method: 'POST', url: '/api/public/reservations/whatsapp', remoteAddress, headers: { origin },
+      payload: { token: guest.manageToken, allowed: true },
+    });
+    expect(subscription.statusCode, subscription.payload).toBe(200);
+    for (let retry = 0; retry < 2; retry++) {
+      const presence = await server.inject({
+        method: 'POST', url: '/api/public/reservations/attendance', remoteAddress, headers: { origin }, payload: { token: guest.manageToken },
+      });
+      expect(presence.statusCode, presence.payload).toBe(200);
+    }
+    const acknowledgments = await admin.db.select().from(schema.appointmentHistory)
+      .where(and(eq(schema.appointmentHistory.appointmentId, required(pending?.id)), eq(schema.appointmentHistory.action, 'attendance_confirmed')));
+    expect(acknowledgments).toHaveLength(1);
+    const { rows: ready } = await admin.db.execute(sql`select count(*)::int as count from outbox_event where completed_at is null and failed_at is null and available_at <= clock_timestamp()`);
+    for (let iteration = 0; iteration <= Number(ready[0]?.count); iteration++) {
+      if (await processEvent(worker.db) === 'idle') break;
+    }
+    const messages = await server.inject({ url: staff + '/public-booking/simulated-messages', headers });
+    expect(messages.statusCode, messages.payload).toBe(200);
+    expect(messages.json()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ status: 'simulated', type: 'appointment.whatsapp_opt_in', recipient: '•••0000' }),
+    ]));
+    expect(messages.payload).not.toContain(input.name);
+    expect(messages.payload).not.toContain(input.phone);
+    const otherSlots = await server.inject({
+      method: 'POST', url: '/api/public/reservations/slots', remoteAddress, headers: { origin }, payload: { token: guest.manageToken, day },
+    });
+    expect(otherSlots.statusCode, otherSlots.payload).toBe(200);
+    const otherStart = required(otherSlots.json<{ startsAt: string }[]>()[0]?.startsAt);
+    const moved = await server.inject({
+      method: 'POST', url: '/api/public/reservations/move', remoteAddress, headers: { origin },
+      payload: { token: guest.manageToken, day, startsAt: otherStart },
+    });
+    expect(moved.statusCode, moved.payload).toBe(200);
+    const cancelled = await server.inject({
+      method: 'POST', url: '/api/public/reservations/cancel', headers: { origin }, remoteAddress, payload: { token: guest.manageToken },
+    });
+    expect(cancelled.statusCode, cancelled.payload).toBe(200);
+    const fresh = { ...input, creationKey: randomUUID() };
+    expect((await book(fresh)).statusCode).toBe(200);
+    await admin.db.update(schema.appointments).set({ approvalDeadline: new Date(0) }).where(eq(schema.appointments.creationKey, fresh.creationKey));
+    await expirePublicReservations(worker.db);
+    const [expired] = await admin.db.select({ status: schema.appointments.status }).from(schema.appointments)
+      .where(eq(schema.appointments.creationKey, fresh.creationKey));
+    expect(expired?.status).toBe('expired');
+    await admin.db.update(schema.clinicSettings).set({ approval: 'automatic' }).where(eq(schema.clinicSettings.organizationId, organizationId));
+    const automatic = await book({ ...input, creationKey: randomUUID() });
+    expect(automatic.statusCode, automatic.payload).toBe(200);
+    expect(automatic.json()).toMatchObject({ status: 'confirmed', approvalDeadline: null });
+    const deadline = await admin.pool.query<{ expected: Date }>(
+      "SELECT vista_private.public_approval_deadline($1, '2025-01-06T07:00:00Z'::timestamptz) AS expected", [organizationId],
+    );
+    expect(deadline.rows[0]?.expected.toISOString()).toBe('2025-01-06T13:00:00.000Z');
   });
 });

@@ -10,6 +10,7 @@ import { registerClinic } from './clinic.js';
 import { registerInsurance } from './insurance.js';
 import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
+import { registerPublicBooking } from './public-booking.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
 const renameBody = z.strictObject({ name: z.string().trim().min(2).max(120) });
@@ -18,7 +19,7 @@ const publicAuth = new Set([
   'GET /api/auth/verify-email', 'POST /api/auth/request-password-reset', 'POST /api/auth/reset-password',
 ]);
 
-export function createServer({ db, auth, origin }: { db: Database; auth: Auth; origin: string }) {
+export function createServer({ db, auth, origin, publicSecret }: { db: Database; auth: Auth; origin: string; publicSecret: string }) {
   const app = Fastify({
     requestIdHeader: false,
     genReqId: () => randomUUID(),
@@ -124,5 +125,6 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
   registerInsurance(app, db, auth, origin);
   registerPatients(app, db, auth, origin);
   registerPatientImport(app, db, auth, origin);
+  registerPublicBooking(app, db, auth, origin, publicSecret);
   return app;
 }
