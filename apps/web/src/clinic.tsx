@@ -4,6 +4,8 @@ import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
 import { BookingSettings } from './booking-settings.js';
 import { InsurancePanel } from './insurance.js';
+import { FinancePanel } from './finance.js';
+import { currencyInput, money } from './money.js';
 import { Onboarding } from './onboarding.js';
 import { PatientsPanel } from './patients.js';
 import { ReceptionPanel } from './reception.js';
@@ -11,7 +13,7 @@ import { SchedulePanel } from './schedules.js';
 import { WaitlistPanel } from './waitlist.js';
 
 type Specialty = { id: string; name: string };
-type Service = { id: string; name: string; specialtyId: string; durationMinutes: number; active: boolean };
+type Service = { id: string; name: string; specialtyId: string; durationMinutes: number; active: boolean; priceCents: number | null };
 type ClinicData = {
   organization: { id: string; name: string; timeZone: string };
   canConfigure: boolean;
@@ -19,6 +21,7 @@ type ClinicData = {
   canViewPatients: boolean;
   canUseAgenda: boolean;
   canUseReception: boolean;
+  canUseFinance: boolean;
   configured: boolean;
   setup: { step: number } | null;
   specialties: Specialty[];
@@ -29,7 +32,7 @@ type ClinicData = {
 export function ClinicPanel({ organizationId }: { organizationId: string }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public' | 'waitlist' | 'reception'>('overview');
+  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public' | 'waitlist' | 'reception' | 'finance'>('overview');
   const [retries, setRetries] = useState(0);
   const path = '/organizations/' + organizationId + '/clinic';
 
@@ -62,6 +65,7 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
       {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
       {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
       {clinic.canUseReception && mode !== 'reception' && <button className="secondary" type="button" onClick={() => setMode('reception')}>Recepção</button>}
+      {clinic.canUseFinance && mode !== 'finance' && <button className="secondary" type="button" onClick={() => setMode('finance')}>Financeiro</button>}
       {clinic.canUseAgenda && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
       {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
       {clinic.canConfigure && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
@@ -88,6 +92,7 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
     {mode === 'public' && <BookingSettings organizationId={organizationId} />}
     {mode === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
     {mode === 'reception' && <ReceptionPanel organizationId={organizationId} canBookReturns={clinic.canUseAgenda} services={clinic.services} />}
+    {mode === 'finance' && <FinancePanel organizationId={organizationId} />}
   </div>;
 }
 
@@ -111,6 +116,7 @@ function Catalog({ clinic, path, onSaved }: { clinic: ClinicData; path: string; 
         const destination = path + '/services' + (edit ? '/' + edit.id : '');
         await request(destination, edit ? 'PATCH' : 'POST', {
           name: data.get('name'), specialtyId: data.get('specialtyId'), durationMinutes: Number(data.get('duration')),
+          priceCents: currencyInput(data.get('price')),
         });
         setEdit(null);
       }
@@ -136,7 +142,7 @@ function Catalog({ clinic, path, onSaved }: { clinic: ClinicData; path: string; 
     {clinic.services.length === 0 && <p>Nenhum serviço registrado.</p>}
     {clinic.services.length > 0 && <ul className="organization-list" aria-label="Serviços">
       {clinic.services.map((service) => <li key={service.id}>
-        <div><strong>{service.name}</strong><span>{service.durationMinutes} min</span></div>
+        <div><strong>{service.name}</strong><span>{service.durationMinutes} min{service.priceCents !== null && ' · ' + money(service.priceCents)}</span></div>
         {clinic.canConfigure && <button type="button" className="secondary" disabled={busy}
           aria-label={'Editar ' + service.name} onClick={() => setEdit(service)}>Editar</button>}
       </li>)}
@@ -152,6 +158,8 @@ function Catalog({ clinic, path, onSaved }: { clinic: ClinicData; path: string; 
           {clinic.specialties.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}
         </select></label>
         <label>Duração em minutos<input name="duration" type="number" min={5} max={480} defaultValue={edit?.durationMinutes ?? 30} required /></label>
+        <label>Valor particular em reais<input name="price" type="number" step="0.01" min={0} max={100000}
+          defaultValue={edit?.priceCents === null || edit?.priceCents === undefined ? '' : (edit.priceCents / 100).toFixed(2)} /></label>
         <button className="primary" disabled={busy}>{edit ? 'Salvar serviço' : 'Adicionar serviço'}</button>
         {edit && <button className="secondary" type="button" onClick={() => setEdit(null)}>Cancelar edição</button>}
       </form>}

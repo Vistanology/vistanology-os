@@ -10,7 +10,7 @@
 | 05 · Experiência pública | Implementada e testada localmente | Link opt-in, reserva manual ou automática, prazo útil, gerenciamento por credencial, presença e WhatsApp simulado. Verificação real de número e entrega externa são dependências de integração. |
 | 06 · Lista de espera | Implementada e testada localmente | Prioridade cronológica ou simultânea, ofertas com validade, aceite único, reserva original protegida, redistribuição em cadeia e acesso pela reserva. |
 | 07 · Recepção e retornos | Núcleo implementado e testado | Chegada, fila, ausência, atendimento, aviso persistente com SSE e solicitação de retorno confirmada pela recepção. Push depende da PWA. |
-| 08 · Financeiro | Em preparação | Obrigações, recebimentos e faturamento manual de convênios. |
+| 08 · Financeiro | Núcleo implementado e testado | Obrigações, recebimentos parciais, ajustes, estornos e faturamento manual de convênios. |
 | 09–12 | Planejadas | O plano aprovado registra cada etapa e critério de aceite. |
 
 A demonstração local cobre a fundação. A demonstração comercial do Vista Saúde, a homologação externa e a produção estão pendentes. E-mail de verificação e recuperação usa caixa local simulada.

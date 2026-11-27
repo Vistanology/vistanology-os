@@ -42,6 +42,7 @@ export function readClinic(db: Database, actorId: string, organizationId: string
     const procedures = await tx.select({
       id: services.id, name: services.name, specialtyId: services.specialtyId,
       durationMinutes: services.durationMinutes, active: services.active,
+      priceCents: services.priceCents,
     }).from(services).where(eq(services.organizationId, organizationId)).orderBy(services.name);
     const staff = grants.has(organizationPermissions.viewProfessionals)
       ? await tx.execute(sql`select * from vista_private.clinic_professionals(${organizationId})`)
@@ -54,10 +55,11 @@ export function readClinic(db: Database, actorId: string, organizationId: string
       canViewPatients: grants.has(organizationPermissions.patientRead),
       canUseAgenda: grants.has(organizationPermissions.agendaManage),
       canUseReception: grants.has(organizationPermissions.receptionView) || grants.has(organizationPermissions.encounterOwn),
+      canUseFinance: grants.has(organizationPermissions.financeRead),
       configured: settings?.step === 7,
       setup: canConfigure ? (settings ?? { step: 1 }) : null,
       specialties: catalog,
-      services: procedures,
+      services: procedures.map((item) => ({ ...item, priceCents: canConfigure || grants.has(organizationPermissions.financeRead) ? item.priceCents : null })),
       professionals: staff ? z.array(z.object({ id: z.uuid(), name: z.string() })).parse(staff.rows) : null,
     };
   });
@@ -137,7 +139,9 @@ export function saveService(
     ));
     if (!specialty) throw new AccessError('unavailable');
     const fields = { ...input, key: normalized(input.name) };
-    const selection = { id: services.id, name: services.name, durationMinutes: services.durationMinutes, specialtyId: services.specialtyId };
+    const selection = {
+      id: services.id, name: services.name, durationMinutes: services.durationMinutes, specialtyId: services.specialtyId, priceCents: services.priceCents,
+    };
     if (id) {
       const scopedService = and(eq(services.organizationId, organizationId), eq(services.id, id));
       const [service] = await tx.update(services).set(fields)
@@ -145,6 +149,7 @@ export function saveService(
           sql`${services.name} IS DISTINCT FROM ${input.name}`,
           sql`${services.specialtyId} IS DISTINCT FROM ${input.specialtyId}::uuid`,
           sql`${services.durationMinutes} IS DISTINCT FROM ${input.durationMinutes}::integer`,
+          input.priceCents === undefined ? undefined : sql`${services.priceCents} IS DISTINCT FROM ${input.priceCents}::integer`,
         ))).returning(selection);
       if (!service) {
         const [current] = await tx.select(selection).from(services).where(scopedService);
@@ -161,7 +166,8 @@ export function saveService(
       const [current] = await tx.select(selection).from(services).where(and(
         eq(services.organizationId, organizationId), eq(services.specialtyId, input.specialtyId), eq(services.key, fields.key),
       ));
-      if (current?.name === input.name && current.durationMinutes === input.durationMinutes) return current;
+      if (current?.name === input.name && current.durationMinutes === input.durationMinutes
+        && (input.priceCents === undefined || current.priceCents === input.priceCents)) return current;
       throw new ClinicConflict('Já existe um serviço com este nome nesta especialidade.');
     }
     await record(tx, actorId, organizationId, service.id, correlationId, 'clinic.service.saved');

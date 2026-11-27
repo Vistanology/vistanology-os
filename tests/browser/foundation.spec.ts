@@ -37,7 +37,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-07', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', 'phase-08', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -80,6 +80,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await expect(page.getByRole('heading', { name: 'Profissionais', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Catálogo de atendimento', exact: true }).click();
   await page.getByLabel('Nome do serviço').fill('Avaliação inicial');
+  await page.getByLabel('Valor particular em reais').fill('100.00');
   await page.getByRole('button', { name: 'Adicionar serviço', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Serviços', exact: true })).toContainText('Avaliação inicial');
   await page.screenshot({ path: evidence('catalogo'), fullPage: true });
@@ -245,6 +246,18 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Retornos', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Retornos solicitados', exact: true })).toContainText('Pendente');
   await page.screenshot({ path: evidence('retorno'), fullPage: true });
+  await page.getByRole('button', { name: 'Financeiro', exact: true }).click();
+  await page.getByRole('button', { name: 'Detalhes financeiros', exact: true }).click();
+  await expect(page.getByText('Nenhum recebimento registrado.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
+  await page.getByLabel('Valor em reais', { exact: true }).fill('40.00');
+  await page.getByRole('button', { name: 'Confirmar recebimento', exact: true }).click();
+  await expect(page.getByText(/Recebido parcialmente/)).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
+  await page.getByLabel('Valor em reais', { exact: true }).fill('60.00');
+  await page.getByRole('button', { name: 'Confirmar recebimento', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Lançamentos', exact: true }).getByRole('listitem')).toHaveCount(2);
+  await page.screenshot({ path: evidence('financeiro'), fullPage: true });
 
   await page.getByRole('button', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();

@@ -60,6 +60,7 @@ export const services = pgTable('clinic_service', {
   name: text().notNull(),
   key: text().notNull(),
   durationMinutes: integer('duration_minutes').notNull(),
+  priceCents: integer('price_cents'),
   active: boolean().notNull().default(true),
 }, (t) => [
   unique().on(t.organizationId, t.id),
@@ -69,6 +70,7 @@ export const services = pgTable('clinic_service', {
     name: 'clinic_service_specialty_fk',
   }),
   check('service_duration', sql`${t.durationMinutes} BETWEEN 5 AND 480`),
+  check('service_price', sql`${t.priceCents} IS NULL OR ${t.priceCents} BETWEEN 0 AND 10000000`),
 ]);
 
 export const professionalHours = pgTable('clinic_professional_hours', {

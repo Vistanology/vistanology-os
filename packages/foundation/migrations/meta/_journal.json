@@ -190,6 +190,20 @@
       "when": 1795767246560,
       "tag": "0026_reception_flows",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795795986990,
+      "tag": "0027_finance_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795795988537,
+      "tag": "0028_finance_policies",
+      "breakpoints": true
     }
   ]
 }

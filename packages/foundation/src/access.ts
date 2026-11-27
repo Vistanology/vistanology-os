@@ -18,6 +18,9 @@ export const organizationPermissions = {
   receptionView: 'reception.view',
   receptionCheckIn: 'reception.check_in',
   encounterOwn: 'encounter.own',
+  financeRead: 'finance.read',
+  financeReceive: 'finance.receive',
+  financeAdjust: 'finance.adjust',
 } as const;
 export const renamedEvent = 'organization.renamed';
 

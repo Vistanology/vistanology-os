@@ -1017,7 +1017,7 @@ describe('recepção e retornos', () => {
     });
     const [specialty] = await admin.db.insert(schema.specialties).values({ organizationId, name: 'Medicina', key: 'medicina' }).returning();
     const [service] = await admin.db.insert(schema.services).values({
-      organizationId, specialtyId: required(specialty?.id), name: 'Consulta', key: 'consulta', durationMinutes: 30,
+      organizationId, specialtyId: required(specialty?.id), name: 'Consulta', key: 'consulta', durationMinutes: 30, priceCents: 10_000,
     }).returning();
     const serviceId = required(service?.id);
     await admin.db.insert(schema.professionalServices).values({ organizationId, professionalId: clinic.membershipId, serviceId });
@@ -1081,6 +1081,40 @@ describe('recepção e retornos', () => {
     }
     const finalQueue = await server.inject({ url, headers: desk });
     expect(finalQueue.json()).toMatchObject({ rows: [{ id: appointmentId, stage: 'completed' }] });
+    const financial = await server.inject({ url: root + '/finance', headers: medical });
+    expect(financial.statusCode, financial.payload).toBe(200);
+    expect(financial.json()).toMatchObject({ items: [{ appointmentId, amountCents: 10_000, receivedCents: 0, balanceCents: 10_000 }] });
+    const finance = financial.json<{ today: string; items: { id: string }[] }>();
+    const charge = root + '/finance/' + required(finance.items[0]?.id);
+    expect((await server.inject({ url: charge, headers: desk })).statusCode).toBe(403);
+    const firstPayment = { amountCents: 4_500, method: 'Pix', effectiveDate: finance.today, creationKey: randomUUID() };
+    const firstReceipt = {
+      method: 'POST' as const, url: charge + '/receipt', headers: medical, payload: firstPayment,
+    };
+    const payments = await Promise.all([server.inject(firstReceipt), server.inject(firstReceipt)]);
+    for (const response of payments) expect(response.statusCode, response.payload).toBe(200);
+    expect(payments[0]?.json()).toEqual(payments[1]?.json());
+    const part = await server.inject({ url: root + '/finance', headers: medical });
+    expect(part.json()).toMatchObject({ items: [{ receivedCents: 4_500, balanceCents: 5_500 }] });
+    const remaining = await server.inject({
+      ...firstReceipt, payload: { ...firstPayment, amountCents: 5_500, creationKey: randomUUID() },
+    });
+    expect(remaining.statusCode, remaining.payload).toBe(200);
+    const complete = await server.inject({ url: root + '/finance', headers: medical });
+    expect(complete.json()).toMatchObject({ items: [{ receivedCents: 10_000, balanceCents: 0 }] });
+    const refund = await server.inject({
+      method: 'POST', url: charge + '/refund', headers: medical, payload: {
+        amountCents: 1_000, receiptId: remaining.json<{ id: string }>().id, reason: 'Correção de teste',
+        effectiveDate: finance.today, creationKey: randomUUID(),
+      },
+    });
+    expect(refund.statusCode, refund.payload).toBe(200);
+    const discount = await server.inject({
+      method: 'PUT', url: charge + '/price', headers: medical, payload: { amountCents: 9_000, reason: 'Ajuste de teste' },
+    });
+    expect(discount.statusCode, discount.payload).toBe(200);
+    const corrected = await server.inject({ url: root + '/finance', headers: medical });
+    expect(corrected.json()).toMatchObject({ items: [{ receivedCents: 9_000, balanceCents: 0, expectedCents: 10_000, amountCents: 9_000 }] });
     const returns = await server.inject({ url: url + '/returns', headers: desk });
     expect(returns.statusCode, returns.payload).toBe(200);
     expect(returns.json()).toMatchObject({ rows: [{ targetDate: times.recommended, appointmentId: null, billing: 'review', examReview: true }] });

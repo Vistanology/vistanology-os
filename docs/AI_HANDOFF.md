@@ -18,4 +18,4 @@ A lista de espera captura a liberação na transação e mantém a origem intact
 
 A fase 07 tem fluxo de recepção e retorno, com proteção em banco após check-in. Avisos são persistidos e emitidos por SSE com verificação contínua de vínculo. Foram verificados 21 testes de integração e duas jornadas no Edge. [Evidência da fase 07](../reports/phase-07/verification.md)
 
-Tarefa seguinte: criar obrigação na conclusão e separar a confirmação de entrada de caixa. Usar valores em centavos e escopo de clínica.
+A fase 08 separa obrigação, recebimento, ajustes e estornos. O teste de recepção valida concorrência, parcelamento, desconto e estorno em PostgreSQL. [Evidência da fase 08](../reports/phase-08/verification.md)

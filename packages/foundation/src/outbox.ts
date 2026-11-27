@@ -4,6 +4,7 @@ import { renamedEvent, setOrganization } from './access.js';
 import { agendaEvents } from './agenda.js';
 import { clinicEvents } from './clinic.js';
 import type { Database, Transaction } from './database.js';
+import { financialEvents } from './finance.js';
 import { invitationAccepted, invitationIssued } from './invitations.js';
 import { insuranceEvents } from './insurance.js';
 import { patientEvents } from './patients.js';
@@ -16,7 +17,7 @@ import { outbox, processedEvents } from './schema.js';
 const leaseSchema = z.object({ id: z.uuid(), organization_id: z.uuid(), lease_token: z.uuid() });
 const events = new Set([
   renamedEvent, invitationIssued, invitationAccepted, ...clinicEvents, ...scheduleEvents, ...patientEvents, ...agendaEvents, ...insuranceEvents,
-  patientImportEvent, waitlistEvent, ...receptionEvents,
+  patientImportEvent, waitlistEvent, ...receptionEvents, ...financialEvents,
 ]);
 type Lease = z.infer<typeof leaseSchema>;
 

@@ -27,6 +27,7 @@ export const serviceInput = z.strictObject({
   name: z.string().trim().min(2).max(100),
   specialtyId: z.uuid(),
   durationMinutes: z.number().int().min(5).max(480),
+  priceCents: z.number().int().min(0).max(10_000_000).nullable().optional(),
 });
 
 export const scheduleChangeInput = z.strictObject({

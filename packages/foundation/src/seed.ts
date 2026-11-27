@@ -57,6 +57,9 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       { code: organizationPermissions.receptionView, description: 'Consultar a recepção da clínica' },
       { code: organizationPermissions.receptionCheckIn, description: 'Registrar a chegada ou a falta do paciente' },
       { code: organizationPermissions.encounterOwn, description: 'Registrar o próprio atendimento administrativo' },
+      { code: organizationPermissions.financeRead, description: 'Consultar obrigações e registros de caixa' },
+      { code: organizationPermissions.financeReceive, description: 'Registrar recebimentos efetivos' },
+      { code: organizationPermissions.financeAdjust, description: 'Ajustar valores, estornar e movimentar faturamento administrativo' },
     ]).onConflictDoNothing();
     await tx.insert(schema.platformGrants).values({ userId: operator, permission: 'platform.organizations.manage' }).onConflictDoNothing();
 
@@ -110,7 +113,11 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
           { ...view, permission: organizationPermissions.receptionView },
           { ...view, permission: organizationPermissions.receptionCheckIn },
           { ...view, permission: organizationPermissions.encounterOwn },
+          { ...view, permission: organizationPermissions.financeRead }, { ...view, permission: organizationPermissions.financeReceive },
+          { ...view, permission: organizationPermissions.financeAdjust },
         ];
+        if (role.code === 'finance') return [view, { ...view, permission: organizationPermissions.financeRead },
+          { ...view, permission: organizationPermissions.financeReceive }, { ...view, permission: organizationPermissions.financeAdjust }];
         if (role.code === 'professional') return [view, { ...view, permission: organizationPermissions.scheduleRequest },
           { ...view, permission: organizationPermissions.encounterOwn }];
         return ['administrator', 'manager', 'reception'].includes(role.code)

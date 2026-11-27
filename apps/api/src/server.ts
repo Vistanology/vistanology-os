@@ -7,6 +7,7 @@ import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { registerAccount } from './account.js';
 import { registerAgenda } from './agenda.js';
 import { registerClinic } from './clinic.js';
+import { registerFinance } from './finance.js';
 import { registerInsurance } from './insurance.js';
 import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
@@ -134,5 +135,6 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
   registerPublicBooking(app, db, auth, origin, publicSecret);
   registerWaitlist(app, db, auth, origin, publicSecret);
   registerReception(app, db, auth, origin);
+  registerFinance(app, db, auth, origin);
   return app;
 }
