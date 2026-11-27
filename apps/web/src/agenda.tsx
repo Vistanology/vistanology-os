@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { WorkWindows } from './clinic-settings.js';
 import { AgendaTimeline } from './agenda-timeline.js';
+import { AgendaWeek } from './agenda-week.js';
 import { reservationStatus } from './public-booking.js';
 
 type Option = { id: string; name: string };
@@ -11,6 +13,9 @@ type Appointment = {
   startsAt: string; endsAt: string; status: keyof typeof reservationStatus; insurancePlanId: string | null;
 };
 type AgendaData = {
+  hours: { professionalId: string; opensAt: string; closesAt: string }[];
+  windows: { professionalId: string | null; type: 'block' | 'hours'; beginsAt: string; endsAt: string; reason: string }[];
+  clinicHours: { opensAt: string; closesAt: string };
   rows: Appointment[]; staff: Option[]; services: (Option & { specialtyId: string })[];
   links: { serviceId: string; professionalId: string }[];
   blocks: { id: string; reason: string; professionalId: string | null }[];
@@ -62,9 +67,9 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<Appointment | null>(null);
   const [booking, setBooking] = useState<Appointment | 'new' | null>(null);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
-  const [draggedId, setDraggedId] = useState<string>();
   const [destination, setDestination] = useState<string>();
   const [approving, setApproving] = useState<Appointment | null>(null);
   const base = '/organizations/' + organizationId + '/agenda';
@@ -78,6 +83,13 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
       .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar a agenda.'); });
     return () => controller.abort();
   }, [base, day, first, last, refresh]);
+
+  function shiftPeriod(direction: number) {
+    const current = new Date(day + 'T12:00:00Z');
+    if (view === 'month') { current.setUTCDate(1); current.setUTCMonth(current.getUTCMonth() + direction); }
+    else current.setUTCDate(current.getUTCDate() + direction * (view === 'week' || view === 'list' ? 7 : 1));
+    setDay(current.toISOString().slice(0, 10)); setError(''); setMessage('');
+  }
 
   function refreshDay(date?: string) {
     if (date) setDay(date);
@@ -119,8 +131,13 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
   }
 
   function openBooking(item: Appointment, date?: string) {
-    setDestination(date);
+    setSelected(null);
     setCancelling(null);
+    setError('');
+    if (item.status === 'pending') { setBooking(null); setApproving(item); return; }
+    setApproving(null);
+    if (item.status !== 'confirmed' || Date.parse(item.startsAt) <= Date.now()) { setBooking(null); return; }
+    setDestination(date);
     setBooking(item);
   }
 
@@ -129,7 +146,11 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
   const calendar = view === 'week' || view === 'month';
   const days = Array.from({ length: (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1 }, (_, offset) => dateAt(first, offset));
   return <section className="clinic-section" aria-label="Agenda">
-    <h3>Agenda</h3>
+    <div className="agenda-title-row"><h3>Agenda</h3><div className="calendar-navigation">
+      <button type="button" className="icon-button" aria-label="Período anterior" onClick={() => shiftPeriod(-1)}><ChevronLeft size={19} aria-hidden="true" /></button>
+      <button type="button" className="secondary" onClick={() => { setDay(dayInZone(new Date(), timeZone)); setError(''); setMessage(''); }}>Hoje</button>
+      <button type="button" className="icon-button" aria-label="Próximo período" onClick={() => shiftPeriod(1)}><ChevronRight size={19} aria-hidden="true" /></button>
+    </div></div>
     <div className="agenda-heading">
       <label>Data da agenda<input type="date" value={day} onChange={(event) => {
         const date = event.target.value;
@@ -148,43 +169,46 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
         <option value="">Todas</option>{specialties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>}
     </div>}
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && !cancelling && !approving && <p className="error" role="alert">{error}</p>}
     {message && <p className="notice" role="status">{message}</p>}
     {!agenda && !error && <p role="status">Carregando agenda…</p>}
     {!agenda && error && <button type="button" className="secondary" onClick={() => refreshDay()}>Tentar novamente</button>}
+    {selected && agenda && <dialog className="encounter-dialog appointment-dialog" aria-label="Detalhes do agendamento" ref={(node) => { if (node && !node.open) node.showModal(); }}
+      onCancel={(event) => { event.preventDefault(); setSelected(null); }}>
+      <p className="eyebrow">Agendamento</p><h4>{selected.patientName ?? 'Paciente'}</h4>
+      <p className="appointment-detail-time">{dayInZone(new Date(selected.startsAt), timeZone).split('-').reverse().join('/')} · {time(selected.startsAt, timeZone)}–{time(selected.endsAt, timeZone)}</p>
+      <dl className="appointment-facts"><dt>Procedimento</dt><dd>{selected.serviceLabel}</dd><dt>Profissional</dt><dd>{agenda.staff.find((person) => person.id === selected.professionalId)?.name ?? 'Profissional'}</dd>
+        <dt>Situação</dt><dd>{reservationStatus[selected.status]}</dd><dt>Modalidade</dt><dd>{selected.insurancePlanId ? 'Convênio' : 'Particular'}</dd></dl>
+      <div className="clinic-actions">
+        {selected.status === 'confirmed' && Date.parse(selected.startsAt) > Date.now() && <>
+          <button type="button" className="primary" onClick={() => { setDay(dayInZone(new Date(selected.startsAt), timeZone)); setView('day'); openBooking(selected); }}>Reagendar</button>
+          <button type="button" className="secondary" onClick={() => { setCancelling(selected); setSelected(null); }}>Cancelar agendamento</button></>}
+        {selected.status === 'pending' && <button type="button" className="primary" onClick={() => { setApproving(selected); setSelected(null); }}>Aprovar reserva</button>}
+        <button type="button" className="secondary" onClick={() => setSelected(null)}>Fechar detalhes</button>
+      </div>
+    </dialog>}
     {agenda && booking && <BookingForm key={booking === 'new' ? 'new' : booking.id} base={base} organizationId={organizationId} agenda={agenda} selected={booking} day={day}
       destinationDay={destination} onClose={() => { setDestination(undefined); setBooking(null); }} onSaved={(date) => { setDestination(undefined); setBooking(null); setMessage('Agendamento salvo.'); refreshDay(date); }} />}
-    {agenda && calendar && <div className="calendar-days" aria-label={view === 'month' ? 'Calendário mensal' : 'Calendário semanal'}>{days.map((date) => {
-      const entries = rows.filter((item) => dayInZone(new Date(item.startsAt), timeZone) === date && item.status === 'confirmed');
-      const position = date === first && view === 'month' ? { '--first-calendar-day': new Date(date + 'T00:00:00Z').getUTCDay() || 7 } as CSSProperties : undefined;
-      return <div className="calendar-day" key={date} style={position} data-date={date} onDragOver={(event) => {
-        if (draggedId) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }
-      }} onDrop={(event) => {
-        const item = rows.find((entry) => entry.id === draggedId && entry.id === event.dataTransfer.getData('text/plain'));
-        if (!item) return;
-        event.preventDefault();
-        setDraggedId(undefined);
-        setDay(date); setView('day'); openBooking(item, date);
-      }}>
+    {agenda && view === 'week' && <AgendaWeek days={days} rows={rows} staff={agenda.staff} zone={timeZone}
+      onDay={(date) => { setDay(date); setView('day'); }}
+      onSelect={(entry) => { const item = rows.find((row) => row.id === entry.id); if (item) setSelected(item); }}
+      onMove={(id, date) => { const item = rows.find((row) => row.id === id); if (item) { setDay(date); setView('day'); openBooking(item, date); } }} />}
+    {agenda && view === 'month' && <div className="calendar-days" aria-label="Calendário mensal">{days.map((date) => {
+      const entries = rows.filter((item) => dayInZone(new Date(item.startsAt), timeZone) === date && ['confirmed', 'pending'].includes(item.status));
+      const position = date === first ? { '--first-calendar-day': new Date(date + 'T00:00:00Z').getUTCDay() || 7 } as CSSProperties : undefined;
+      return <div className="calendar-day" key={date} style={position} data-date={date}>
         <button type="button" className="secondary" onClick={() => { setDay(date); setView('day'); }}>
           <strong>{new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' })
             .format(new Date(date + 'T00:00:00Z'))}</strong><span>{entries.length} {entries.length === 1 ? 'atendimento' : 'atendimentos'}</span>
         </button>
-        {view === 'week' && entries.filter((item) => new Date(item.startsAt) > new Date()).slice(0, 4).map((item) =>
-          <button key={item.id} type="button" className="calendar-booking" draggable
-            onDragStart={(event) => {
-              event.dataTransfer.setData('text/plain', item.id);
-              event.dataTransfer.effectAllowed = 'move';
-              setDraggedId(item.id);
-            }} onDragEnd={() => setDraggedId(undefined)} onClick={() => openBooking(item, date)}>
-            {time(item.startsAt, timeZone)} · {item.patientName ?? 'Paciente'}
-          </button>)}
+
       </div>;
     })}</div>}
-    {agenda && view === 'day' && <AgendaTimeline rows={rows} staff={agenda.staff.filter((person) => !professionalFilter || person.id === professionalFilter)} zone={timeZone}
-      onSelect={(entry) => { const record = rows.find((row) => row.id === entry.id); if (record) openBooking(record); }} />}
+    {agenda && view === 'day' && <AgendaTimeline rows={rows} day={day} hours={agenda.hours} windows={agenda.windows} blocks={agenda.blocks} clinicHours={agenda.clinicHours} staff={agenda.staff.filter((person) => !professionalFilter || person.id === professionalFilter)} zone={timeZone}
+      onSelect={(entry) => { const record = rows.find((row) => row.id === entry.id); if (record) setSelected(record); }} />}
     {agenda && !calendar && rows.length === 0 && <p>Nenhum agendamento neste período.</p>}
-    {!calendar && !!rows.length && <ul aria-label="Agendamentos" className={view === 'day' ? 'organization-list appointment-actions-list' : 'organization-list'}>
+    {!calendar && !!rows.length && <details className="agenda-history" open={view === 'list' || !!message || rows.some((entry) => entry.status === 'pending' || entry.status === 'confirmed' && Date.parse(entry.startsAt) > Date.now())}>
+      <summary>Ações e histórico dos agendamentos · {rows.length}</summary><ul aria-label="Agendamentos" className={view === 'day' ? 'organization-list appointment-actions-list' : 'organization-list'}>
       {rows.map((entry) => <li key={entry.id} className="schedule-entry">
         <div>{view === 'list' && <span>{dayInZone(new Date(entry.startsAt), timeZone).split('-').reverse().join('/')}</span>}
           <strong>{time(entry.startsAt, timeZone)} · {entry.patientName ?? 'Paciente'}</strong>
@@ -199,23 +223,25 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
           <button type="button" className="secondary" onClick={() => { setApproving(null); setCancelling(entry); setBooking(null); }}>Recusar reserva</button>
         </div>}
       </li>)}
-    </ul>}
-    {cancelling && <form onSubmit={(event) => {
+    </ul></details>}
+    {cancelling && <dialog className="encounter-dialog" aria-label="Cancelar agendamento" ref={(node) => { if (node && !node.open) node.showModal(); }} onCancel={(event) => { event.preventDefault(); if (!busy) setCancelling(null); }}><h4>Cancelar agendamento</h4><p>{cancelling.patientName} · {time(cancelling.startsAt, timeZone)}</p><form onSubmit={(event) => {
       event.preventDefault();
       const reason = new FormData(event.currentTarget).get('reason');
       void mutate(() => request(base + '/appointments/' + cancelling.id + '/cancel', 'POST', { reason }), 'Agendamento cancelado.');
     }}>
+      {error && <p className="error" role="alert">{error}</p>}
       <label>Motivo do cancelamento<input name="reason" required minLength={2} maxLength={240} /></label>
       <div className="clinic-actions"><button className="primary" disabled={busy}>Confirmar cancelamento</button>
         <button type="button" className="secondary" onClick={() => setCancelling(null)}>Manter agendamento</button></div>
-    </form>}
-    {approving && <form onSubmit={(event) => {
+    </form></dialog>}
+    {approving && <dialog className="encounter-dialog" aria-label="Aprovar reserva" ref={(node) => { if (node && !node.open) node.showModal(); }} onCancel={(event) => { event.preventDefault(); if (!busy) setApproving(null); }}><h4>Aprovar reserva</h4><p>{approving.patientName} · {time(approving.startsAt, timeZone)}</p><form onSubmit={(event) => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       void mutate(() => request(base + '/appointments/' + approving.id + '/approve', 'POST', {
         eligibilityVerified: fields.has('eligibilityVerified'), authorizationRef: String(fields.get('authorizationRef') ?? '') || undefined,
       }), 'Reserva aprovada.');
     }}>
+      {error && <p className="error" role="alert">{error}</p>}
       {approving.insurancePlanId && <>
         <fieldset className="choices"><legend>Verificação do convênio</legend>
           <label><input type="checkbox" name="eligibilityVerified" required />Elegibilidade conferida com a operadora</label>
@@ -228,7 +254,7 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
         <button className="primary" disabled={busy}>Confirmar aprovação</button>
         <button type="button" className="secondary" onClick={() => setApproving(null)}>Voltar para agenda</button>
       </div>
-    </form>}
+    </form></dialog>}
     {view === 'day' && agenda?.canConfigure && <>
       {!!agenda.staff.length && !!agenda.services.length && <details className="invitation-form">
         <summary>Vincular serviço a profissional</summary>
@@ -335,7 +361,8 @@ function BookingForm({ base, organizationId, agenda, selected, day, destinationD
     rule.serviceId === link.serviceId && rule.professionalId === link.professionalId)) : agenda.links;
   const options = agenda.staff.filter((person) => matches.some((link) => link.serviceId === serviceId && link.professionalId === person.id));
   const authorizationRequired = conditions.some((rule) => rule.serviceId === serviceId && rule.professionalId === professionalId && rule.authorizationRequired);
-  return <form onSubmit={save} aria-label={previous ? 'Reagendar' : 'Novo agendamento'}>
+  return <dialog className="encounter-dialog booking-dialog" aria-label={previous ? 'Reagendamento' : 'Agendamento'} ref={(node) => { if (node && !node.open) node.showModal(); }}
+    onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}><h4>{previous ? 'Reagendar atendimento' : 'Novo agendamento'}</h4><form onSubmit={save} aria-label={previous ? 'Reagendar' : 'Novo agendamento'}>
     <label>Data do atendimento<input type="date" value={date} required onChange={(event) => { setError(''); setDate(event.target.value); }} /></label>
     {!previous && <>
       <div className="agenda-heading">
@@ -369,5 +396,5 @@ function BookingForm({ base, organizationId, agenda, selected, day, destinationD
       <button className="primary" disabled={busy || !slots?.length}>{previous ? 'Confirmar reagendamento' : 'Confirmar agendamento'}</button>
       <button type="button" className="secondary" disabled={busy} onClick={onClose}>Voltar para agenda</button>
     </div>
-  </form>;
+  </form></dialog>;
 }

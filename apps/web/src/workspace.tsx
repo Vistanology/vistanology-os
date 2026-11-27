@@ -23,6 +23,13 @@ export function Workspace({ user, onLogout, onProfile }: {
   const [operator, setOperator] = useState(false);
   const [initial, setInitial] = useState<{ mode: ClinicMode; resource: string }>();
   const [reload, setReload] = useState(0);
+  const recentKey = 'vistanology:recent:' + user.id;
+  const [recent, setRecent] = useState<Record<string, string>>(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(recentKey) ?? '{}');
+      return stored && typeof stored === 'object' ? Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Number.isFinite(Date.parse(entry[1])))) : {};
+    } catch { return {}; }
+  });
   const [section, setSection] = useState<typeof sections[number][0]>(() =>
     new URLSearchParams(location.search).get('central') === 'avisos' ? 'notices' : 'organizations');
 
@@ -65,6 +72,9 @@ export function Workspace({ user, onLogout, onProfile }: {
       const clinic = await request<Detail>('/organizations/' + organization.id);
       await request('/organizations/' + organization.id + '/clinic/context', 'POST', { event: 'opened' });
       setActive(clinic);
+      const updated = { ...recent, [clinic.id]: new Date().toISOString() };
+      setRecent(updated);
+      try { localStorage.setItem(recentKey, JSON.stringify(updated)); } catch { /* Recent navigation is optional. */ }
       setInitial(destination);
       setSection('organizations');
     } catch {
@@ -92,7 +102,8 @@ export function Workspace({ user, onLogout, onProfile }: {
     <div className={'workspace' + (section === 'organizations' && active && !subscription ? ' workspace-clinic' : ' workspace-os')}>
       <header className="workspace-header">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>
-        <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
+        <div className="workspace-user"><button type="button" className="account-avatar" aria-label="Abrir minha conta" onClick={() => setSection('account')}>{user.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</button><span>{user.name}</span>
+        <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button></div>
       </header>
       <nav className="workspace-navigation" aria-label="Central pessoal">
         {sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
@@ -131,8 +142,10 @@ export function Workspace({ user, onLogout, onProfile }: {
             {organizations.map((organization) => {
               const enabled = organization.products.includes('vista-saude');
               return <li key={organization.id}>
-                <div className="environment-identity"><span className="app-tile" aria-hidden="true">V</span><strong>{organization.name}</strong>
-                  <span>{enabled ? 'Vista Saúde' : 'Acesso indisponível'}</span></div>
+                <div className="environment-identity"><span className="app-tile" aria-hidden="true"><img src={organization.logoImage ?? '/vista-saude-mark.svg'} alt="" /></span><strong>{organization.name}</strong>
+                  <span>{enabled ? 'Vista Saúde' : 'Acesso indisponível'} · {organization.category === 'clinica_pequena' ? 'Clínica' : organization.category === 'autonomo' ? 'Profissional autônomo' : 'Estabelecimento de saúde'}</span>
+                  <span className="environment-role">{organization.roles.length ? organization.roles.join(' · ') : 'Vínculo ativo'}</span>
+                  {recent[organization.id] && <small className="environment-recent">Último acesso {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(recent[organization.id]!))}</small>}</div>
                 <div className="clinic-actions">
                   {enabled && <button type="button" className="organization-action" disabled={busy}
                     aria-label={'Abrir ' + organization.name} onClick={() => void open(organization)}>Abrir</button>}
@@ -143,13 +156,22 @@ export function Workspace({ user, onLogout, onProfile }: {
             })}
           </ul>
         )}
+        <div className="os-personal-grid"><div className="os-personal-panel"><PersonalAgenda compact /><button type="button" className="text-button" onClick={() => setSection('agenda')}>Ver todos os compromissos</button></div>
+          <div className="os-personal-panel"><Inbox compact onAccepted={() => setReload((number) => number + 1)} /></div></div>
         </>}
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
+          <header className="clinic-context-header"><div><p className="eyebrow">Vista Saúde</p><h1>{active.name}</h1></div>
+          <div className="clinic-context-controls">
           <button className="secondary" type="button" onClick={() => { void recordExit(); setActive(null); }}>Trocar estabelecimento</button>
-          <h1>{active.name}</h1>
-          <p className="clinic-context-label">Seu ambiente de trabalho</p>
+          {!!organizations && organizations.filter((entry) => entry.products.includes('vista-saude')).length > 1 && <label className="clinic-switcher">Clínica em uso
+            <select value={active.id} disabled={busy} onChange={(event) => {
+              const target = organizations.find((entry) => entry.id === event.target.value);
+              if (target && target.id !== active.id) { setBusy(true); void recordExit().then(() => open(target)); }
+            }}>{organizations.filter((entry) => entry.products.includes('vista-saude')).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>
+          </label>}
           {organizations?.find((entry) => entry.id === active.id)?.canManageSubscription &&
             <button className="secondary" type="button" onClick={() => setSubscription(active.id)}>Assinatura e recuperação</button>}
+          </div></header>
           <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} firstName={user.name.split(' ')[0] ?? user.name} accountId={user.id} onSettings={(details) => {
             setActive({ ...active, ...details });
             setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);

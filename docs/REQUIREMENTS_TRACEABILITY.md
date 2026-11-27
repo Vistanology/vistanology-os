@@ -1,5 +1,7 @@
 # Matriz de rastreabilidade
 
+A transformação visual possui matriz complementar em [V1.1_REQUIREMENTS_TRACEABILITY.md](V1.1_REQUIREMENTS_TRACEABILITY.md), com ordem integral, implementação e evidências próprias. Nenhum requisito comercial foi removido.
+
 Os IDs usam a seção e a linha do documento preservado. Cobertura agrupada vincula a implementação de referência e o conjunto de evidências do módulo. O aceite detalha as condições executadas e o estado distingue implementação, simulação e dependências externas. As decisões comerciais e evoluções futuras conservam seus registros originais.
 
 | ID | Descrição | Fase | Módulo | Implementação | Teste | Estado | Evidência | Dependências |

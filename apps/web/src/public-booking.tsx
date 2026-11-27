@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { ApiError, request } from './api.js';
 import { GuestWaitlist } from './waitlist.js';
 
+type Branding = { accentColor: string | null; logoImage: string | null };
 type Catalog = {
+  branding: Branding | null;
   name: string; timeZone: string; careMode: 'particular' | 'insurance' | 'both';
   services: { serviceId: string; service: string; professionalId: string; professional: string }[];
   insurance: { planId: string; plan: string; provider: string; serviceId: string; professionalId: string }[];
@@ -25,10 +27,12 @@ function publicError(error: unknown, fallback: string) {
   return error instanceof ApiError && error.status === 429 ? 'Aguarde um minuto e tente novamente.' : fallback;
 }
 
-function PublicShell({ children }: { children: ReactNode }) {
-  return <main className="public-shell"><section className="public-card">
+function PublicShell({ children, branding }: { children: ReactNode; branding?: Branding | null }) {
+  return <main className="public-shell" style={{ '--clinic-accent': branding?.accentColor ?? '#177988' } as CSSProperties}><section className="public-card">
+    {branding?.logoImage && <img className="public-clinic-logo" src={branding.logoImage} alt="Logotipo da clínica" />}
     <div className="brand"><span className="brand-mark" aria-hidden="true" />Vista <strong>Saúde</strong></div>
     {children}
+    <footer className="public-footer">Agendamento por Vista Saúde · Vistanology OS</footer>
   </section></main>;
 }
 
@@ -87,7 +91,7 @@ export function PublicBooking({ slug }: { slug: string }) {
   if (!catalog) return <PublicShell><h1>Agendamento online</h1>
     {error ? <p className="error" role="alert">{error}</p> : <p role="status">Carregando estabelecimento…</p>}
   </PublicShell>;
-  if (completed) return <PublicShell>
+  if (completed) return <PublicShell branding={catalog.branding}>
     <h1>{reservationStatus[completed.status]}</h1>
     <p>{catalog.name} · {readable(completed.startsAt, catalog.timeZone)}</p>
     {completed.approvalDeadline && completed.status === 'pending' && <p>A clínica tem até {readable(completed.approvalDeadline, catalog.timeZone)} para decidir.</p>}
@@ -102,10 +106,11 @@ export function PublicBooking({ slug }: { slug: string }) {
   const serviceOptions = [...new Map(matches.map((entry) => [entry.serviceId, entry])).values()];
   const professionals = matches.filter((entry) => entry.serviceId === service);
 
-  return <PublicShell>
+  return <PublicShell branding={catalog.branding}>
     <h1>{catalog.name}</h1><p className="summary">Agendamento online</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!catalog.services.length ? <p>Nenhum serviço está disponível para agendamento online.</p> : <form onSubmit={submit}>
+      <fieldset className="booking-step"><legend><span>1</span> Escolha seu atendimento</legend>
       {catalog.careMode !== 'particular' && <label>Modalidade<select value={plan} required={catalog.careMode === 'insurance'}
         onChange={(event) => { setPlan(event.target.value); setService(''); setProfessional(''); setError(''); }}>
         <option value="">{catalog.careMode === 'insurance' ? 'Selecionar plano' : 'Particular'}</option>
@@ -121,14 +126,17 @@ export function PublicBooking({ slug }: { slug: string }) {
       </select></label>
       <label>Data do atendimento<input type="date" value={date} required disabled={!professional}
         onChange={(event) => { setDate(event.target.value); setError(''); }} /></label>
+      </fieldset>
       {slots?.length === 0 && <p>Nenhum horário está disponível nesta data.</p>}
       {date && professional && !slots && !error && <p role="status">Consultando horários…</p>}
       {!!slots?.length && <>
+        <fieldset className="booking-step"><legend><span>2</span> Horário e contato</legend>
         <label>Horário<select name="startsAt" required>{slots.map((slot) =>
           <option key={slot.startsAt} value={slot.startsAt}>{readable(slot.startsAt, catalog.timeZone, false)}</option>)}</select></label>
         <label>Nome<input name="name" autoComplete="name" required minLength={2} maxLength={140} /></label>
         <label>Telefone<input name="phone" type="tel" autoComplete="tel" required maxLength={35} /></label>
         <label>E-mail (opcional)<input name="email" type="email" autoComplete="email" maxLength={254} /></label>
+        </fieldset>
         {plan && <p className="notice">A clínica verificará a elegibilidade do convênio antes de confirmar.</p>}
         <button className="primary" disabled={busy}>{busy ? 'Aguarde…' : 'Reservar horário'}</button>
       </>}

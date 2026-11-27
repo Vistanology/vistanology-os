@@ -4,7 +4,7 @@ import { request } from './api.js';
 
 type Invitation = { id: string; organization: string; role: string; expiresAt: string };
 
-export function Inbox({ onAccepted }: { onAccepted: () => void }) {
+export function Inbox({ onAccepted, compact = false }: { onAccepted: () => void; compact?: boolean }) {
   const [invitations, setInvitations] = useState<Invitation[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +35,7 @@ export function Inbox({ onAccepted }: { onAccepted: () => void }) {
   }
 
   return <div>
-    <h1>Convites</h1>
+    {compact ? <h2>Convites pendentes</h2> : <h1>Convites</h1>}
     {error && <><p className="error" role="alert">{error}</p><button className="secondary" type="button"
       onClick={() => { setError(''); setReload(reload + 1); }}>Atualizar</button></>}
     {message && <p className="notice" role="status">{message}</p>}

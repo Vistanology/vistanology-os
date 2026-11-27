@@ -70,7 +70,7 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
     {!catalog && !error && <p role="status">Carregando convênios…</p>}
     {!!catalog?.plans.length && <ul aria-label="Planos" className="organization-list">{catalog.plans.map((plan) =>
       <li key={plan.id}><div><strong>{plan.name}</strong><span>{plan.provider}</span></div></li>)}</ul>}
-    <div className="catalog-forms">
+    <details className="module-disclosure"><summary>Cadastrar operadora ou plano</summary><div className="catalog-forms">
       <form onSubmit={(event) => void save(event, 'providers')}>
         <label>Nome da operadora<input name="name" minLength={2} maxLength={120} required /></label>
         <button className="primary" disabled={busy}>Adicionar operadora</button>
@@ -80,14 +80,14 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
         <label>Nome do plano<input name="name" minLength={2} maxLength={120} required /></label>
         <button className="primary" disabled={busy}>Adicionar plano</button>
       </form>}
-    </div>
+    </div></details>
     {!!catalog?.rules.length && <ul className="organization-list" aria-label="Elegibilidade cadastrada">{catalog.rules.map((rule) =>
       <li key={[rule.planId, rule.serviceId, rule.professionalId].join('-')}><div>
         <strong>{catalog.plans.find((item) => item.id === rule.planId)?.name}</strong>
         <span>{catalog.services.find((item) => item.id === rule.serviceId)?.name} · {catalog.professionals.find((item) => item.id === rule.professionalId)?.name}</span>
         <span>{brl.format(rule.amountCents / 100)} · {rule.expectedDays} dias · {rule.active ? 'Ativa' : 'Inativa'}</span>
       </div><button type="button" className="secondary" disabled={busy} onClick={() => { setEditing(rule); setService(rule.serviceId); }}>Editar condição</button></li>)}</ul>}
-    {!!catalog?.plans.length && !!catalog.links.length && <form key={editing ? [editing.planId, editing.serviceId, editing.professionalId].join('-') : 'new'}
+    {!!catalog?.plans.length && !!catalog.links.length && <details open={!!editing} className="module-disclosure"><summary>{editing ? 'Editar condição de atendimento' : 'Cadastrar condição de atendimento'}</summary><form key={editing ? [editing.planId, editing.serviceId, editing.professionalId].join('-') : 'new'}
       onSubmit={(event) => void save(event, 'eligibility')} aria-label="Elegibilidade de convênio">
       <label>Plano<select name="planId" defaultValue={editing?.planId}>{catalog.plans.map((item) => <option key={item.id} value={item.id}>{item.provider} · {item.name}</option>)}</select></label>
       <label>Serviço habilitado<select name="serviceId" value={service} required onChange={(event) => setService(event.target.value)}>
@@ -105,6 +105,7 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
         <label><input type="checkbox" name="active" defaultChecked={editing?.active ?? true} />Condição ativa</label>
       </fieldset>
       <button className="primary" disabled={busy}>Salvar elegibilidade</button>
-    </form>}
+    </form></details>}
+    {catalog?.plans.length === 0 && <p className="empty-region">Nenhum plano cadastrado. Cadastre uma operadora e seu primeiro plano para organizar o atendimento por convênio.</p>}
   </section>;
 }

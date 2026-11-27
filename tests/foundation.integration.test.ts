@@ -174,6 +174,8 @@ describe('identidade e fronteiras do Vista Saúde', () => {
         eq(schema.memberships.organizationId, missFortune), eq(schema.memberships.userId, professional),
       ));
       expect((await server.inject({ url: '/api/organizations/' + missFortune, headers })).statusCode).toBe(404);
+      const visible = (await server.inject({ url: '/api/organizations', headers })).json<{ id: string }[]>();
+      expect(visible.some((entry) => entry.id === missFortune)).toBe(false);
     } finally {
       await admin.db.update(schema.entitlements).set({ status: 'active' }).where(eq(schema.entitlements.organizationId, cali));
       await admin.db.update(schema.memberships).set({ status: 'active' }).where(and(
@@ -649,6 +651,16 @@ describe('agenda em PostgreSQL', () => {
 
     const first = await candidate(a);
     const second = await candidate(b);
+    await appDb.db.transaction(async (tx) => {
+      await setActor(tx, actorId);
+      await setOrganization(tx, a.id);
+      const own = await tx.execute(sql`select * from vista_private.agenda_work_hours(${a.id}, 1)`);
+      expect(own.rows).toHaveLength(1);
+      const otherContext = await tx.execute(sql`select * from vista_private.agenda_work_hours(${b.id}, 1)`);
+      expect(otherContext.rows).toHaveLength(0);
+      await setActor(tx, receptionist);
+      expect((await tx.execute(sql`select * from vista_private.agenda_work_hours(${a.id}, 1)`)).rows).toHaveLength(0);
+    });
     const candidates = [first, second];
     const payload = candidates.map((item) => ({
       day, startsAt: required(item.available[0]?.startsAt), patientId: item.patientId, serviceId: item.serviceId,
@@ -765,6 +777,7 @@ describe('reserva pública', () => {
     const publicPath = '/api/public/clinics/' + clinic.slug;
     const remoteAddress = '198.19.' + randomInt(0, 256) + '.' + randomInt(1, 255);
     expect((await server.inject({ url: publicPath, remoteAddress })).statusCode).toBe(404);
+    await admin.db.update(schema.clinicSettings).set({ accentColor: '#176b78' }).where(eq(schema.clinicSettings.organizationId, organizationId));
     const published = await server.inject({
       method: 'PUT', url: staff + '/public-booking', headers, payload: {
         active: true, minimumNoticeMinutes: 120, selfServiceCutoffHours: 48,
@@ -774,7 +787,7 @@ describe('reserva pública', () => {
     expect(published.statusCode, published.payload).toBe(200);
     const catalog = await server.inject({ url: publicPath, remoteAddress });
     expect(catalog.statusCode, catalog.payload).toBe(200);
-    expect(catalog.json()).toMatchObject({ services: [{ serviceId, service: 'Público teste' }] });
+    expect(catalog.json()).toMatchObject({ services: [{ serviceId, service: 'Público teste' }], branding: { accentColor: '#176b78', logoImage: null } });
     const day = nextWeekday(1);
     const unavailable = await server.inject({
       url: publicPath + '/slots?' + new URLSearchParams({ day, professionalId: clinic.membershipId, serviceId: privateService }), remoteAddress,
@@ -1239,6 +1252,29 @@ describe('comunicação, relatórios e auditoria', () => {
   });
 });
 describe('administração comercial', () => {
+  it('encontra e mantém selecionado um estabelecimento além do limite inicial sem ampliar o acesso clínico', async () => {
+    const [operator] = await admin.db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, demo.operator.email));
+    const prefix = randomUUID();
+    await expect(admin.db.transaction(async (tx) => {
+      const candidates = await tx.insert(schema.organizations).values(Array.from({ length: 502 }, (_, index) => ({
+        name: index === 501 ? 'zzzzzz limite selecionado' : '000 limite ' + index,
+        slug: 'limite-' + prefix + '-' + index, category: 'clinica_pequena' as const, timeZone: 'America/Sao_Paulo',
+      }))).returning({ id: schema.organizations.id });
+      const target = required(candidates[501]?.id);
+      await setActor(tx, required(operator?.id));
+      const original = await tx.execute<{ value: { organizations: { id: string }[] } }>(sql`select vista_private.platform_summary() as value`);
+      expect(original.rows[0]?.value.organizations.some((entry) => entry.id === target)).toBe(false);
+      const selected = await tx.execute<{ value: { organizations: { id: string }[]; truncated: boolean } }>(sql`select vista_private.platform_summary_filtered('', ${target}) as value`);
+      expect(selected.rows[0]?.value.organizations[0]?.id).toBe(target);
+      expect(selected.rows[0]?.value.truncated).toBe(true);
+      const searched = await tx.execute<{ value: { organizations: { id: string }[] } }>(sql`select vista_private.platform_summary_filtered(${prefix + '-501'}, null) as value`);
+      expect(searched.rows[0]?.value.organizations.map((entry) => entry.id)).toEqual([target]);
+      await setActor(tx, professional);
+      expect((await tx.execute<{ value: unknown }>(sql`select vista_private.platform_summary_filtered('', ${target}) as value`)).rows[0]?.value).toBeNull();
+      throw new Error('fixture-rollback');
+    })).rejects.toThrow('fixture-rollback');
+  });
+
   it('ativa produto, limita recursos, separa pagamentos e permite recuperação somente ao proprietário', async () => {
     const operator = await credentials(demo.operator.email);
     const owner = await credentials(demo.professional.email);

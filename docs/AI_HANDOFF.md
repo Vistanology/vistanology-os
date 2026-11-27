@@ -31,3 +31,21 @@ A fase 12 consolidou equipes, cargos, configurações, intervalos, exceções, d
 Para continuar, rode `npm run db:local`, `npm run db:migrate`, `npm run db:demo` e abra a [demonstração](DESMONSTRACAO.md). O [aceite local](ACCEPTANCE.md) e a [verificação](../reports/phase-12/verification.md) listam as evidências. Os canais externos, a conformidade operacional e a infraestrutura pertencem à homologação autorizada, sem uso de dados reais neste checkpoint.
 
 V1.1 Visual Renaissance em andamento na branch v1.1-visual-renaissance. Referência v1-foundation preserva aad0387. Shell, painel, login, central e grade diária foram reconstruídos. A regressão de quatro jornadas e dois testes PWA passou após a mudança de navegação. Consulte docs/V1.1_VISUAL_RENAISSANCE.md para o trabalho restante. Capturas intermediárias em reports/v1.1-visual-renaissance/after.
+
+## Checkpoint V1.1 · 27/11/2026
+
+A reconstrução está implementada e verificada localmente. Último checkpoint anterior: 7c7f981. O commit que contém esta atualização pode ser identificado por git log -1 --oneline; assunto esperado: feat: consolidate Vista Saude visual renaissance and operational flows.
+
+Última funcionalidade: agenda temporal e ações modais, financeiro lateral, recepção guiada, identidade pública, central pessoal e administração comercial com busca no servidor e abas. O cenário persistido demonstra vários profissionais, espera, atendimento, conclusão e recebimentos.
+
+Últimas verificações: 31 integrações PostgreSQL passaram; quatro jornadas Edge passaram; os dois casos comerciais foram repetidos após as abas e passaram; os dois testes PWA passaram. Typecheck, lint, build, db:check e audit passaram (0 vulnerabilidades reportadas). Restauração com 48 migrations e 63 tabelas com RLS forçado confirmada. O script de captura verifica nove larguras nos módulos adicionais, fontes e ausência de erros de página.
+
+Correções críticas: contexto e permissão na leitura de faixas; vínculos inativos fora do seletor; busca comercial além de 500 itens com seleção preservada. O teste de limite cria 502 organizações em uma transação revertida. Os testes clínicos agora usam identidades próprias, evitando a saturação diária da ocupação compartilhada sem apagar histórico ou relaxar constraints.
+
+Evidência: reports/v1.1-visual-renaissance/index.html, verification.md, before, after, desktop, mobile e comparisons. Ordem integral em docs/V1.1_IMPLEMENTATION_ORDER.md; matriz em docs/V1.1_REQUIREMENTS_TRACEABILITY.md.
+
+Não há bloqueio técnico identificado para a demonstração local. Permanecem pendentes avaliação comercial/artística do fundador, auditoria técnica independente, acessibilidade assistiva, dispositivos físicos e homologação de provedores e operação. Produção e deploy não foram autorizados nem executados. Não transformar dependências externas em recursos supostamente homologados.
+
+Próxima tarefa específica: percorrer as comparações e a demonstração com os perfis autorizados, registrar o aceite visual do fundador e preparar a auditoria independente seguinte. Não reiniciar a fundação nem refazer o que está validado.
+
+Comandos: npm run db:local; npm run db:migrate; npm run db:demo. API: npm run serve:api. Worker: npm run dev:worker. Web: npm run dev:web. Testes: npm test, npm run test:e2e e npm run test:pwa (portas 3001/5173 livres). Evidência: npx tsx scripts/capture-visual.ts e python scripts/compare-visual.py, com o ambiente de demonstração ativo. Segredos e backups permanecem no LOCALAPPDATA, fora do OneDrive.

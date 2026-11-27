@@ -20,3 +20,9 @@
 | 16 · Mobile | Jornadas clínico-administrativa e comercial a 390 px. Revisão de navegador em nove larguras, com teclado e PWA. |
 
 Os cenários combinam testes de integração e jornadas de navegador. A lista descreve a evidência por caso e permite identificar o nível de verificação. [Evidência integrada](../reports/phase-12/verification.md)
+
+## Experiência V1.1
+
+A jornada clínica foi repetida no Edge em 1440 e 390 px após a reconstrução. A agenda mantém confirmação transacional, mês, semana, dia, lista e ações em diálogo. A conclusão de atendimento conserva a solicitação de retorno pendente até decisão da recepção. O financeiro testa parcelas, histórico, fechamento por Escape e seleção por situação. A administração comercial mantém seleção e busca além do limite inicial, com teste de acesso indevido.
+
+A evidência inclui 31 integrações PostgreSQL, PWA compilada, revisão em nove larguras, capturas integrais e comparação de tipografia. Consulte reports/v1.1-visual-renaissance/verification.md. O aceite comercial e a homologação assistiva e em dispositivos físicos continuam distintos da aprovação automatizada local.

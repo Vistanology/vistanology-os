@@ -29,7 +29,7 @@ type Detail = {
   support: { id: string; title: string; status: string }[];
   audit: { id: string; action: string; actorId: string; createdAt: string }[];
 };
-type Summary = { organizations: Organization[]; products: Product[]; queue: { pending: number; failed: number } };
+type Summary = { truncated: boolean; organizations: Organization[]; products: Product[]; queue: { pending: number; failed: number } };
 
 function Categories({ selected }: { selected: keyof typeof categoryNames }) {
   return <label>Categoria comercial<select name="category" defaultValue={selected}>
@@ -43,6 +43,8 @@ export function PlatformPanel() {
   const [selected, setSelected] = useState('');
   const [edit, setEdit] = useState<Contract | null>(null);
   const [filter, setFilter] = useState('');
+  const [directoryPage, setDirectoryPage] = useState(1);
+  const [commercialTab, setCommercialTab] = useState<'profile' | 'contracts' | 'payments' | 'support'>('profile');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,10 +54,14 @@ export function PlatformPanel() {
   const path = '/platform/organizations';
   useEffect(() => {
     const control = new AbortController();
-    void request<Summary>('/platform', 'GET', undefined, control.signal).then(setSummary)
-      .catch((failure) => { if (!control.signal.aborted) setError(errorMessage(failure)); });
-    return () => control.abort();
-  }, []);
+    const timer = window.setTimeout(() => {
+      const query = new URLSearchParams({ search: filter });
+      if (selected) query.set('selected', selected);
+      void request<Summary>('/platform?' + query, 'GET', undefined, control.signal).then(setSummary)
+        .catch((failure) => { if (!control.signal.aborted) setError(errorMessage(failure)); });
+    }, 150);
+    return () => { window.clearTimeout(timer); control.abort(); };
+  }, [filter, selected]);
   useEffect(() => {
     if (!selected) return;
     const control = new AbortController();
@@ -69,8 +75,9 @@ export function PlatformPanel() {
     try {
       const saved = await request<{ id: string }>(path + (creating ? '' : '/' + selected), 'POST', body);
       const organizationId = creating ? saved.id : selected;
-      const [next, details] = await Promise.all([request<Summary>('/platform'), request<Detail>(path + '/' + organizationId)]);
-      setSummary(next); setDetail(details); setSelected(organizationId); setNotice('Alteração registrada.');
+      const query = new URLSearchParams({ search: filter, selected: organizationId });
+      const [next, details] = await Promise.all([request<Summary>('/platform?' + query), request<Detail>(path + '/' + organizationId)]);
+      setSummary(next); setDetail(details); setSelected(organizationId); setDirectoryPage(1); setNotice('Alteração registrada.');
       return true;
     } catch (failure) { setError(errorMessage(failure)); return false; }
     finally { setBusy(false); }
@@ -85,7 +92,7 @@ export function PlatformPanel() {
     const price = (key: string) => currencyInput(data.get(key)) ?? 0;
     if (action === 'organization-new') {
       if (await change({ name: string('name'), slug: string('slug'), ownerEmail: string('ownerEmail'),
-        category: string('category'), timeZone: string('timeZone') }, true)) { form.reset(); setEdit(null); }
+        category: string('category'), timeZone: string('timeZone') }, true)) { form.reset(); setEdit(null); setCommercialTab('contracts'); }
     } else if (action === 'organization') {
       await change({ type: action, status: string('status'), category: string('category') });
     } else if (action === 'limits') {
@@ -127,18 +134,26 @@ export function PlatformPanel() {
         <button type="submit" disabled={busy}>Criar estabelecimento suspenso</button>
       </form>
     </details>
-    <label>Buscar estabelecimento<input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
+    <div className="platform-workspace"><aside className="platform-directory"><label>Buscar estabelecimento<input type="search" value={filter} onChange={(event) => { setFilter(event.target.value); setDirectoryPage(1); }} /></label>
+    {summary?.truncated && <p className="notice">Exibindo até 500 estabelecimentos. Use o nome ou identificador público para encontrar os demais.</p>}
     <ul className="organization-list">
-      {summary?.organizations.filter((item) => (item.name + ' ' + item.slug).toLowerCase().includes(filter.trim().toLowerCase()))
+      {summary?.organizations.slice((directoryPage - 1) * 20, directoryPage * 20)
         .map((item) => <li key={item.id}>
           <div><strong>{item.name}</strong><span>{categoryNames[item.category]} · {statuses[item.status]}</span></div>
           <button type="button" aria-label={'Gerenciar ' + item.name} disabled={busy || selected === item.id}
-            onClick={() => { setDetail(null); setEdit(null); setNotice(''); setError(''); setSelected(item.id); }}>Gerenciar</button>
+            onClick={() => { setDetail(null); setEdit(null); setNotice(''); setError(''); setDirectoryPage(1); setCommercialTab('profile'); setSelected(item.id); }}>Gerenciar</button>
         </li>)}
     </ul>
+    {summary && summary.organizations.length > 20 && <div className="directory-pagination">
+      <button type="button" className="secondary" disabled={directoryPage === 1} onClick={() => setDirectoryPage((value) => value - 1)}>Anterior</button>
+      <span>{directoryPage} / {Math.ceil(summary.organizations.length / 20)}</span>
+      <button type="button" className="secondary" disabled={directoryPage * 20 >= summary.organizations.length} onClick={() => setDirectoryPage((value) => value + 1)}>Próxima</button>
+    </div>}</aside>
+    {!selected && <div className="platform-empty"><h2>Gestão da plataforma</h2><p>Busque e selecione um estabelecimento para administrar seus produtos, contratos e suporte.</p></div>}
     {organization && detail && <section className="clinic-section" aria-label="Dados comerciais" key={organization.id}>
       <h2>{organization.name}</h2>
-      <form className="clinic-form" onSubmit={(event) => void submit(event, 'organization')}>
+      <nav className="module-tabs" aria-label="Gestão comercial">{([['profile', 'Cadastro e recursos'], ['contracts', 'Contratos'], ['payments', 'Pagamentos'], ['support', 'Suporte']] as const).map(([id, label]) => <button type="button" key={id} aria-pressed={commercialTab === id} onClick={() => setCommercialTab(id)}>{label}</button>)}</nav>
+      {commercialTab === 'profile' && <div className="commercial-pane"><form className="clinic-form" onSubmit={(event) => void submit(event, 'organization')}>
         <Categories selected={organization.category} />
         <label>Situação<select name="status" defaultValue={organization.status}>
           <option value="active">Ativo</option><option value="suspended">Suspenso</option><option value="closed">Encerrado</option>
@@ -157,7 +172,8 @@ export function PlatformPanel() {
           onChange={(event) => void change({ type: 'feature', name, enabled: event.target.checked })} /> {label}
       </label>)}
 
-      <h3>Contratos por produto</h3>
+      </div>}
+      {commercialTab === 'contracts' && <div className="commercial-pane"><h3>Contratos por produto</h3>
       <ul className="organization-list">{detail.contracts.map((item) => <li key={item.id}><div>
         <strong>{productLabel(item.product)}</strong><span>{statuses[item.status]} · {item.enabled ? 'Produto habilitado' : 'Produto desabilitado'}</span>
         <span>Mensalidade {money(item.monthlyCents)} · Implantação {money(item.implementationCents)}</span>
@@ -181,7 +197,8 @@ export function PlatformPanel() {
         {edit && <button type="button" className="secondary" onClick={() => setEdit(null)}>Voltar ao novo contrato</button>}
       </form>
 
-      <h3>Pagamentos de assinatura</h3>
+      </div>}
+      {commercialTab === 'payments' && <div className="commercial-pane"><h3>Pagamentos de assinatura</h3>
       <ul className="organization-list">{detail.payments.map((item) => <li key={item.id}><div><strong>{money(item.amountCents)} · {kinds[item.kind]}</strong>
         <span>{productLabel(item.product)} · {item.effectiveDate}</span>{item.reference && <span>{item.reference}</span>}
       </div></li>)}</ul>
@@ -197,7 +214,8 @@ export function PlatformPanel() {
         <button type="submit" disabled={busy}>Registrar pagamento</button>
       </form>}
 
-      <h3>Solicitações de suporte</h3>
+      </div>}
+      {commercialTab === 'support' && <div className="commercial-pane"><h3>Solicitações de suporte</h3>
       {detail.support.length === 0 && <p>Nenhuma solicitação registrada.</p>}
       <ul className="organization-list">{detail.support.map((item) => <li key={item.id}><div><strong>{item.title}</strong>
         <span>{item.status === 'open' ? 'Aberta' : 'Resolvida'}</span></div>
@@ -206,8 +224,9 @@ export function PlatformPanel() {
       <details><summary>Histórico comercial</summary>
         <ul className="organization-list">{detail.audit.map((item) => <li key={item.id}><div><strong>{item.action}</strong>
           <span>{new Date(item.createdAt).toLocaleString('pt-BR')} · {item.actorId}</span></div></li>)}</ul>
-      </details>
+      </details></div>}
     </section>}
+    </div>
   </section>;
 }
 

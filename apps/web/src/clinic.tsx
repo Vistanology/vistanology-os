@@ -149,7 +149,7 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     {screen === 'notices' && <NoticePanel organizationId={organizationId} onOpen={(category, id) => {
       setResource(id); setMode(noticeDestination[category]);
     }} />}
-    {screen === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} />}
+    {screen === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} accountId={accountId} />}
     {screen === 'reports' && clinic.canUseReports && <ReportsPanel organizationId={organizationId} initialReport={resource} />}
     {screen === 'audit' && clinic.canUseAudit && <AuditPanel organizationId={organizationId} />}
     </div>
@@ -207,7 +207,7 @@ function Catalog({ clinic, path, onSaved }: { clinic: ClinicData; path: string; 
           aria-label={'Editar ' + service.name} onClick={() => setEdit(service)}>Editar</button>}
       </li>)}
     </ul>}
-    {clinic.canConfigure && <div className="catalog-forms">
+    {clinic.canConfigure && <details className="module-disclosure" open={!!edit || clinic.services.length === 0}><summary>{edit ? 'Editar serviço' : 'Adicionar especialidade ou serviço'}</summary><div className="catalog-forms">
       <form onSubmit={(event) => void save(event, 'specialty')} aria-label="Nova especialidade">
         <label>Nome da especialidade<input name="name" required minLength={2} maxLength={100} /></label>
         <button className="primary" disabled={busy}>Adicionar especialidade</button>
@@ -223,6 +223,6 @@ function Catalog({ clinic, path, onSaved }: { clinic: ClinicData; path: string; 
         <button className="primary" disabled={busy}>{edit ? 'Salvar serviço' : 'Adicionar serviço'}</button>
         {edit && <button className="secondary" type="button" onClick={() => setEdit(null)}>Cancelar edição</button>}
       </form>}
-    </div>}
+    </div></details>}
   </div>;
 }

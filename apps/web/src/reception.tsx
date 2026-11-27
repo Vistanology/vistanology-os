@@ -40,6 +40,8 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
   const [queue, setQueue] = useState<Queue | null>(null);
   const [day, setDay] = useState('');
   const [filter, setFilter] = useState<Stage | ''>('');
+  const [search, setSearch] = useState('');
+  const [professional, setProfessional] = useState('');
   const [revision, setRevision] = useState(0);
   const [now, setNow] = useState(Date.now);
   const [finishing, setFinishing] = useState<Visit | null>(null);
@@ -92,7 +94,12 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
     catch { setError('Não foi possível carregar os avisos de recepção.'); }
   }
 
-  const rows = queue?.rows.filter((visit) => !filter || visit.stage === filter) ?? [];
+  const professionals = [...new Set(queue?.rows.map((visit) => visit.professional) ?? [])];
+  const priority: Record<Stage, number> = { waiting: 0, in_service: 1, expected: 2, pending: 3, no_show: 4, cancelled: 5, expired: 6, completed: 7 };
+  const rows = queue?.rows.filter((visit) => (!filter || visit.stage === filter)
+    && (!professional || visit.professional === professional)
+    && visit.patient.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')))
+    .sort((a, b) => priority[a.stage] - priority[b.stage] || Date.parse(a.starts_at) - Date.parse(b.starts_at)) ?? [];
   return <section className="clinic-section" aria-label="Recepção">
     <h3>Recepção</h3>
     <div className="clinic-actions">
@@ -101,7 +108,7 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
       <button type="button" className="secondary" aria-pressed={tab === 'notices'} onClick={() => void readNotices()}>Avisos</button>
     </div>
     {toast && <p className="notice" role="status">{toast}</p>}
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && !finishing && <p className="error" role="alert">{error}</p>}
     {tab === 'returns' && <ReturnPanel base={base} organizationId={organizationId} services={services} />}
     {tab === 'notices' && <ul className="organization-list" aria-label="Avisos de recepção">
       {notifications?.length === 0 && <li>Nenhum aviso registrado.</li>}
@@ -109,24 +116,28 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
     </ul>}
     {tab === 'queue' && <>
       {queue && <div className="reception-status-tabs" aria-label="Filtrar fila por etapa">{(['expected', 'waiting', 'in_service', 'completed', 'cancelled', 'no_show'] as const).map((stage) => <button key={stage} type="button" aria-pressed={filter === stage} onClick={() => setFilter(filter === stage ? '' : stage)}><strong>{queue.rows.filter((visit) => visit.stage === stage).length}</strong><span>{stages[stage]}</span></button>)}</div>}
-      <div className="agenda-heading">
+      <details className="reception-filter-panel"><summary>Data e filtros · {civil(day || queue?.today || '')}</summary><div className="agenda-heading">
         <label>Data da recepção<input type="date" value={day || queue?.today || ''} onChange={(event) => {
           setDay(event.target.value); setFinishing(null); setError('');
         }} /></label>
+        <label>Buscar na fila<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do paciente" /></label>
+        <label>Profissional na recepção<select value={professional} onChange={(event) => setProfessional(event.target.value)}>
+          <option value="">Todos</option>{professionals.map((name) => <option key={name}>{name}</option>)}</select></label>
         <label>Situação<select value={filter} onChange={(event) => setFilter(event.target.value as Stage | '')}>
           <option value="">Todas</option>{Object.entries(stages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <button type="button" className="secondary" onClick={() => { setRevision((value) => value + 1); setError(''); }}>Atualizar fila</button>
-      </div>
+      </div></details>
       {!queue && !error && <p role="status">Carregando fila…</p>}
       {!!queue && rows.length === 0 && <p>Nenhum atendimento nesta seleção.</p>}
-      {!!queue && !!rows.length && <ul className="organization-list" aria-label="Fila da recepção">
-        {rows.map((visit) => <li className="schedule-entry" key={visit.id}>
-          <div><strong>{visit.patient} · {stages[visit.stage]}</strong>
+      {!!queue && !!rows.length && <ul className="organization-list reception-queue" aria-label="Fila da recepção">
+        {rows.map((visit) => <li className={'schedule-entry visit-' + visit.stage} key={visit.id}>
+          <time className="visit-time" dateTime={visit.starts_at}>{clock(visit.starts_at, queue.timeZone)}</time>
+          <div><strong>{visit.patient}</strong><span className={'state-pill state-' + visit.stage}>{stages[visit.stage]}</span>
             <span>{clock(visit.starts_at, queue.timeZone)} · {visit.professional} · {visit.service}</span>
             {visit.stage === 'expected' && new Date(visit.starts_at).getTime() < now && queue.day === queue.today && <span>Horário já iniciado</span>}
             {visit.arrival && <span>Chegada {clock(visit.arrival, queue.timeZone)}{visit.stage === 'waiting' &&
               ' · ' + Math.max(0, Math.floor((now - new Date(visit.arrival).getTime()) / 60000)) + ' min de espera'}</span>}
-            {visit.opened && <span>Início {clock(visit.opened, queue.timeZone)}</span>}
+            {visit.opened && <span>Início {clock(visit.opened, queue.timeZone)}{visit.stage === 'in_service' && ' · ' + Math.max(0, Math.floor((now - Date.parse(visit.opened)) / 60000)) + ' min em atendimento'}</span>}
             {visit.stopped && <span>Fim {clock(visit.stopped, queue.timeZone)}</span>}
           </div>
           <div className="clinic-actions">
@@ -142,18 +153,18 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
           </div>
         </li>)}
       </ul>}
-      {finishing && <FinishForm key={finishing.id} visit={finishing} busy={busy} onCancel={() => setFinishing(null)}
+      {finishing && <FinishForm key={finishing.id} visit={finishing} busy={busy} failure={error} onCancel={() => setFinishing(null)}
         onFinish={(body) => void act(finishing, 'complete', body)} />}
     </>}
   </section>;
 }
 
-function FinishForm({ visit, busy, onFinish, onCancel }: {
-  visit: Visit; busy: boolean; onFinish: (body: object) => void; onCancel: () => void;
+function FinishForm({ visit, busy, onFinish, onCancel, failure }: {
+  visit: Visit; busy: boolean; failure: string; onFinish: (body: object) => void; onCancel: () => void;
 }) {
   const [unit, setUnit] = useState('none');
   const [exam, setExam] = useState(false);
-  return <form aria-label="Finalização do atendimento" onSubmit={(event: FormEvent<HTMLFormElement>) => {
+  return <dialog className="encounter-dialog" aria-label="Encerrar atendimento" ref={(node) => { if (node && !node.open) node.showModal(); }} onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}><form aria-label="Finalização do atendimento" onSubmit={(event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     onFinish({ return: unit === 'none' ? null : {
@@ -161,7 +172,9 @@ function FinishForm({ visit, busy, onFinish, onCancel }: {
       billing: fields.get('billing'), minutes: Number(fields.get('minutes')), examReview: exam,
     } });
   }}>
-    <h4>Finalizar {visit.patient}</h4>
+    <p className="eyebrow">Conclusão do atendimento</p><h4>{visit.patient}</h4>
+    <p className="encounter-context">{visit.professional} · {visit.service}</p>
+    {failure && <p className="error" role="alert">{failure}</p>}
     <label>Indicação de retorno<select value={unit} onChange={(event) => { setUnit(event.target.value); setExam(false); }}>
       <option value="none">Sem retorno</option><option value="days">Em dias</option><option value="weeks">Em semanas</option>
       <option value="months">Em meses</option><option value="date">Data específica</option>
@@ -183,7 +196,7 @@ function FinishForm({ visit, busy, onFinish, onCancel }: {
       <button className="primary" disabled={busy}>Concluir atendimento</button>
       <button type="button" className="secondary" onClick={onCancel} disabled={busy}>Voltar para a fila</button>
     </div>
-  </form>;
+  </form></dialog>;
 }
 
 function ReturnPanel({ base, organizationId, services }: { base: string; organizationId: string; services: { id: string; name: string }[] }) {

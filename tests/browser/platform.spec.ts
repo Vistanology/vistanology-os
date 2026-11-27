@@ -31,6 +31,7 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await data.getByRole('checkbox', { name: 'Habilitar produto', exact: true }).check();
   await data.getByRole('button', { name: 'Salvar contrato', exact: true }).click();
   await expect(data.getByText('Ativo · Produto habilitado', { exact: true })).toBeVisible();
+  await data.getByRole('button', { name: 'Cadastro e recursos', exact: true }).click();
   await data.getByRole('combobox', { name: 'Situação', exact: true }).selectOption('active');
   await data.getByRole('button', { name: 'Salvar situação', exact: true }).click();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Clínica pequena · Ativo');

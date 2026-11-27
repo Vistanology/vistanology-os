@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
-import { auditEvents, contracts, entitlements, memberships, membershipRoles, organizations, outbox, rolePermissions } from './schema.js';
+import { auditEvents, clinicSettings, contracts, entitlements, memberships, membershipRoles, organizations, outbox, rolePermissions, roles } from './schema.js';
 import type { Database, Transaction } from './database.js';
 
 export const vistaSaude = 'vista-saude';
@@ -77,7 +77,7 @@ export function listOrganizations(db: Database, actorId: string) {
   return db.transaction(async (tx) => {
     await setActor(tx, actorId);
     const rows = await tx.select(organizationSummary).from(organizations)
-      .innerJoin(memberships, and(eq(memberships.organizationId, organizations.id), eq(memberships.userId, actorId)))
+      .innerJoin(memberships, and(eq(memberships.organizationId, organizations.id), eq(memberships.userId, actorId), eq(memberships.status, 'active')))
       .orderBy(organizations.name, organizations.id);
     const entries = [];
     for (const row of rows) {
@@ -85,7 +85,12 @@ export function listOrganizations(db: Database, actorId: string) {
       const access = row.status === 'active' ? await rights(tx, row.id) : [];
       const { rows: [commercial] } = await tx.execute<{ allowed: boolean }>(sql`
         select vista_private.clinic_can_manage_commercial(${row.id}) as allowed`);
-      entries.push({ ...row, products: access.map((entry) => entry.product), canManageSubscription: commercial?.allowed ?? false });
+      const assigned = await tx.selectDistinct({ name: roles.name }).from(memberships)
+        .innerJoin(membershipRoles, and(eq(membershipRoles.organizationId, memberships.organizationId), eq(membershipRoles.membershipId, memberships.id)))
+        .innerJoin(roles, and(eq(roles.organizationId, membershipRoles.organizationId), eq(roles.id, membershipRoles.roleId)))
+        .where(and(eq(memberships.organizationId, row.id), eq(memberships.userId, actorId)));
+      const [identity] = await tx.select({ logoImage: clinicSettings.logoImage }).from(clinicSettings).where(eq(clinicSettings.organizationId, row.id));
+      entries.push({ ...row, logoImage: identity?.logoImage ?? null, roles: assigned.map((entry) => entry.name), products: access.map((entry) => entry.product), canManageSubscription: commercial?.allowed ?? false });
     }
     return entries;
   });

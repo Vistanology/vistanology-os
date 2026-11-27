@@ -316,6 +316,27 @@
       "when": 1795799876293,
       "tag": "0044_professional_availability_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795800000000,
+      "tag": "0045_public_clinic_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795800001000,
+      "tag": "0046_agenda_work_hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795800002000,
+      "tag": "0047_platform_search",
+      "breakpoints": true
     }
   ]
 }

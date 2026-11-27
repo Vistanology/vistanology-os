@@ -1,10 +1,10 @@
-import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { ClinicConflict } from './clinic.js';
 import type { Database, Transaction } from './database.js';
 import { acceptedPlans, insuranceTerms } from './insurance.js';
-import { appointments, appointmentHistory, auditEvents, clinicSettings, insuranceEligibility, outbox, patients, professionalServices, scheduleBlocks, services } from './schema.js';
+import { appointments, appointmentHistory, auditEvents, clinicSettings, insuranceEligibility, outbox, patients, professionalServices, scheduleBlocks, scheduleWindows, services } from './schema.js';
 import { lockShift } from './schedules.js';
 
 const date = z.iso.date();
@@ -56,7 +56,7 @@ function lockAppointmentShift(tx: Transaction, organizationId: string, membershi
 }
 
 async function slots(tx: Transaction, organizationId: string, query: SlotQuery) {
-  const [settings] = await tx.select({ careMode: clinicSettings.careMode }).from(clinicSettings)
+  const [settings] = await tx.select({ careMode: clinicSettings.careMode, opensAt: clinicSettings.opensAt, closesAt: clinicSettings.closesAt }).from(clinicSettings)
     .where(eq(clinicSettings.organizationId, organizationId));
   const mode = settings?.careMode ?? 'particular';
   if ((query.insurancePlanId && mode === 'particular') || (!query.insurancePlanId && mode === 'insurance')) return [];
@@ -106,15 +106,23 @@ export function agendaForDay(db: Database, actorId: string, organizationId: stri
     const blocks = await tx.select({ id: scheduleBlocks.id, reason: scheduleBlocks.reason, professionalId: scheduleBlocks.professionalId })
       .from(scheduleBlocks).where(and(eq(scheduleBlocks.organizationId, organizationId), eq(scheduleBlocks.day, day)));
     const plans = await acceptedPlans(tx, organizationId);
-    const [settings] = await tx.select({ careMode: clinicSettings.careMode }).from(clinicSettings)
+    const [settings] = await tx.select({ careMode: clinicSettings.careMode, opensAt: clinicSettings.opensAt, closesAt: clinicSettings.closesAt }).from(clinicSettings)
       .where(eq(clinicSettings.organizationId, organizationId));
+    const weekday = new Date(day + 'T12:00:00Z').getUTCDay() || 7;
+    const { rows: workHours } = await tx.execute<{ professional_id: string; opens_at: string; closes_at: string }>(sql`
+      select * from vista_private.agenda_work_hours(${organizationId}, ${weekday})`);
+    const hours = workHours.map((entry) => ({ professionalId: entry.professional_id, opensAt: entry.opens_at, closesAt: entry.closes_at }));
+    const windows = await tx.select({ professionalId: scheduleWindows.professionalId, type: scheduleWindows.type,
+      beginsAt: scheduleWindows.beginsAt, endsAt: scheduleWindows.endsAt, reason: scheduleWindows.reason })
+      .from(scheduleWindows).where(and(eq(scheduleWindows.organizationId, organizationId), or(eq(scheduleWindows.day, day), eq(scheduleWindows.weekday, weekday))));
     const insuranceLinks = await tx.select({
       planId: insuranceEligibility.planId, serviceId: insuranceEligibility.serviceId, professionalId: insuranceEligibility.professionalId,
       authorizationRequired: insuranceEligibility.authorizationRequired,
     }).from(insuranceEligibility).where(and(eq(insuranceEligibility.organizationId, organizationId), eq(insuranceEligibility.active, true)));
     return {
       rows: dayRows, staff: profile.parse(staff.rows), services: catalog, links, blocks, timeZone: org.timeZone,
-      plans, insuranceLinks, careMode: settings?.careMode ?? 'particular',
+      plans, insuranceLinks, careMode: settings?.careMode ?? 'particular', hours, windows,
+      clinicHours: { opensAt: settings?.opensAt ?? '08:00', closesAt: settings?.closesAt ?? '17:00' },
       canConfigure: grants.has(organizationPermissions.configureClinic),
     };
   });

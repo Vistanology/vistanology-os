@@ -37,4 +37,10 @@ npm run db:verify-restore
 
 As suítes usam `vista_test`. Deixe as portas 3001 e 5173 livres durante Playwright. A verificação de restauração usa uma nova base local derivada de `vista_dev`.
 
+## Experiência V1.1
+
+A reconstrução visual está disponível para demonstração local. Veja a [galeria antes/depois](reports/v1.1-visual-renaissance/index.html), o [sistema visual](docs/DESIGN_SYSTEM.md) e a [verificação local](reports/v1.1-visual-renaissance/verification.md).
+
+Com API e Vite de demonstração em execução, gere as capturas com `npx tsx scripts/capture-visual.ts`. Gere as comparações com `python scripts/compare-visual.py` (Pillow). A marca PWA é reproduzida com `npx tsx scripts/render-brand-icons.ts`.
+
 Consulte o [escopo](docs/V1_SCOPE.md), o [estado](docs/IMPLEMENTATION_STATUS.md), a [privacidade e retenção](docs/PRIVACIDADE_E_RETENCAO.md) e o [handoff](docs/AI_HANDOFF.md).

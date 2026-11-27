@@ -28,4 +28,4 @@ Consulte [Aceite local](ACCEPTANCE.md), [Evidência integrada](../reports/phase-
 
 ## V1.1 Visual Renaissance
 
-Em desenvolvimento. Sidebar por permissões, navegação inferior, painel contextual, login, central e grade diária implementados. A conclusão visual depende dos itens registrados em docs/V1.1_VISUAL_RENAISSANCE.md.
+Reconstrução implementada e verificada localmente: central, marcas, shell por permissões, calendário temporal, recepção, financeiro, chat, módulos administrativos e página pública. Foram confirmados 31 testes PostgreSQL, quatro jornadas Edge e dois testes PWA, além das capturas em nove larguras. Consulte [o relatório V1.1](../reports/v1.1-visual-renaissance/verification.md), [o sistema visual](DESIGN_SYSTEM.md) e [a matriz complementar](V1.1_REQUIREMENTS_TRACEABILITY.md). Avaliação comercial do fundador, auditoria independente e homologação permanecem próximas etapas.

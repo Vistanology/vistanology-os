@@ -14,7 +14,7 @@ const timestamp = (value: string) => new Date(value).toLocaleString('pt-BR', { d
 const messageFor = (failure: unknown) => failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.';
 
 type Commitment = { id: string; organizationId: string; name: string; service: string; startsAt: string; timeZone: string };
-export function PersonalAgenda() {
+export function PersonalAgenda({ compact = false }: { compact?: boolean }) {
   const [entries, setEntries] = useState<Commitment[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -23,15 +23,15 @@ export function PersonalAgenda() {
       .catch((failure) => { if (!control.signal.aborted) setError(messageFor(failure)); });
     return () => control.abort();
   }, []);
-  return <section><h1>Próximos compromissos</h1>
+  return <section>{compact ? <h2>Próximos compromissos</h2> : <h1>Próximos compromissos</h1>}
     {error && <p className="error" role="alert">{error}</p>}
     {entries === null && !error && <p role="status">Carregando…</p>}
     {entries?.length === 0 && <p>Nenhum compromisso confirmado para os próximos 90 dias.</p>}
-    <ul className="organization-list">{entries?.map((entry) => <li key={entry.id}><div>
+    <ul className="organization-list">{(compact ? entries?.slice(0, 3) : entries)?.map((entry) => <li key={entry.id}><div>
       <strong>{entry.service}</strong><span>{entry.name}</span>
       <time dateTime={entry.startsAt}>{new Date(entry.startsAt).toLocaleString('pt-BR', {
         dateStyle: 'short', timeStyle: 'short', timeZone: entry.timeZone,
-      })} · {entry.timeZone}</time>
+      })}</time>
     </div></li>)}</ul>
   </section>;
 }
@@ -41,7 +41,7 @@ type ChatData = { people: { id: string; name: string }[]; threads: Chat[] };
 type Message = { id: string; sequence: number; senderId: string; message: string; createdAt: string };
 type History = { entries: Message[]; before: number | null };
 
-export function ChatPanel({ organizationId, initialThread }: { organizationId: string; initialThread?: string }) {
+export function ChatPanel({ organizationId, initialThread, accountId }: { organizationId: string; initialThread?: string; accountId: string }) {
   const [data, setData] = useState<ChatData | null>(null);
   const [thread, setThread] = useState(initialThread ?? '');
   const [history, setHistory] = useState<History>({ entries: [], before: null });
@@ -140,19 +140,21 @@ export function ChatPanel({ organizationId, initialThread }: { organizationId: s
         <button type="submit" disabled={busy}>Abrir conversa</button>
       </form>
     </details>
-    <ul className="organization-list" aria-label="Conversas">
+    <div className={'chat-workspace' + (thread ? ' chat-open-thread' : '')}><aside className="chat-threads"><ul className="organization-list" aria-label="Conversas">
       {!data?.threads.length && <li>Nenhuma conversa disponível.</li>}
       {data?.threads.map((item) => <li key={item.id}><div><strong>{name(item)}</strong>{item.unread > 0 && <span>{item.unread} não lidas</span>}</div>
         <button type="button" onClick={() => open(item.id)} disabled={busy || item.id === thread}>Ver mensagens</button></li>)}
-    </ul>
-    {thread && <section aria-label="Mensagens da conversa" className="clinic-section">
+    </ul></aside>
+    {!thread && <div className="chat-empty"><h4>Sua equipe, em sintonia.</h4><p>Selecione uma conversa para acompanhar a rotina.</p></div>}
+    {thread && <section aria-label="Mensagens da conversa" className="chat-conversation">
+      <button className="text-button chat-back" type="button" onClick={() => setThread('')}>Voltar às conversas</button>
       <h4>{data?.threads.find((item) => item.id === thread) && name(data.threads.find((item) => item.id === thread)!)}</h4>
       <label>Buscar nesta conversa
         <input type="search" value={search} maxLength={100} onChange={(event) => { setHistory({ entries: [], before: null }); setSearch(event.target.value); }} />
       </label>
       {history.before && <button type="button" className="secondary" onClick={() => void loadEarlier()}>Mensagens anteriores</button>}
-      <ol className="organization-list">
-        {history.entries.map((item) => <li key={item.id}><div><strong>{person(item.senderId)}</strong><time dateTime={item.createdAt}>{timestamp(item.createdAt)}</time>
+      <ol className="chat-messages">
+        {history.entries.map((item) => <li className={item.senderId === accountId ? 'chat-own' : ''} key={item.id}><div><strong>{person(item.senderId)}</strong><time dateTime={item.createdAt}>{timestamp(item.createdAt)}</time>
           <p className="chat-text">{item.message}</p></div></li>)}
       </ol>
       {history.entries.length === 0 && <p>Nenhuma mensagem encontrada.</p>}
@@ -161,6 +163,7 @@ export function ChatPanel({ organizationId, initialThread }: { organizationId: s
         <button type="submit" disabled={busy || !draft.trim()}>{busy ? 'Enviando…' : 'Enviar mensagem'}</button>
       </form>
     </section>}
+    </div>
   </section>;
 }
 

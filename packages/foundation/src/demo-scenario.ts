@@ -82,9 +82,11 @@ export async function seedFullDemo(db: Database, auth: Auth, password: string) {
     const otherProfessional = await staff(miss, baseline.professional);
     const primaryService = await serviceFor(cali, caliOwner, 'Medicina', 'medicina', 'Consulta médica', 15500);
     const otherService = await serviceFor(miss, otherProfessional, 'Medicina', 'medicina', 'Consulta administrativa', 13000);
+    const demoProfessionals: { membershipId: string; userId: string; service: typeof primaryService }[] = [];
     for (const person of identities) {
       const member = await staff(cali, person.id, person.role);
-      if ('specialty' in person) await serviceFor(cali, member, person.specialty, person.key, person.service, person.price);
+      if ('specialty' in person) demoProfessionals.push({ membershipId: member, userId: person.id,
+        service: await serviceFor(cali, member, person.specialty, person.key, person.service, person.price) });
     }
 
     await tx.insert(schema.insuranceProviders).values({ id: key('provider'), organizationId: cali, name: 'Convênio Ilustrativo Vista', key: 'ilustrativo-vista' })
@@ -106,11 +108,11 @@ export async function seedFullDemo(db: Database, auth: Auth, password: string) {
 
     const appointment = async (input: {
       label: string; organizationId: string; patientId: string; professionalId: string; serviceId: string; serviceLabel: string;
-      start: Date; status?: 'confirmed' | 'pending' | 'cancelled'; insurance?: boolean;
+      start: Date; status?: 'confirmed' | 'pending' | 'cancelled'; insurance?: boolean; professionalUserId?: string;
     }) => {
       const id = key(input.label);
       await tx.insert(schema.appointments).values({ id, organizationId: input.organizationId, patientId: input.patientId,
-        professionalId: input.professionalId, professionalUserId: baseline.professional, serviceId: input.serviceId, serviceLabel: input.serviceLabel,
+        professionalId: input.professionalId, professionalUserId: input.professionalUserId ?? baseline.professional, serviceId: input.serviceId, serviceLabel: input.serviceLabel,
         startsAt: input.start, endsAt: new Date(input.start.getTime() + 30 * 60_000), status: input.status ?? 'confirmed',
         creationKey: key(input.label + ':creation'), approvalDeadline: input.status === 'pending' ? new Date(Date.now() + 2 * 3_600_000) : null,
         insurancePlanId: input.insurance ? key('plan') : null, insuranceAmountCents: input.insurance ? 9800 : null,
@@ -149,6 +151,35 @@ export async function seedFullDemo(db: Database, auth: Auth, password: string) {
     }
     if (waitlisted) await tx.insert(schema.waitlistEntries).values({ id: key('waiting:' + clock.upcoming), organizationId: cali,
       appointmentId: waitlisted, desiredStart: timestamp(clock.upcoming, '10:00') }).onConflictDoNothing();
+
+    // Persisted, repeatable activity for the current day, across real demo memberships.
+    for (const [index, person] of demoProfessionals.entries()) {
+      for (const [slot, hour] of ['09:00', '10:00', '14:00'].entries()) {
+        const start = timestamp(clock.today, hour);
+        const id = await appointment({ label: 'renaissance:' + clock.today + ':' + person.userId + ':' + slot,
+          organizationId: cali, professionalId: person.membershipId, professionalUserId: person.userId,
+          patientId: key('cali-' + ((index + slot) % 5 + 1)), serviceId: person.service.id, serviceLabel: person.service.name, start });
+        if (!id || start.getTime() > Date.now()) continue;
+        if (slot === 2) continue;
+        await tx.insert(schema.receptionCheckIns).values({ organizationId: cali, appointmentId: id, actorId: baseline.receptionist,
+          arrivedAt: new Date(start.getTime() - 10 * 60_000) }).onConflictDoNothing();
+        if (slot === 0 || index === 0) {
+          const finished = slot === 0 ? new Date(start.getTime() + 30 * 60_000) : null;
+          if (finished && finished.getTime() > Date.now()) continue;
+          await tx.insert(schema.administrativeEncounters).values({ organizationId: cali, appointmentId: id,
+            professionalUserId: person.userId, startedAt: start, startedBy: person.userId,
+            completedAt: finished, completedBy: finished ? person.userId : null }).onConflictDoNothing();
+          if (finished) {
+            const { rows: [bill] } = await tx.execute<{ id: string }>(sql`
+              select vista_private.ensure_financial_obligation(${cali},${id},${finished.toISOString()}) as id`);
+            if (bill?.id && index !== 2) await tx.insert(schema.financialEntries).values({ organizationId: cali,
+              obligationId: bill.id, actorId: baseline.receptionist, type: 'receipt',
+              amountCents: index === 0 ? person.service.priceCents ?? 0 : 5000, method: 'Pix', effectiveDate: clock.today,
+              creationKey: key('renaissance-receipt:' + id), recordedAt: finished }).onConflictDoNothing();
+          }
+        }
+      }
+    }
 
     const thread = key('sync-thread');
     await tx.insert(schema.conversations).values({ id: thread, organizationId: cali, title: 'Rotina da recepção' }).onConflictDoNothing();

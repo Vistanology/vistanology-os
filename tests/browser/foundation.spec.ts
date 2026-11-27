@@ -2,32 +2,37 @@ import { join } from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { and, eq, sql } from 'drizzle-orm';
-import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
+import { appConfig, databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
 import { connect } from '../../packages/foundation/src/database.js';
 import { appointments as appointmentRecords, membershipRoles, memberships, organizations, patients, rolePermissions, roles, services, user } from '../../packages/foundation/src/schema.js';
-import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
+import { createAuth } from '../../packages/foundation/src/auth.js';
+import { demo, demoCredentials, fixtureIdentity } from '../../packages/foundation/src/seed.js';
 import { distributeWaitlist } from '../../packages/foundation/src/waitlist.js';
 import { createClinicFixture, nextWeekday } from '../clinic-fixture.js';
 
-const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture>> }>({
+const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture>> & { ownerEmail: string } }>({
   clinic: async ({ baseURL }, use) => {
     if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Use o servidor local de testes.');
     const admin = connect(databaseConfig('migration', true));
+    const config = appConfig(true);
+    const runtime = connect(config.DATABASE_URL);
     try {
       // Browsers share the loopback address in vista_test.
       await admin.pool.query("DELETE FROM auth_rate_limit WHERE key LIKE '127.0.0.1|%'");
-      const [owner] = await admin.db.select({ id: user.id }).from(user).where(eq(user.email, demo.professional.email));
-      if (!owner) throw new Error('Conta demonstrativa ausente.');
-      const fixture = await createClinicFixture(admin.db, owner.id);
+      const { password } = await demoCredentials(localDirectory(), true);
+      const ownerEmail = 'jornada-' + crypto.randomUUID() + '@vista-demo.test';
+      const auth = createAuth(runtime.db, { origin: config.APP_ORIGIN, secret: config.BETTER_AUTH_SECRET, mail: async () => {} });
+      const ownerId = await fixtureIdentity(admin.db, auth, { name: demo.professional.name, email: ownerEmail }, password);
+      const fixture = await createClinicFixture(admin.db, ownerId);
       try {
-        await use(fixture);
+        await use({ ...fixture, ownerEmail });
       } finally {
         await admin.db.update(appointmentRecords).set({ status: 'cancelled' }).where(and(eq(appointmentRecords.organizationId, fixture.id),
           sql`not exists (select from reception_check_in c where c.organization_id = ${appointmentRecords.organizationId} and c.appointment_id = ${appointmentRecords.id})`));
         await admin.db.update(memberships).set({ status: 'inactive' }).where(eq(memberships.id, fixture.membershipId));
       }
     } finally {
-      await admin.close();
+      await Promise.all([admin.close(), runtime.close()]);
     }
   },
 });
@@ -69,7 +74,10 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toHaveCount(0);
   await page.screenshot({ path: evidence('estabelecimentos') });
 
-  await page.getByRole('button', { name: 'Trocar estabelecimento' }).click();
+  await page.getByRole('button', { name: 'Sair', exact: true }).click();
+  await page.getByLabel('E-mail').fill(clinic.ownerEmail);
+  await page.getByLabel('Senha').fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
   await clinicFunction(page, 'Configurar clínica');
   await expect(page.getByRole('heading', { name: 'Identificação', exact: true })).toBeVisible();
@@ -158,7 +166,10 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await expect(movable).toBeVisible();
   await page.screenshot({ path: evidence('calendario'), fullPage: true });
   if (testInfo.project.name === 'desktop') await movable.dragTo(page.locator('[data-date="' + agendaDay + '"] > button').first());
-  else await movable.click();
+  else {
+    await movable.click();
+    await page.getByRole('dialog', { name: 'Detalhes do agendamento' }).getByRole('button', { name: 'Reagendar', exact: true }).click();
+  }
   await page.getByLabel('Horário disponível').selectOption({ label: '09:30' });
   await page.getByRole('button', { name: 'Confirmar reagendamento', exact: true }).click();
   await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('day');
@@ -281,13 +292,19 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
   await page.getByLabel('Valor em reais', { exact: true }).fill('40.00');
   await page.getByRole('button', { name: 'Confirmar recebimento', exact: true }).click();
-  await expect(page.getByText(/Recebido parcialmente/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Detalhes da obrigação' })).toContainText('Recebido parcialmente');
   await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
   await page.getByLabel('Valor em reais', { exact: true }).fill('60.00');
   await page.getByRole('button', { name: 'Confirmar recebimento', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Lançamentos', exact: true }).getByRole('listitem')).toHaveCount(2);
 
   await page.screenshot({ path: evidence('financeiro'), fullPage: true });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Detalhes da obrigação' })).not.toBeVisible();
+  await page.getByLabel('Situação do pagamento').selectOption('Pendente');
+  await expect(page.getByRole('table', { name: 'Obrigações financeiras' })).toHaveCount(0);
+  await page.getByLabel('Situação do pagamento').selectOption('Recebido');
+  await expect(page.getByRole('table', { name: 'Obrigações financeiras' })).toContainText('Paciente Sintético de Navegador');
 
   const setup = connect(databaseConfig('migration', true));
   let period: string;

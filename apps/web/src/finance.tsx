@@ -44,6 +44,9 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
   const [creationKey, setCreationKey] = useState('');
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [dueFrom, setDueFrom] = useState('');
+  const [dueThrough, setDueThrough] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -109,24 +112,31 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
 
   const item = data?.items.find((entry) => entry.id === selectedId);
   const appointment = data?.reservations.find((entry) => entry.id === item?.appointmentId);
-  const visible = data?.items.filter((entry) => (filter === 'all' || filter === entry.payer) && (data.reservations.find((booking) => booking.id === entry.appointmentId)?.patient ?? '').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR').trim())) ?? [];
+  const visible = data?.items.filter((entry) => (filter === 'all' || filter === entry.payer)
+    && (status === 'all' || status === paymentStatus(entry))
+    && (!dueFrom || !!entry.dueDate && entry.dueDate >= dueFrom)
+    && (!dueThrough || !!entry.dueDate && entry.dueDate <= dueThrough)
+    && (data.reservations.find((booking) => booking.id === entry.appointmentId)?.patient ?? '').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR').trim())) ?? [];
   const canPrep = data?.prepaymentAllowed && data.canReceive;
   const pending = data?.reservations.filter((entry) => !entry.obligation_id) ?? [];
 
   return <section className="clinic-section" aria-label="Financeiro">
     <h3>Financeiro administrativo</h3>
     {data && <div className="metric-grid finance-summary">
-      <div className="metric-card"><strong>{money(data.items.reduce((sum, row) => sum + (row.amountCents ?? 0), 0))}</strong><span>Valor cobrado · registros exibidos</span></div>
-      <div className="metric-card"><strong>{money(data.items.reduce((sum, row) => sum + row.receivedCents, 0))}</strong><span>Recebido líquido</span></div>
-      <div className="metric-card"><strong>{money(data.items.reduce((sum, row) => sum + (row.balanceCents ?? 0), 0))}</strong><span>Saldo a receber</span></div>
+      <div className="metric-card"><strong>{money(visible.reduce((sum, row) => sum + (row.amountCents ?? 0), 0))}</strong><span>Valor cobrado · registros exibidos</span></div>
+      <div className="metric-card"><strong>{money(visible.reduce((sum, row) => sum + row.receivedCents, 0))}</strong><span>Recebido líquido</span></div>
+      <div className="metric-card"><strong>{money(visible.reduce((sum, row) => sum + (row.balanceCents ?? 0), 0))}</strong><span>Saldo a receber</span></div>
     </div>}
-    {error && <p role="alert" className="error">{error}</p>}
-    {notice && <p role="status" className="notice">{notice}</p>}
+    {error && !item && <p role="alert" className="error">{error}</p>}
+    {notice && !item && <p role="status" className="notice">{notice}</p>}
     {!data && !error && <p role="status">Carregando financeiro…</p>}
     {data && <>
-      {item ? <>
+      {item && <dialog className="finance-detail" aria-label="Detalhes da obrigação" ref={(node) => { if (node && !node.open) node.showModal(); }}
+        onCancel={(event) => { event.preventDefault(); if (!busy) select(''); }} >
         <button className="secondary" type="button" onClick={() => select('')} disabled={busy}>Voltar a obrigações</button>
         <h4>{appointment?.patient ?? 'Atendimento'}</h4>
+        {error && <p role="alert" className="error">{error}</p>}
+        {notice && <p role="status" className="notice">{notice}</p>}
         <div className="clinic-measures">
           <div><strong>{money(item.amountCents)}</strong><span>Cobrado</span></div>
           <div><strong>{money(item.receivedCents)}</strong><span>Recebido</span></div>
@@ -158,6 +168,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
           <button className="primary" disabled={busy}>Confirmar {mode === 'receipt' ? 'recebimento' : mode === 'refund' ? 'estorno' : 'alteração'}</button>
         </form>}
         <h4>Histórico financeiro</h4>
+        {!ledger && !error && <p role="status">Carregando histórico…</p>}
         {ledger?.entries.length === 0 && <p>Nenhum recebimento registrado.</p>}
         {!!ledger?.entries.length && <ul className="organization-list" aria-label="Lançamentos">{ledger.entries.map((entry) =>
           <li key={entry.id}><div><strong>{entry.type === 'receipt' ? 'Recebimento' : 'Estorno'} · {money(entry.amountCents)}</strong>
@@ -165,19 +176,31 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
         {!!ledger?.adjustments.length && <ul className="organization-list" aria-label="Ajustes">{ledger.adjustments.map((change) =>
           <li key={change.id}><div><strong>{change.stage ? claimLabels[change.stage] : money(change.previousAmountCents) + ' → ' + money(change.amountCents)}</strong>
             <span>{change.reason}</span></div></li>)}</ul>}
-      </> : <>
-        <label>Buscar paciente no financeiro<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do paciente" /></label>
+      </dialog>}
+      <>
+        <div className="finance-filters"><label>Buscar paciente no financeiro<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do paciente" /></label>
         <label>Modalidade financeira<select value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="all">Todas</option><option value="direct">Particular</option><option value="insurance">Convênio</option>
         </select></label>
-        {visible.length === 0 && <p>Nenhuma obrigação tem esta modalidade.</p>}
-        {!!visible.length && <ul className="organization-list" aria-label="Obrigações financeiras">{visible.map((entry) => {
-          const booking = data.reservations.find((candidate) => candidate.id === entry.appointmentId);
-          return <li key={entry.id} className="schedule-entry"><div><strong>{booking?.patient ?? 'Atendimento'} · {paymentStatus(entry)}</strong>
-            <span>{booking?.service} · {entry.payer === 'direct' ? 'Particular' : 'Convênio'}</span>
-            <span>{money(entry.balanceCents)} pendentes</span></div>
-            <button type="button" className="secondary" onClick={() => select(entry.id)}>Detalhes financeiros</button></li>;
-        })}</ul>}
+        <label>Situação do pagamento<select value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="all">Todas</option>{['Pendente', 'Recebido parcialmente', 'Recebido', 'Gratuito', 'Valor a definir'].map((label) => <option key={label}>{label}</option>)}
+        </select></label>
+        <label>Vencimento a partir de<input type="date" value={dueFrom} max={dueThrough || undefined} onChange={(event) => setDueFrom(event.target.value)} /></label>
+        <label>Vencimento até<input type="date" value={dueThrough} min={dueFrom || undefined} onChange={(event) => setDueThrough(event.target.value)} /></label></div>
+        <p className="result-count">{visible.length} obrigações nesta seleção</p>
+        {visible.length === 0 && <p>Nenhuma obrigação encontrada. Revise os filtros.</p>}
+        {!!visible.length && <div className="data-table-scroll"><table className="finance-table" aria-label="Obrigações financeiras">
+          <thead><tr><th>Paciente / serviço</th><th>Modalidade</th><th>Vencimento</th><th>Cobrado</th><th>Recebido</th><th>Saldo</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
+          <tbody>{visible.map((entry) => {
+            const booking = data.reservations.find((candidate) => candidate.id === entry.appointmentId);
+            return <tr key={entry.id}><td data-label="Paciente"><strong>{booking?.patient ?? 'Atendimento'}</strong><span>{booking?.service}</span></td>
+              <td data-label="Modalidade">{entry.payer === 'direct' ? 'Particular' : 'Convênio'}</td>
+              <td data-label="Vencimento">{entry.dueDate?.split('-').reverse().join('/') ?? 'Sem vencimento'}</td>
+              <td data-label="Cobrado" className="money-cell">{money(entry.amountCents)}</td><td data-label="Recebido" className="money-cell">{money(entry.receivedCents)}</td>
+              <td data-label="Saldo" className="money-cell">{money(entry.balanceCents)}</td><td data-label="Situação"><span className={'payment-pill' + (entry.balanceCents === 0 ? ' payment-settled' : '')}>{paymentStatus(entry)}</span>
+                {entry.claimStage && <span>{claimLabels[entry.claimStage]}</span>}</td>
+              <td><button type="button" className="text-button" onClick={() => select(entry.id)}>Detalhes financeiros</button></td></tr>;
+          })}</tbody></table></div>}
         {canPrep && !!pending.length && <details className="invitation-form"><summary>Preparar recebimento antecipado</summary>
           <form onSubmit={(event) => {
             event.preventDefault();
@@ -213,7 +236,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
             onClick={() => void perform(() => request(base + '/methods', 'PUT', { name: method.name, active: !method.active }),
               'Forma de pagamento atualizada.')}>{method.active ? 'Desativar' : 'Ativar'}</button></p>)}
         </details>}
-      </>}
+      </>
     </>}
   </section>;
 }

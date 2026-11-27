@@ -11,6 +11,10 @@ import './style.css';
 import './communication.css';
 import './pwa.css';
 import './renaissance.css';
+import './finance-table.css';
+import './reception-workflow.css';
+import './public-experience.css';
+import './module-experience.css';
 
 function App() {
   const [user, setUser] = useState<Identity | null>();

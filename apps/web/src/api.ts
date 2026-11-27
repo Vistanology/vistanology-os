@@ -7,6 +7,9 @@ export type Organization = {
   timeZone: string;
   products: string[];
   canManageSubscription: boolean;
+  roles: string[];
+  category: string;
+  logoImage: string | null;
 };
 
 export class ApiError extends Error {

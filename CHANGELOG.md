@@ -1,6 +1,15 @@
 # Histórico
 
-## Em desenvolvimento
+## V1.1 local · 27/11/2026
+
+- Reconstruídos login, central pessoal, shell clínico e navegação mobile, com marcas vetoriais próprias e ícones PWA coerentes.
+- Adicionadas grades temporais, faixas de trabalho protegidas e diálogos contextuais de agenda.
+- Refinados recepção, conclusão, financeiro em tabela/painel, chat, convênios, catálogo e administração comercial por abas.
+- Exibida a identidade da clínica publicada no agendamento público.
+- Corrigidas seleção comercial acima de 500 registros e apresentação de vínculos inativos; isoladas as identidades das jornadas de teste.
+- Registrados 31 testes PostgreSQL, quatro jornadas Edge, PWA, restauração com 48 migrations e evidências visuais antes/depois.
+
+## Fundação V1
 
 - Preservados documento fundador, plano aprovado, Ordem 001 e matriz de rastreabilidade.
 - Criado o workspace e o PostgreSQL 18.7 portátil para desenvolvimento e teste reais.

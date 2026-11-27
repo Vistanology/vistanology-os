@@ -56,7 +56,10 @@ export function registerPlatform(app: FastifyInstance, db: Database, auth: Auth,
   });
   app.get('/api/platform', async (req, reply) => {
     const actor = await identity(req, reply);
-    if (actor) return platformSummary(db, actor);
+    if (!actor) return;
+    const query = z.strictObject({ search: z.string().trim().max(120).default(''), selected: z.uuid().optional() }).safeParse(req.query);
+    if (!query.success) return reply.code(400).send({ message: 'Confira a busca do estabelecimento.' });
+    return platformSummary(db, actor, query.data.search, query.data.selected ?? null);
   });
   app.post('/api/platform/organizations', async (req, reply) => {
     const actor = await identity(req, reply);
