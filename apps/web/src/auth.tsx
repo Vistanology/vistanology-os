@@ -70,7 +70,7 @@ export function AuthPanel({ onLogin }: { onLogin: (user: Identity) => void }) {
 
   return (
     <main className="auth-shell">
-      <div className="art" aria-hidden="true"><div className="water-mark" /></div>
+      <div className="art" aria-hidden="true" />
       <section className="auth-panel" aria-labelledby="auth-title">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>
         <h1 id="auth-title">{title}</h1>

@@ -253,6 +253,20 @@
       "when": 1795797591346,
       "tag": "0035_clinic_commercial_capabilities",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795797955005,
+      "tag": "0036_web_push_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795797956551,
+      "tag": "0037_web_push_access",
+      "breakpoints": true
     }
   ]
 }

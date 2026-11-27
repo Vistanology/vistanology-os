@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
@@ -51,6 +51,7 @@ export function ClinicPanel({ organizationId, initial }: {
   const [mode, setMode] = useState<ClinicMode>(initial?.mode ?? 'overview');
   const [resource, setResource] = useState(initial?.resource);
   const [retries, setRetries] = useState(0);
+  const more = useRef<HTMLDetailsElement>(null);
   const path = '/organizations/' + organizationId + '/clinic';
 
   useEffect(() => {
@@ -73,8 +74,19 @@ export function ClinicPanel({ organizationId, initial }: {
   const needsSetup = clinic.canConfigure && clinic.setup && !clinic.configured;
   return <div className="clinic-panel">
     <NoticeToast organizationId={organizationId} />
-    <div className="clinic-actions">
-      {mode !== 'overview' && <button className="secondary" type="button" onClick={() => setMode('overview')}>Visão da clínica</button>}
+    <nav className="clinic-tools" aria-label="Operação da clínica">
+      <div className="clinic-actions">
+        {mode !== 'overview' && <button className="secondary" type="button" onClick={() => setMode('overview')}>Visão da clínica</button>}
+        {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
+        {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
+        {clinic.canUseReception && mode !== 'reception' && <button className="secondary" type="button" onClick={() => setMode('reception')}>Recepção</button>}
+        {clinic.canUseFinance && mode !== 'finance' && <button className="secondary" type="button" onClick={() => setMode('finance')}>Financeiro</button>}
+      </div>
+      <details ref={more}>
+        <summary>Mais funções da clínica</summary>
+        <div className="clinic-actions" onClick={(event) => {
+          if (event.target instanceof HTMLButtonElement && more.current) more.current.open = false;
+        }}>
       {needsSetup && mode !== 'onboarding' && <button className="secondary" type="button" onClick={() => setMode('onboarding')}>
         {clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração'}
       </button>}
@@ -84,14 +96,12 @@ export function ClinicPanel({ organizationId, initial }: {
       {clinic.canUseAudit && mode !== 'audit' && <button className="secondary" type="button" onClick={() => setMode('audit')}>Auditoria</button>}
       {mode !== 'catalog' && <button className="secondary" type="button" onClick={() => setMode('catalog')}>Catálogo de atendimento</button>}
       {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
-      {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
-      {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
-      {clinic.canUseReception && mode !== 'reception' && <button className="secondary" type="button" onClick={() => setMode('reception')}>Recepção</button>}
-      {clinic.canUseFinance && mode !== 'finance' && <button className="secondary" type="button" onClick={() => setMode('finance')}>Financeiro</button>}
       {clinic.canUseWaitlist && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
       {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
       {clinic.canEnableOnline && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
-    </div>
+        </div>
+      </details>
+    </nav>
     {mode === 'overview' && <div className="clinic-section">
       <div className="clinic-measures">
         <div><strong>{clinic.specialties.length}</strong><span>Especialidades</span></div>

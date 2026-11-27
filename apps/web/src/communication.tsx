@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { money } from './money.js';
+import { DeviceNotices } from './pwa.js';
 
 const labels = {
   reception: 'Recepção', agenda: 'Agenda', schedule: 'Horários da equipe', chat: 'Chat',
@@ -211,6 +212,7 @@ export function NoticePanel({ organizationId, onOpen }: {
     {error && <p className="error" role="alert">{error}</p>}
     {data && <p>{data.unread} não lidas {selected && 'nesta categoria'}</p>}
     <button className="secondary" type="button" onClick={() => void update('read', {})}>Marcar todas como lidas</button>
+    <DeviceNotices organizationId={organizationId} />
     <details><summary>Preferências de avisos na tela</summary>
       {categories.map((key) => <label key={key}>
         <input type="checkbox" checked={data?.preferences.find((entry) => entry.category === key)?.toast ?? true}

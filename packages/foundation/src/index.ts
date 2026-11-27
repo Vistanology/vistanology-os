@@ -19,4 +19,5 @@ export * from './schedules.js';
 export * from './waitlist.js';
 export * from './communication.js';
 export * from './platform.js';
+export * from './push.js';
 export { commercialFeatures } from './platform-schema.js';

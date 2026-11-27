@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
-import { appConfig, claimEvent, connect, createAuth, databaseConfig, distributeWaitlist, expirePublicReservations, localDirectory, organizationPermissions, processEvent, processMonthlyReport, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
+import { appConfig, changePushStatus, claimEvent, claimPush, connect, createAuth, databaseConfig, distributeWaitlist, expirePublicReservations, finishPush, isPushProvider, localDirectory, organizationPermissions, processEvent, processMonthlyReport, readPushStatus, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
 import { demo, demoCredentials, fixtureIdentity, seedDemo } from '../packages/foundation/src/seed.js';
@@ -1318,5 +1318,41 @@ describe('administração comercial', () => {
     expect(file.json()).toMatchObject({ entries: [{ name: 'Paciente Sintético Comercial' }], next: null });
     expect((await server.inject({ url: exportUrl, headers: outside })).statusCode).toBe(404);
     expect((await server.inject({ url: exportUrl, headers: operator })).statusCode).toBe(404);
+  });
+});
+describe('fila de Web Push', () => {
+  it('só enfileira o destinatário de uma sessão vigente e desiste ao revogar o vínculo', async () => {
+    const clinic = await createClinicFixture(admin.db, professional);
+    const headers = await credentials(demo.professional.email);
+    const identity = await auth.api.getSession({ headers: new Headers(headers) });
+    const session = required(identity?.session.id);
+    const url = '/api/organizations/' + clinic.id + '/notices/push';
+    const state = await server.inject({ url, headers });
+    expect(state.json()).toEqual({ configured: false, active: false });
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/sintetico-' + randomUUID();
+    expect(isPushProvider(endpoint)).toBe(true);
+    expect(isPushProvider('https://fcm.googleapis.com.evil.test/token')).toBe(false);
+    expect(isPushProvider('https://fcm.googleapis.com@127.0.0.1/token')).toBe(false);
+    expect(isPushProvider('https://fcm.googleapis.com:8000/token')).toBe(false);
+    const subscription = { endpoint, keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } };
+    await expect(changePushStatus(appDb.db, receptionist, clinic.id, session, subscription)).rejects.toThrow();
+    await expect(changePushStatus(appDb.db, professional, clinic.id, session, subscription)).resolves.toEqual({ active: true });
+    await expect(readPushStatus(appDb.db, professional, clinic.id, session)).resolves.toBe(true);
+    const notice = {
+      organizationId: clinic.id, userId: professional, category: 'agenda', event: 'appointment.booked', resourceId: randomUUID(), sourceId: randomUUID(),
+    };
+    await admin.db.insert(schema.staffNotices).values({ ...notice, userId: receptionist });
+    expect(await claimPush(worker.db)).toBeUndefined();
+    await admin.db.insert(schema.staffNotices).values(notice);
+    const parallel = await Promise.all([claimPush(worker.db), claimPush(worker.db)]);
+    expect(parallel.filter(Boolean)).toHaveLength(1);
+    const job = parallel.find(Boolean);
+    expect(job?.subscription).toEqual(subscription);
+    await finishPush(worker.db, required(job?.id), required(job?.lease), 'sent');
+    await admin.db.insert(schema.staffNotices).values({ ...notice, sourceId: randomUUID() });
+    await admin.db.update(schema.memberships).set({ status: 'inactive' }).where(eq(schema.memberships.id, clinic.membershipId));
+    expect(await claimPush(worker.db)).toBeUndefined();
+    expect((await server.inject({ method: 'POST', url: '/api/auth/sign-out', headers })).statusCode).toBe(200);
+    expect(await admin.db.select().from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.sessionId, session))).toEqual([]);
   });
 });

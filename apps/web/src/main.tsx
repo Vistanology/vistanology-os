@@ -6,8 +6,10 @@ import { AuthPanel } from './auth.js';
 import { PublicBooking, ReservationManagement } from './public-booking.js';
 import { PublicOffer } from './waitlist.js';
 import { Workspace } from './workspace.js';
+import { AppConnection } from './pwa.js';
 import './style.css';
 import './communication.css';
+import './pwa.css';
 
 function App() {
   const [user, setUser] = useState<Identity | null>();
@@ -42,4 +44,4 @@ const [first, slug] = window.location.pathname.split('/').filter(Boolean);
 const page = first === 'reserva' ? <ReservationManagement />
   : first === 'oferta' ? <PublicOffer />
   : first === 'agendar' && slug ? <PublicBooking slug={slug} /> : <App />;
-createRoot(root).render(page);
+createRoot(root).render(<><AppConnection />{page}</>);

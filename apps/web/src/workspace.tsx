@@ -23,7 +23,18 @@ export function Workspace({ user, onLogout, onProfile }: {
   const [operator, setOperator] = useState(false);
   const [initial, setInitial] = useState<{ mode: ClinicMode; resource: string }>();
   const [reload, setReload] = useState(0);
-  const [section, setSection] = useState<typeof sections[number][0]>('organizations');
+  const [section, setSection] = useState<typeof sections[number][0]>(() =>
+    new URLSearchParams(location.search).get('central') === 'avisos' ? 'notices' : 'organizations');
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const openNotices = (event: MessageEvent<unknown>) => {
+      const data = event.data;
+      if (typeof data === 'object' && data !== null && 'type' in data && data.type === 'open-notices') setSection('notices');
+    };
+    navigator.serviceWorker.addEventListener('message', openNotices);
+    return () => navigator.serviceWorker.removeEventListener('message', openNotices);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

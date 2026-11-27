@@ -10,8 +10,8 @@ export type Organization = {
 };
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code?: string) {
-    super('A solicitação não pôde ser concluída.');
+  constructor(readonly status: number, readonly code?: string, message?: string) {
+    super(message ?? 'A solicitação não pôde ser concluída.');
   }
 }
 
@@ -23,8 +23,8 @@ export async function request<T>(path: string, method = 'GET', data?: object, si
     cache: 'no-store',
   });
   if (!response.ok) {
-    const body = await response.json().catch(() => null) as { code?: string } | null;
-    throw new ApiError(response.status, body?.code);
+    const body = await response.json().catch(() => null) as { code?: string; message?: string } | null;
+    throw new ApiError(response.status, body?.code, typeof body?.message === 'string' ? body.message : undefined);
   }
   return response.json() as Promise<T>;
 }

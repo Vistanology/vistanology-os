@@ -24,6 +24,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json && npm run build --workspace @vistanology/web",
     "test": "vitest run",
+    "test:pwa": "npm run build --workspace @vistanology/web && npm run db:migrate -- --test && npm run db:seed -- --test && playwright test --config playwright.pwa.config.ts",
     "test:e2e": "npm run db:migrate -- --test && npm run db:seed -- --test && playwright test"
   },
   "overrides": {

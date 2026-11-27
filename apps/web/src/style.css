@@ -15,10 +15,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { color: var(--brand); cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
-button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #017795; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #017795; outline-offset: 3px; }
 
 .auth-shell {
   min-block-size: 100svh;
@@ -28,54 +28,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 
 .art {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 18% 92%, #6baf32 0%, transparent 37%),
-    radial-gradient(ellipse at 2% 44%, #04566b 0%, transparent 52%),
-    radial-gradient(ellipse at 76% 18%, #b9ffde 0%, transparent 49%),
-    linear-gradient(147deg, #0f556e 2%, #218ea0 37%, #94e7ca 70%, #d8f5cf 100%);
-}
-
-.art::before, .art::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  width: 150%;
-  aspect-ratio: 1.8;
-  border-radius: 49%;
-  transform: rotate(-20deg);
-}
-
-.art::before {
-  top: 36%;
-  left: -25%;
-  border-top: 2px solid #f0fff6bc;
-  background: linear-gradient(172deg, #a8efdb70, #2b9c9f26 25%, #0a536242 50%, #7bc45b7a);
-  box-shadow: 0 -8px 40px #baf8d379, inset 0 10px 32px #cdffe977;
-}
-
-.art::after {
-  top: 55%;
-  left: -11%;
-  border-top: 1px solid #e1fff5a0;
-  background: linear-gradient(173deg, #d4f9dc72, #20748234 33%, transparent 66%);
-  box-shadow: 0 -7px 35px #baf8d36b;
-}
-
-.water-mark {
-  width: clamp(140px, 21vw, 310px);
-  aspect-ratio: 1;
-  border-radius: 52% 48% 60% 40%;
-  transform: rotate(-24deg);
-  border: 1px solid #e8fffae3;
-  background: radial-gradient(ellipse at 28% 23%, #f6fff5f0, #c2fced45 34%, #05b1a828 57%, #1b655270);
-  box-shadow: inset 1px 1px 20px #eefdf5c2, inset 0 -11px 20px #16a5a2b8, 25px 38px 55px #184b4850;
-  backdrop-filter: blur(5px);
+  min-width: 0;
+  background: #16686f url('/vista-login.webp') 35% center / cover no-repeat;
 }
 
 .auth-panel {
@@ -226,6 +180,10 @@ progress { accent-color: var(--brand); height: 10px; width: 100%; }
 
 @media (max-width: 720px) {
   .auth-shell { grid-template-columns: 1fr; grid-template-rows: minmax(110px, 20dvh) 1fr; }
-  .water-mark { width: min(80px, 22vw); }
-  .auth-panel { align-self: start; padding-top: 22px; }
+  .art {
+  min-width: 0;
+  background: #16686f url('/vista-login.webp') 35% center / cover no-repeat;
+}
+
+.auth-panel { align-self: start; padding-top: 22px; }
 }

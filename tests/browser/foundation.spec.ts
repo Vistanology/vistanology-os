@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { test as base, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { and, eq, sql } from 'drizzle-orm';
 import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
 import { connect } from '../../packages/foundation/src/database.js';
@@ -31,6 +32,12 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
   },
 });
 
+async function clinicFunction(page: Page, name: string) {
+  await expect(page.getByText('Mais funções da clínica', { exact: true })).toBeVisible();
+  await page.getByText('Mais funções da clínica', { exact: true }).click();
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
 test('configura clínica, recebe reserva pública e antecipa pela lista de espera', async ({ page, clinic, browser }, testInfo) => {
   const renderErrors: string[] = [];
   const agendaDay = nextWeekday(1, testInfo.project.name === 'desktop' ? 2 : 3);
@@ -61,14 +68,14 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
 
   await page.getByRole('button', { name: 'Trocar estabelecimento' }).click();
   await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
-  await page.getByRole('button', { name: 'Configurar clínica', exact: true }).click();
+  await clinicFunction(page, 'Configurar clínica');
   await expect(page.getByRole('heading', { name: 'Identificação', exact: true })).toBeVisible();
   await page.getByLabel('E-mail do estabelecimento').fill('clinica-teste@vista-demo.test');
   await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Especialidades', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
-  await page.getByRole('button', { name: 'Retomar configuração', exact: true }).click();
+  await clinicFunction(page, 'Retomar configuração');
   await expect(page.getByRole('heading', { name: 'Especialidades', exact: true })).toBeVisible();
   await page.getByLabel('Fisioterapia').check();
   await page.screenshot({ path: evidence('onboarding') });
@@ -82,13 +89,13 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
   await page.getByRole('button', { name: 'Concluir configuração', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Profissionais', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Catálogo de atendimento', exact: true }).click();
+  await clinicFunction(page, 'Catálogo de atendimento');
   await page.getByLabel('Nome do serviço').fill('Avaliação inicial');
   await page.getByLabel('Valor particular em reais').fill('100.00');
   await page.getByRole('button', { name: 'Adicionar serviço', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Serviços', exact: true })).toContainText('Avaliação inicial');
   await page.screenshot({ path: evidence('catalogo'), fullPage: true });
-  await page.getByRole('button', { name: 'Mudanças de horário', exact: true }).click();
+  await clinicFunction(page, 'Mudanças de horário');
   await page.getByText('Solicitar mudança no meu horário', { exact: true }).click();
   await page.getByLabel('Novo início').fill('09:00');
   await page.getByLabel('Novo fim').fill('16:00');
@@ -143,7 +150,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Confirmar cancelamento', exact: true }).click();
   await expect(appointments).toContainText('Cancelado');
 
-  await page.getByRole('button', { name: 'Agendamento online', exact: true }).click();
+  await clinicFunction(page, 'Agendamento online');
   await page.getByLabel('Aceitar reservas pelo link público').check();
   await page.getByLabel('Avaliação inicial · ' + demo.professional.name).check();
   await page.getByRole('button', { name: 'Salvar publicação', exact: true }).click();
@@ -175,7 +182,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     await visitor.reload();
     await expect(visitor.getByRole('heading', { name: 'Confirmado', exact: true })).toBeVisible();
     await visitor.screenshot({ path: evidence('reserva-confirmada'), fullPage: true });
-    await page.getByRole('button', { name: 'Lista de espera', exact: true }).click();
+    await clinicFunction(page, 'Lista de espera');
     await page.getByText('Configurar lista de espera', { exact: true }).click();
     await page.getByLabel('Habilitar antecipação', { exact: true }).check();
     await page.getByRole('button', { name: 'Salvar lista de espera', exact: true }).click();
@@ -283,7 +290,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   } finally {
     await setup.close();
   }
-  await page.getByRole('button', { name: 'Chat interno', exact: true }).click();
+  await clinicFunction(page, 'Chat interno');
   await page.getByText('Nova conversa', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Participantes', exact: true }).selectOption({ label: demo.receptionist.name });
   await page.getByRole('button', { name: 'Abrir conversa', exact: true }).click();
@@ -291,7 +298,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
   await expect(page.getByText('Escala de apoio confirmada.', { exact: true })).toBeVisible();
   await page.screenshot({ path: evidence('chat'), fullPage: true });
-  await page.getByRole('button', { name: 'Relatórios mensais', exact: true }).click();
+  await clinicFunction(page, 'Relatórios mensais');
   await page.getByLabel('Mês encerrado', { exact: true }).fill(period);
   await page.getByLabel('Justificativa', { exact: true }).fill('Verificação de demonstração');
   await page.getByRole('button', { name: 'Gerar versão', exact: true }).click();
@@ -300,7 +307,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('link', { name: 'Baixar PDF' }).click();
   expect((await downloaded).suggestedFilename()).toContain(period);
   await page.screenshot({ path: evidence('relatorios'), fullPage: true });
-  await page.getByRole('button', { name: 'Auditoria', exact: true }).click();
+  await clinicFunction(page, 'Auditoria');
   await expect(page.getByText('report.exported', { exact: true })).toBeVisible();
   await page.screenshot({ path: evidence('auditoria'), fullPage: true });
   await page.getByRole('button', { name: 'Compromissos', exact: true }).click();

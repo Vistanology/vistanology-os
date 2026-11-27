@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { appConfig, connect, createAuth, localDirectory, writeLocalMail } from '../../../packages/foundation/src/index.js';
+import { appConfig, connect, createAuth, localDirectory, webPushConfig, writeLocalMail } from '../../../packages/foundation/src/index.js';
 import { createServer } from './server.js';
 
 const isTest = process.env.VISTA_TEST === '1';
@@ -10,7 +10,10 @@ const auth = createAuth(connection.db, {
   secret: settings.BETTER_AUTH_SECRET,
   mail: (message) => writeLocalMail(join(localDirectory(), isTest ? 'mail-test' : 'mail'), message),
 });
-const app = createServer({ db: connection.db, auth, origin: settings.APP_ORIGIN, publicSecret: settings.BETTER_AUTH_SECRET });
+const app = createServer({
+  db: connection.db, auth, origin: settings.APP_ORIGIN, publicSecret: settings.BETTER_AUTH_SECRET,
+  pushPublicKey: isTest ? undefined : webPushConfig('app')?.publicKey,
+});
 app.addHook('onClose', () => connection.close());
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

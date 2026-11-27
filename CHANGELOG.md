@@ -15,3 +15,4 @@
 - Adicionados obrigação financeira, recebimentos, ajustes, estornos e faturamento administrativo de convênios.
 - Adicionados comunicação interna, compromissos, avisos, relatórios mensais versionados e exportações com auditoria.
 - Adicionado painel comercial da Vistanology, com contratos, limites e recuperação durante suspensão.
+- Adicionadas instalação PWA, atualização controlada, navegação responsiva, estado offline e fila opcional de Web Push.

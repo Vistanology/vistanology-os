@@ -14,6 +14,7 @@ import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
 import { registerPublicBooking } from './public-booking.js';
 import { registerPlatform } from './platform.js';
+import { registerPush } from './push.js';
 import { registerReception } from './reception.js';
 import { registerWaitlist } from './waitlist.js';
 
@@ -24,7 +25,9 @@ const publicAuth = new Set([
   'GET /api/auth/verify-email', 'POST /api/auth/request-password-reset', 'POST /api/auth/reset-password',
 ]);
 
-export function createServer({ db, auth, origin, publicSecret }: { db: Database; auth: Auth; origin: string; publicSecret: string }) {
+export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: {
+  db: Database; auth: Auth; origin: string; publicSecret: string; pushPublicKey?: string;
+}) {
   const app = Fastify({
     requestIdHeader: false,
     genReqId: () => randomUUID(),
@@ -144,5 +147,6 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
   registerFinance(app, db, auth, origin);
   registerCommunication(app, db, auth, origin);
   registerPlatform(app, db, auth, origin);
+  registerPush(app, db, auth, origin, pushPublicKey);
   return app;
 }

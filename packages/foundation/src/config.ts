@@ -44,6 +44,24 @@ export function appConfig(isTest = false) {
   return result.data;
 }
 
+export function webPushConfig(role: 'app' | 'worker') {
+  const env = roleEnvironment(role);
+  if (env.VISTA_WEB_PUSH_ENABLED !== '1') return undefined;
+  const key = z.string().regex(/^[A-Za-z0-9_-]{87}$/).safeParse(env.VISTA_WEB_PUSH_PUBLIC_KEY);
+  if (!key.success) throw new Error('Informe a chave pública VAPID no ambiente privado.');
+  return { publicKey: key.data };
+}
+
+export function webPushWorkerConfig() {
+  const enabled = webPushConfig('worker');
+  if (!enabled) return undefined;
+  const env = roleEnvironment('worker');
+  const privateKey = z.string().regex(/^[A-Za-z0-9_-]{43}$/).safeParse(env.VISTA_WEB_PUSH_PRIVATE_KEY);
+  const subject = z.string().regex(/^(?:mailto:[^\s@]+@[^\s@.]+\.[^\s]+|https:\/\/[^\s]+)$/).safeParse(env.VISTA_WEB_PUSH_SUBJECT);
+  if (!privateKey.success || !subject.success) throw new Error('Informe a chave privada VAPID e o contato no ambiente do worker.');
+  return { ...enabled, privateKey: privateKey.data, subject: subject.data };
+}
+
 export function databaseConfig(role: 'worker' | 'migration', isTest = false) {
   const key = (isTest ? 'TEST_' : '') + role.toUpperCase() + '_DATABASE_URL';
   const result = databaseUrl.safeParse(roleEnvironment(role)[key]);

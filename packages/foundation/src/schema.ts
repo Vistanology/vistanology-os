@@ -6,3 +6,4 @@ export * from './finance-schema.js';
 export * from './waitlist-schema.js';
 export * from './communication-schema.js';
 export * from './platform-schema.js';
+export * from './push-schema.js';
