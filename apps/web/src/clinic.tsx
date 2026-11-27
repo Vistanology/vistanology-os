@@ -7,6 +7,7 @@ import { InsurancePanel } from './insurance.js';
 import { Onboarding } from './onboarding.js';
 import { PatientsPanel } from './patients.js';
 import { SchedulePanel } from './schedules.js';
+import { WaitlistPanel } from './waitlist.js';
 
 type Specialty = { id: string; name: string };
 type Service = { id: string; name: string; specialtyId: string; durationMinutes: number; active: boolean };
@@ -26,7 +27,7 @@ type ClinicData = {
 export function ClinicPanel({ organizationId }: { organizationId: string }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'>('overview');
+  const [mode, setMode] = useState<'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public' | 'waitlist'>('overview');
   const [retries, setRetries] = useState(0);
   const path = '/organizations/' + organizationId + '/clinic';
 
@@ -58,6 +59,7 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
       {clinic.canAccessSchedule && mode !== 'schedule' && <button className="secondary" type="button" onClick={() => setMode('schedule')}>Mudanças de horário</button>}
       {clinic.canViewPatients && mode !== 'patients' && <button className="secondary" type="button" onClick={() => setMode('patients')}>Pacientes</button>}
       {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
+      {clinic.canUseAgenda && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
       {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
       {clinic.canConfigure && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
     </div>
@@ -81,6 +83,7 @@ export function ClinicPanel({ organizationId }: { organizationId: string }) {
     {mode === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}
     {mode === 'insurance' && <InsurancePanel organizationId={organizationId} />}
     {mode === 'public' && <BookingSettings organizationId={organizationId} />}
+    {mode === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
   </div>;
 }
 

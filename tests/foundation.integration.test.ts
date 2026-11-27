@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
-import { appConfig, claimEvent, connect, createAuth, databaseConfig, expirePublicReservations, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
+import { appConfig, claimEvent, connect, createAuth, databaseConfig, distributeWaitlist, expirePublicReservations, localDirectory, organizationPermissions, processEvent, setActor, setOrganization, vistaSaude } from '../packages/foundation/src/index.js';
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
 import { demo, demoCredentials, fixtureIdentity, seedDemo } from '../packages/foundation/src/seed.js';
@@ -865,5 +865,133 @@ describe('reserva pública', () => {
       "SELECT vista_private.public_approval_deadline($1, '2025-01-06T07:00:00Z'::timestamptz) AS expected", [organizationId],
     );
     expect(deadline.rows[0]?.expected.toISOString()).toBe('2025-01-06T13:00:00.000Z');
+  });
+});
+
+describe('lista de espera transacional', () => {
+  async function scenario(strategy: 'chronological' | 'simultaneous') {
+    const actor = { name: 'Lista de Espera Integração', email: 'espera-' + randomUUID() + '@vista-demo.test' };
+    const actorId = await fixtureIdentity(admin.db, auth, actor, password);
+    const clinic = await createClinicFixture(admin.db, actorId);
+    const organizationId = clinic.id;
+    const root = '/api/organizations/' + clinic.id;
+    const headers = await credentials(actor.email);
+    const day = nextWeekday(1);
+    const remoteAddress = '198.19.' + randomInt(0, 256) + '.' + randomInt(1, 255);
+    await admin.db.insert(schema.professionalProfiles).values({ organizationId, membershipId: clinic.membershipId });
+    await admin.db.insert(schema.professionalHours).values({
+      organizationId, membershipId: clinic.membershipId, weekday: 1, opensAt: '09:00', closesAt: '16:00',
+    });
+    const [specialty] = await admin.db.insert(schema.specialties).values({ organizationId, name: 'Medicina', key: 'medicina' }).returning();
+    const [service] = await admin.db.insert(schema.services).values({
+      organizationId, specialtyId: required(specialty?.id), name: 'Consulta de teste', key: 'consulta', durationMinutes: 30,
+    }).returning();
+    const serviceId = required(service?.id);
+    await admin.db.insert(schema.professionalServices).values({ organizationId, professionalId: clinic.membershipId, serviceId });
+    const setup = await server.inject({
+      method: 'PUT', url: root + '/waitlist/settings', headers,
+      payload: { active: true, strategy, responseMinutes: 30, minimumNoticeMinutes: 120 },
+    });
+    expect(setup.statusCode, setup.payload).toBe(200);
+
+    async function book(hour: number) {
+      const [patient] = await admin.db.insert(schema.patients).values({
+        organizationId, name: 'Paciente Sintético ' + hour, creationKey: randomUUID(),
+      }).returning();
+      const result = await server.inject({
+        method: 'POST', url: root + '/agenda/appointments', headers, payload: {
+          day, startsAt: day + 'T' + String(hour + 3).padStart(2, '0') + ':00:00.000Z',
+          patientId: required(patient?.id), serviceId, professionalId: clinic.membershipId, creationKey: randomUUID(),
+        },
+      });
+      expect(result.statusCode, result.payload).toBe(200);
+      return result.json<{ id: string; startsAt: string }>();
+    }
+
+    async function join(appointmentId: string, time: string) {
+      const result = await server.inject({
+        method: 'POST', url: root + '/waitlist', headers, payload: { appointmentId, day, time },
+      });
+      expect(result.statusCode, result.payload).toBe(200);
+      return result.json<{ id: string }>().id;
+    }
+
+    async function cancel(appointmentId: string) {
+      const result = await server.inject({
+        method: 'POST', url: root + '/agenda/appointments/' + appointmentId + '/cancel', headers, payload: { reason: 'Vaga de teste liberada' },
+      });
+      expect(result.statusCode, result.payload).toBe(200);
+    }
+
+    async function list() {
+      const result = await server.inject({ url: root + '/waitlist', headers });
+      expect(result.statusCode, result.payload).toBe(200);
+      return result.json<{ offers: { id: string; entryId: string; token: string }[] }>().offers;
+    }
+
+    const accept = (token: string) => server.inject({
+      method: 'POST', url: '/api/public/offers/accept', headers: { origin }, payload: { token }, remoteAddress,
+    });
+    return { clinic, book, join, cancel, list, accept };
+  }
+
+  async function distribute() {
+    for (let index = 0; index < 100; index++) {
+      if (await distributeWaitlist(worker.db) === -1) return;
+    }
+    throw new Error('A lista de espera não atingiu estado ocioso.');
+  }
+
+  it('tem um vencedor no aceite simultâneo e republica o horário anterior', async () => {
+    const queue = await scenario('simultaneous');
+    const occupied = await queue.book(9);
+    const first = await queue.book(10);
+    const second = await queue.book(11);
+    const chainedFromFirst = await queue.book(12);
+    const chainedFromSecond = await queue.book(13);
+    const candidateIds = [await queue.join(first.id, '09:00'), await queue.join(second.id, '09:00')];
+    const chainIds = [await queue.join(chainedFromFirst.id, '10:00'), await queue.join(chainedFromSecond.id, '11:00')];
+    expect(await queue.list()).toEqual([]);
+    await queue.cancel(occupied.id);
+    await distribute();
+    const offers = await queue.list();
+    expect(offers.map((offer) => offer.entryId).sort()).toEqual(candidateIds.sort());
+    const responses = await Promise.all(offers.map((offer) => queue.accept(offer.token)));
+    expect(responses.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    const winner = offers[responses.findIndex((response) => response.statusCode === 200)];
+    expect((await queue.accept(required(winner?.token))).statusCode).toBe(200);
+    const current = await admin.db.select().from(schema.appointments).where(eq(schema.appointments.organizationId, queue.clinic.id));
+    const moved = current.filter((item) => [first.id, second.id].includes(item.id) && item.startsAt.toISOString() === occupied.startsAt);
+    expect(moved).toHaveLength(1);
+    const unchanged = moved[0]?.id === first.id ? second : first;
+    expect(current.find((item) => item.id === unchanged.id)?.startsAt.toISOString()).toBe(unchanged.startsAt);
+    await distribute();
+    const chain = await queue.list();
+    expect(chain).toHaveLength(1);
+    expect(chain[0]?.entryId).toBe(moved[0]?.id === first.id ? chainIds[0] : chainIds[1]);
+  });
+
+  it('recusa o aceite expirado, conserva o horário original e avança para o próximo na fila', async () => {
+    const queue = await scenario('chronological');
+    const occupied = await queue.book(9);
+    const first = await queue.book(10);
+    const second = await queue.book(11);
+    const firstEntry = await queue.join(first.id, '09:00');
+    const secondEntry = await queue.join(second.id, '09:00');
+    await queue.cancel(occupied.id);
+    await distribute();
+    const [offer] = await queue.list();
+    expect(offer?.entryId).toBe(firstEntry);
+    const [changed] = await admin.db.update(schema.waitlistOffers).set({ createdAt: new Date(0), expiresAt: new Date(1) })
+      .where(eq(schema.waitlistOffers.id, required(offer?.id))).returning();
+    expect((await queue.accept(required(offer?.token))).statusCode).toBe(409);
+    const [appointment] = await admin.db.select().from(schema.appointments).where(eq(schema.appointments.id, first.id));
+    expect(appointment?.startsAt.toISOString()).toBe(first.startsAt);
+    await admin.db.update(schema.waitlistOpportunities).set({ nextRunAt: new Date(0) })
+      .where(eq(schema.waitlistOpportunities.id, required(changed?.opportunityId)));
+    await distribute();
+    const [following] = await queue.list();
+    expect(following?.entryId).toBe(secondEntry);
+    expect((await queue.accept(required(following?.token))).statusCode).toBe(200);
   });
 });

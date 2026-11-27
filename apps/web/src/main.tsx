@@ -4,6 +4,7 @@ import { ApiError, request } from './api.js';
 import type { Identity } from './api.js';
 import { AuthPanel } from './auth.js';
 import { PublicBooking, ReservationManagement } from './public-booking.js';
+import { PublicOffer } from './waitlist.js';
 import { Workspace } from './workspace.js';
 import './style.css';
 
@@ -37,5 +38,7 @@ function App() {
 const root = document.getElementById('root');
 if (!root) throw new Error('A aplicação não encontrou sua raiz.');
 const [first, slug] = window.location.pathname.split('/').filter(Boolean);
-const page = first === 'reserva' ? <ReservationManagement /> : first === 'agendar' && slug ? <PublicBooking slug={slug} /> : <App />;
+const page = first === 'reserva' ? <ReservationManagement />
+  : first === 'oferta' ? <PublicOffer />
+  : first === 'agendar' && slug ? <PublicBooking slug={slug} /> : <App />;
 createRoot(root).render(page);

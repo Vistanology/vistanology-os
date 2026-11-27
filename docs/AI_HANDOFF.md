@@ -14,4 +14,6 @@ A fase 04 tem pacientes, importação, convênios e agenda com ocupação proteg
 
 A experiência pública usa o mesmo inventário da agenda e protege reservas pendentes na restrição de sobreposição. O link opaco só revela a reserva correspondente. Cancelamento, reagendamento, presença e preferência de WhatsApp são escopos da credencial. O worker processa expirações e lembretes. Foram confirmados 18 testes de integração e duas jornadas no navegador. [Evidência da fase 05](../reports/phase-05/verification.md)
 
-Tarefa seguinte: lista de espera. Capture a vaga liberada na transação da alteração e preserve o agendamento de origem até a troca efetiva.
+A lista de espera captura a liberação na transação e mantém a origem intacta até a troca. O worker distribui ofertas e o aceite gera uma nova oportunidade ao liberar o horário anterior. Foram verificados 20 testes de integração e duas jornadas no Edge. [Evidência da fase 06](../reports/phase-06/verification.md)
+
+Tarefa seguinte: recepção e retornos. Proteja reservas já em atendimento contra alterações administrativas ou públicas incompatíveis.

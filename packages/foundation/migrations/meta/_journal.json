@@ -162,6 +162,20 @@
       "when": 1795766466428,
       "tag": "0022_simulated_delivery_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795766718618,
+      "tag": "0023_waiting_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795766720456,
+      "tag": "0024_waitlist_flows",
+      "breakpoints": true
     }
   ]
 }

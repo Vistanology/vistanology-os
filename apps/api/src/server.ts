@@ -11,6 +11,7 @@ import { registerInsurance } from './insurance.js';
 import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
 import { registerPublicBooking } from './public-booking.js';
+import { registerWaitlist } from './waitlist.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
 const renameBody = z.strictObject({ name: z.string().trim().min(2).max(120) });
@@ -126,5 +127,6 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
   registerPatients(app, db, auth, origin);
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
+  registerWaitlist(app, db, auth, origin, publicSecret);
   return app;
 }

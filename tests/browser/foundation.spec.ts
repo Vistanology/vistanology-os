@@ -5,6 +5,7 @@ import { databaseConfig, localDirectory } from '../../packages/foundation/src/co
 import { connect } from '../../packages/foundation/src/database.js';
 import { appointments, memberships, user } from '../../packages/foundation/src/schema.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
+import { distributeWaitlist } from '../../packages/foundation/src/waitlist.js';
 import { createClinicFixture, nextWeekday } from '../clinic-fixture.js';
 
 const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture>> }>({
@@ -27,7 +28,7 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
   },
 });
 
-test('troca de clínica, configura agenda e recebe reserva pública', async ({ page, clinic, browser }, testInfo) => {
+test('configura clínica, recebe reserva pública e antecipa pela lista de espera', async ({ page, clinic, browser }, testInfo) => {
   const renderErrors: string[] = [];
   const agendaDay = nextWeekday(1, testInfo.project.name === 'desktop' ? 2 : 3);
   page.on('pageerror', (error) => renderErrors.push(error.message));
@@ -35,7 +36,7 @@ test('troca de clínica, configura agenda e recebe reserva pública', async ({ p
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', 'phase-05', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => join('reports', 'phase-06', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
@@ -151,6 +152,7 @@ test('troca de clínica, configura agenda e recebe reserva pública', async ({ p
     await visitor.getByRole('combobox', { name: 'Serviço', exact: true }).selectOption({ label: 'Avaliação inicial' });
     await visitor.getByRole('combobox', { name: 'Profissional', exact: true }).selectOption({ label: demo.professional.name });
     await visitor.getByLabel('Data do atendimento', { exact: true }).fill(agendaDay);
+    await visitor.getByRole('combobox', { name: 'Horário', exact: true }).selectOption({ label: '10:00' });
     await visitor.getByLabel('Nome', { exact: true }).fill('Visitante Sintético de Navegador');
     await visitor.getByLabel('Telefone', { exact: true }).fill('(00) 90000-0000');
     await visitor.screenshot({ path: evidence('reserva-publica'), fullPage: true });
@@ -167,6 +169,35 @@ test('troca de clínica, configura agenda e recebe reserva pública', async ({ p
     await visitor.reload();
     await expect(visitor.getByRole('heading', { name: 'Confirmado', exact: true })).toBeVisible();
     await visitor.screenshot({ path: evidence('reserva-confirmada'), fullPage: true });
+    await page.getByRole('button', { name: 'Lista de espera', exact: true }).click();
+    await page.getByText('Configurar lista de espera', { exact: true }).click();
+    await page.getByLabel('Habilitar antecipação', { exact: true }).check();
+    await page.getByRole('button', { name: 'Salvar lista de espera', exact: true }).click();
+    await expect(page.getByText('Configuração salva.', { exact: true })).toBeVisible();
+    const reservationLink = visitor.url();
+    await visitor.reload();
+    await visitor.getByText('Antecipar atendimento', { exact: true }).click();
+    await visitor.getByLabel('Data desejada', { exact: true }).fill(agendaDay);
+    await visitor.getByLabel('Horário desejado', { exact: true }).fill('09:00');
+    await visitor.getByRole('button', { name: 'Salvar horário desejado', exact: true }).click();
+    await expect(visitor.getByText(/Sua reserva atual foi mantida/)).toBeVisible();
+    const worker = connect(databaseConfig('worker', true));
+    try {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (await distributeWaitlist(worker.db) === -1) break;
+      }
+    } finally {
+      await worker.close();
+    }
+    await visitor.reload();
+    await visitor.getByText('Antecipar atendimento', { exact: true }).click();
+    await visitor.getByRole('link', { name: /^Ver oferta de / }).click();
+    await expect(visitor.getByRole('heading', { name: 'Oferta de antecipação', exact: true })).toBeVisible();
+    await visitor.screenshot({ path: evidence('oferta'), fullPage: true });
+    await visitor.getByRole('button', { name: 'Confirmar antecipação', exact: true }).click();
+    await expect(visitor.getByText('Antecipação confirmada.', { exact: true })).toBeVisible();
+    await visitor.goto(reservationLink);
+    await expect(visitor.getByText(/Avaliação inicial/)).toBeVisible();
     await visitor.getByRole('button', { name: 'Cancelar reserva', exact: true }).click();
     await visitor.getByRole('button', { name: 'Confirmar cancelamento', exact: true }).click();
     await expect(visitor.getByRole('heading', { name: 'Cancelado', exact: true })).toBeVisible();

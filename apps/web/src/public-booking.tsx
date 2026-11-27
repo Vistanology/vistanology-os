@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ApiError, request } from './api.js';
+import { GuestWaitlist } from './waitlist.js';
 
 type Catalog = {
   name: string; timeZone: string; careMode: 'particular' | 'insurance' | 'both';
@@ -232,6 +233,7 @@ export function ReservationManagement() {
       {booking.attendanceConfirmed && <p className="notice" role="status">Presença confirmada.</p>}
       {booking.canConfirmAttendance && !booking.attendanceConfirmed && <button type="button" className="secondary" disabled={busy}
         onClick={() => void updatePreference('attendance')}>Confirmar presença</button>}
+      {booking.status === 'confirmed' && <GuestWaitlist token={token} timeZone={booking.timeZone} />}
       <section className="settings-section" aria-label="Avisos simulados">
         <h2>Avisos simulados</h2>
         <p>{booking.whatsappAllowed ? 'Avisos de WhatsApp simulados habilitados.' : 'Avisos de WhatsApp simulados desabilitados.'}</p>

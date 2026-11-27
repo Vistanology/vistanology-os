@@ -9,12 +9,13 @@ import { insuranceEvents } from './insurance.js';
 import { patientEvents } from './patients.js';
 import { patientImportEvent } from './patient-import.js';
 import { scheduleEvents } from './schedules.js';
+import { waitlistEvent } from './waitlist.js';
 import { outbox, processedEvents } from './schema.js';
 
 const leaseSchema = z.object({ id: z.uuid(), organization_id: z.uuid(), lease_token: z.uuid() });
 const events = new Set([
   renamedEvent, invitationIssued, invitationAccepted, ...clinicEvents, ...scheduleEvents, ...patientEvents, ...agendaEvents, ...insuranceEvents,
-  patientImportEvent,
+  patientImportEvent, waitlistEvent,
 ]);
 type Lease = z.infer<typeof leaseSchema>;
 
@@ -56,6 +57,9 @@ export async function processEvent(db: Database): Promise<'idle' | 'delivered' |
 
       if (event.type.startsWith('appointment.')) {
         await tx.execute(sql`select vista_private.simulate_appointment_message(${event.id}, ${lease.lease_token})`);
+      }
+      if (event.type === waitlistEvent) {
+        await tx.execute(sql`select vista_private.simulate_waitlist_message(${event.id}, ${lease.lease_token})`);
       }
       await tx.insert(processedEvents).values({ organizationId: event.organizationId, eventId: event.id }).onConflictDoNothing();
       await tx.update(outbox).set({
