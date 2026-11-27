@@ -103,6 +103,28 @@ export const platformGrants = pgTable('platform_grant', {
   permission: text().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.permission] })]);
 
+export const userPreferences = pgTable('user_preferences', {
+  userId: uuid('user_id').primaryKey().references(() => user.id),
+  timeZone: text('time_zone').notNull(),
+});
+
+export const invitations = pgTable('organization_invitation', {
+  id: id(),
+  organizationId: organizationId(),
+  email: text().notNull(),
+  roleId: uuid('role_id').notNull(),
+  createdBy: uuid('created_by').notNull().references(() => user.id),
+  createdAt: time('created_at').notNull().defaultNow(),
+  expiresAt: time('expires_at').notNull(),
+  acceptedBy: uuid('accepted_by').references(() => user.id),
+  acceptedAt: time('accepted_at'),
+}, (t) => [
+  foreignKey({ columns: [t.organizationId, t.roleId], foreignColumns: [roles.organizationId, roles.id], name: 'invitation_role_fk' }),
+  index().on(t.email, t.expiresAt),
+  check('invitation_period', sql`${t.expiresAt} > ${t.createdAt}`),
+  check('invitation_acceptance', sql`(${t.acceptedAt} IS NULL) = (${t.acceptedBy} IS NULL)`),
+]);
+
 export const auditEvents = pgTable('audit_event', {
   id: id(),
   organizationId: organizationId(),

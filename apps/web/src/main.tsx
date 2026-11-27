@@ -17,8 +17,8 @@ function App() {
       setUser(null);
       return () => controller.abort();
     }
-    request<{ user: Identity } | null>('/auth/get-session', 'GET', undefined, controller.signal)
-      .then((session) => setUser(session?.user ?? null))
+    request<{ user: Identity }>('/account', 'GET', undefined, controller.signal)
+      .then((session) => setUser(session.user))
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
         if (failure instanceof ApiError && failure.status === 401) setUser(null);
@@ -30,7 +30,7 @@ function App() {
   if (error) return <main className="service-message"><p role="alert">Não foi possível conectar à Vistanology.</p>
     <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Tentar novamente</button></main>;
   if (user === undefined) return <main className="service-message" role="status">Verificando sua sessão…</main>;
-  return user ? <Workspace key={user.id} user={user} onLogout={() => setUser(null)} /> : <AuthPanel onLogin={setUser} />;
+  return user ? <Workspace key={user.id} user={user} onProfile={setUser} onLogout={() => setUser(null)} /> : <AuthPanel onLogin={setUser} />;
 }
 
 const root = document.getElementById('root');

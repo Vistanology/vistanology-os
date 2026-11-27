@@ -2,9 +2,11 @@ import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { renamedEvent, setOrganization } from './access.js';
 import type { Database, Transaction } from './database.js';
+import { invitationAccepted, invitationIssued } from './invitations.js';
 import { outbox, processedEvents } from './schema.js';
 
 const leaseSchema = z.object({ id: z.uuid(), organization_id: z.uuid(), lease_token: z.uuid() });
+const events = new Set([renamedEvent, invitationIssued, invitationAccepted]);
 type Lease = z.infer<typeof leaseSchema>;
 
 export async function claimEvent(db: Database): Promise<Lease | undefined> {
@@ -36,7 +38,7 @@ export async function processEvent(db: Database): Promise<'idle' | 'delivered' |
     return await withLease(db, lease, async (tx) => {
       const [event] = await tx.select().from(outbox).where(liveLease(lease)).for('update');
       if (!event) return 'lease-lost';
-      if (event.type !== renamedEvent) {
+      if (!events.has(event.type)) {
         await tx.update(outbox).set({
           failedAt: sql`clock_timestamp()`, lastFailure: 'unsupported_event', leaseToken: null, leaseUntil: null,
         }).where(eq(outbox.id, event.id));

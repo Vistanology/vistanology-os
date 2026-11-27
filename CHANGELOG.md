@@ -6,3 +6,4 @@
 - Criado o workspace e o PostgreSQL 18.7 portátil para desenvolvimento e teste reais.
 - Implementados identidade e sessões, vínculo por organização, cargos, permissões, entitlements, RLS, auditoria, outbox e worker.
 - Adicionada a interface conectada de autenticação e troca de estabelecimento.
+- Adicionados perfil, fuso pessoal, sessões e convites com aceite transacional na central.

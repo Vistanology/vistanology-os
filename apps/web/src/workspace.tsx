@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react';
 import { request } from './api.js';
 import type { Identity, Organization } from './api.js';
+import { AccountPanel } from './account.js';
+import { CreateInvitation, Inbox } from './invitations.js';
 
-type Detail = Omit<Organization, 'products'>;
+type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
+const sections = [['organizations', 'Estabelecimentos'], ['account', 'Conta'], ['invitations', 'Convites']] as const;
 
-export function Workspace({ user, onLogout }: { user: Identity; onLogout: () => void }) {
+export function Workspace({ user, onLogout, onProfile }: {
+  user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
+}) {
   const [organizations, setOrganizations] = useState<Organization[] | null>(null);
   const [active, setActive] = useState<Detail | null>(null);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const [section, setSection] = useState<typeof sections[number][0]>('organizations');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,10 +59,16 @@ export function Workspace({ user, onLogout }: { user: Identity; onLogout: () => 
         <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>
         <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
       </header>
+      <nav className="workspace-navigation" aria-label="Central pessoal">
+        {sections.map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
+          onClick={() => { setSection(id); setLoadError(''); }} disabled={busy}>{label}</button>)}
+      </nav>
       <main className="workspace-content">
+        {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
+        {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
+        {section === 'organizations' && <>
         <h1>Meus estabelecimentos</h1>
         <p className="summary">{user.name} · {user.email}</p>
-        {loadError && <p role="alert" className="error">{loadError}</p>}
         {organizations === null && !loadError && <p role="status">Carregando estabelecimentos…</p>}
         {organizations === null && loadError && <button type="button" onClick={() => { setLoadError(''); setReload(reload + 1); }}>Tentar novamente</button>}
         {organizations?.length === 0 && <p className="notice">Sua conta ainda não tem acesso a um estabelecimento.</p>}
@@ -76,8 +88,11 @@ export function Workspace({ user, onLogout }: { user: Identity; onLogout: () => 
           <section className="active-organization" aria-label="Estabelecimento em uso" aria-live="polite">
             <h2>{active.name}</h2>
             <p>Vista Saúde · {active.timeZone}</p>
+            {active.canInvite && <CreateInvitation key={active.id} organizationId={active.id} />}
           </section>
         )}
+        </>}
+        {loadError && <p role="alert" className="error">{loadError}</p>}
       </main>
     </div>
   );

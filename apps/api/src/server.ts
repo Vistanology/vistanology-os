@@ -4,9 +4,14 @@ import { z } from 'zod';
 import { fromNodeHeaders } from 'better-auth/node';
 import { AccessError, listOrganizations, readOrganization, renameOrganization } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
+import { registerAccount } from './account.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
 const renameBody = z.strictObject({ name: z.string().trim().min(2).max(120) });
+const publicAuth = new Set([
+  'POST /api/auth/sign-up/email', 'POST /api/auth/sign-in/email', 'POST /api/auth/sign-out',
+  'GET /api/auth/verify-email', 'POST /api/auth/request-password-reset', 'POST /api/auth/reset-password',
+]);
 
 export function createServer({ db, auth, origin }: { db: Database; auth: Auth; origin: string }) {
   const app = Fastify({
@@ -53,6 +58,10 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
       headers.set('x-vista-peer-ip', request.ip);
       const url = new URL(request.url, origin);
       if (url.origin !== origin) return reply.code(400).send();
+      const route = request.method + ' ' + url.pathname;
+      if (!publicAuth.has(route) && !(request.method === 'GET' && /^\/api\/auth\/reset-password\/[^/]+$/.test(url.pathname))) {
+        return reply.code(404).send({ message: 'A operação não está disponível.' });
+      }
       const response = await auth.handler(new Request(url, {
         method: request.method, headers,
         body: request.method === 'POST' && request.body ? JSON.stringify(request.body) : undefined,
@@ -62,6 +71,12 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
       }
       const cookies = response.headers.getSetCookie();
       if (cookies.length) reply.header('Set-Cookie', cookies);
+      if (response.ok && (route.endsWith('/sign-in/email') || route.endsWith('/sign-up/email'))) {
+        const result = z.object({
+          user: z.object({ id: z.uuid(), name: z.string(), email: z.string() }),
+        }).parse(await response.json());
+        return reply.code(response.status).send(result);
+      }
       return reply.code(response.status).send(response.body ? await response.text() : null);
     },
   });
@@ -91,5 +106,6 @@ export function createServer({ db, auth, origin }: { db: Database; auth: Auth; o
     return renameOrganization(db, session.user.id, params.data.organizationId, body.data.name, request.id);
   });
 
+  registerAccount(app, db, auth, origin);
   return app;
 }

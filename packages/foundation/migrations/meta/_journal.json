@@ -15,6 +15,20 @@
       "when": 1795761965766,
       "tag": "0001_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795762739674,
+      "tag": "0002_account_and_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795762741567,
+      "tag": "0003_invitation_authorization",
+      "breakpoints": true
     }
   ]
 }

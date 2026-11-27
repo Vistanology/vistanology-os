@@ -280,3 +280,103 @@ describe('auditoria e fila persistente', () => {
     expect(processed?.completedAt).toBeInstanceOf(Date);
   });
 });
+
+describe('central pessoal e convites', () => {
+  it('altera perfil e preferência, lista sessões sem tokens e encerra somente a sessão escolhida', async () => {
+    const headers = await credentials(demo.professional.email);
+    const second = await credentials(demo.professional.email);
+    const other = await credentials(demo.receptionist.email);
+    const ownSession = await server.inject({ url: '/api/account/sessions', headers: second });
+    const id = ownSession.json<{ id: string; current: boolean }[]>().find((value) => value.current)?.id;
+    expect(id).toBeDefined();
+    expect(ownSession.json()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id, current: true }),
+    ]));
+    expect(ownSession.payload).not.toContain('"token"');
+    expect((await server.inject({ url: '/api/auth/list-sessions', headers })).statusCode).toBe(404);
+
+    const revoke = '/api/account/sessions/' + required(id);
+    expect((await server.inject({ method: 'DELETE', url: revoke, headers: other })).statusCode).toBe(404);
+    expect((await server.inject({ method: 'DELETE', url: revoke, headers: second })).statusCode).toBe(409);
+    expect((await server.inject({ method: 'DELETE', url: revoke, headers })).statusCode).toBe(200);
+    expect((await server.inject({ url: '/api/account', headers: second })).statusCode).toBe(401);
+
+    try {
+      expect((await server.inject({
+        method: 'PATCH', url: '/api/account/profile', headers, payload: { name: 'Nome sintético atualizado' },
+      })).statusCode).toBe(200);
+      expect((await server.inject({
+        method: 'PATCH', url: '/api/account/preferences', headers, payload: { timeZone: 'America/Manaus' },
+      })).statusCode).toBe(200);
+      expect((await server.inject({ url: '/api/account', headers })).json()).toMatchObject({
+        user: { name: 'Nome sintético atualizado' }, preferences: { timeZone: 'America/Manaus' },
+      });
+      expect((await server.inject({ url: '/api/account', headers: other })).json()).not.toMatchObject({
+        preferences: { timeZone: 'America/Manaus' },
+      });
+    } finally {
+      await server.inject({ method: 'PATCH', url: '/api/account/profile', headers, payload: { name: demo.professional.name } });
+      await server.inject({ method: 'PATCH', url: '/api/account/preferences', headers, payload: { timeZone: 'America/Sao_Paulo' } });
+    }
+  });
+
+  it('restringe convites, confere o e-mail verificado e aceita uma vez sob concorrência', async () => {
+    const email = 'convidado-' + randomUUID() + '@vista-demo.test';
+    const credential = 'Sintetica-' + randomUUID();
+    const recipient = await auth.api.signUpEmail({ body: { name: 'Convidado', email, password: credential } });
+    const verification = new URL(required(messages.at(-1)?.url));
+    const owner = await credentials(demo.professional.email);
+    const other = await credentials(demo.receptionist.email);
+    const payload = { email, role: 'professional' };
+    const url = '/api/organizations/' + cali + '/invitations';
+    expect((await server.inject({ method: 'POST', url, headers: other, payload })).statusCode).toBe(403);
+    expect((await server.inject({
+      method: 'POST', url: '/api/organizations/' + missFortune + '/invitations', headers: owner, payload,
+    })).statusCode).toBe(403);
+    expect((await server.inject({
+      method: 'POST', url, headers: owner, payload: { email, role: 'owner' },
+    })).statusCode).toBe(400);
+    const issued = await server.inject({ method: 'POST', url, headers: owner, payload });
+    expect(issued.statusCode, issued.payload).toBe(200);
+    const invitation = issued.json<{ id: string }>();
+    const retry = await server.inject({ method: 'POST', url, headers: owner, payload });
+    expect(retry.json()).toMatchObject({ id: invitation.id });
+
+    const acceptExpired = '/api/account/invitations/' + invitation.id + '/accept';
+    expect((await server.inject({ method: 'POST', url: acceptExpired, headers: other })).statusCode).toBe(404);
+    expect((await signIn(email, credential)).statusCode).toBe(403);
+    expect((await server.inject({
+      url: verification.pathname + verification.search, remoteAddress: '198.19.' + randomInt(0, 256) + '.' + randomInt(1, 255),
+    })).statusCode).toBeLessThan(400);
+    const signInRecipient = await signIn(email, credential);
+    expect(signInRecipient.statusCode, signInRecipient.payload).toBe(200);
+    const headers = { origin, cookie: signInRecipient.cookies.map((c) => c.name + '=' + c.value).join('; ') };
+    await admin.db.update(schema.invitations).set({ createdAt: new Date(0), expiresAt: new Date(1) })
+      .where(eq(schema.invitations.id, invitation.id));
+    expect((await server.inject({ method: 'POST', url: acceptExpired, headers })).statusCode).toBe(404);
+    const reissued = await server.inject({ method: 'POST', url, headers: owner, payload });
+    expect(reissued.statusCode, reissued.payload).toBe(200);
+    const valid = reissued.json<{ id: string }>();
+    expect(valid.id).not.toBe(invitation.id);
+    const accept = '/api/account/invitations/' + valid.id + '/accept';
+    expect((await server.inject({ url: '/api/account/invitations', headers })).json()).toEqual([
+      expect.objectContaining({ id: valid.id, organization: demo.cali.name }),
+    ]);
+    const responses = await Promise.all([
+      server.inject({ method: 'POST', url: accept, headers }),
+      server.inject({ method: 'POST', url: accept, headers }),
+    ]);
+    for (const response of responses) {
+      expect(response.statusCode, response.payload).toBe(200);
+      expect(response.json()).toEqual({ organizationId: cali });
+    }
+    expect((await server.inject({ url: '/api/account/invitations', headers })).json()).toEqual([]);
+    expect((await server.inject({ url: '/api/organizations/' + cali, headers })).json()).toMatchObject({ canInvite: false });
+    expect((await server.inject({ url: '/api/organizations/' + missFortune, headers })).statusCode).toBe(404);
+    const audits = await admin.db.select().from(schema.auditEvents).where(and(
+      eq(schema.auditEvents.resourceId, valid.id), eq(schema.auditEvents.action, 'organization.invite-accepted'),
+    ));
+    expect(audits).toHaveLength(1);
+    expect(audits[0]?.actorId).toBe(recipient.user.id);
+  });
+});

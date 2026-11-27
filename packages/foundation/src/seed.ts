@@ -45,6 +45,7 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
     await tx.insert(schema.permissions).values([
       { code: organizationPermissions.view, description: 'Visualizar a organização' },
       { code: organizationPermissions.rename, description: 'Alterar o nome da organização' },
+      { code: organizationPermissions.invite, description: 'Convidar profissionais e recepcionistas' },
     ]).onConflictDoNothing();
     await tx.insert(schema.platformGrants).values({ userId: operator, permission: 'platform.organizations.manage' }).onConflictDoNothing();
 
@@ -84,7 +85,10 @@ export async function seedDemo(admin: Database, auth: Auth, password: string) {
       const organizationRoles = await tx.select().from(schema.roles).where(eq(schema.roles.organizationId, organizationId));
       const grants = organizationRoles.flatMap((role) => {
         const view = { organizationId, roleId: role.id, permission: organizationPermissions.view };
-        return role.code === 'owner' ? [view, { ...view, permission: organizationPermissions.rename }] : [view];
+        return role.code === 'owner' ? [
+          view, { ...view, permission: organizationPermissions.rename },
+          { ...view, permission: organizationPermissions.invite },
+        ] : [view];
       });
       await tx.insert(schema.rolePermissions).values(grants).onConflictDoNothing();
 

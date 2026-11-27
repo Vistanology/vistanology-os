@@ -15,10 +15,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { color: var(--brand); cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
-button:focus-visible, input:focus-visible { outline: 3px solid #017795; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #017795; outline-offset: 3px; }
 
 .auth-shell {
   min-block-size: 100svh;
@@ -111,7 +111,7 @@ h2 { font-size: 1.2rem; margin: 0 0 6px; }
 .summary { color: var(--muted); line-height: 1.6; margin: 0 0 22px; overflow-wrap: anywhere; }
 form { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; font-weight: 600; font-size: .925rem; }
-input {
+input, select {
   min-block-size: 46px;
   width: 100%;
   padding: 9px 12px;
@@ -121,7 +121,7 @@ input {
   border-radius: 7px;
 }
 
-.primary, .organization-action, .service-message button, .workspace-header button, .workspace-content > button {
+.primary, .secondary, .organization-action, .service-message button, .workspace-header button, .workspace-content > button {
   min-block-size: 44px;
   padding: 8px 16px;
   border-radius: 7px;
@@ -157,6 +157,23 @@ input {
   border-block-end: 1px solid var(--line);
 }
 .workspace-content, .service-message { margin: 0 auto; padding: clamp(16px, 5vw, 48px); width: min(100%, 880px); }
+.workspace-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px clamp(16px, 6vw, 70px);
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+}
+.workspace-navigation button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  padding: 8px 10px;
+  min-block-size: 44px;
+  font-weight: 600;
+}
+.workspace-navigation button[aria-current="page"] { background: #dceff0; border-color: #9ac4c9; }
 .organization-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .organization-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 15px; }
 .organization-list li + li { border-top: 1px solid var(--line); }
@@ -164,6 +181,12 @@ input {
 .organization-list span { margin-top: 4px; font-size: .875rem; color: var(--muted); }
 .active-organization { margin-top: 24px; padding: 16px; border-inline-start: 3px solid var(--brand); background: #dceff0; }
 .active-organization p { margin: 0; overflow-wrap: anywhere; }
+.settings-section { padding-block: 22px; border-block-start: 1px solid var(--line); }
+.settings-section form, .invitation-form form { max-width: 430px; gap: 10px; }
+.settings-section .primary, .invitation-form .primary { justify-self: start; }
+.invitation-form { margin-top: 12px; }
+.invitation-form summary { padding-block: 12px; cursor: pointer; color: var(--brand); font-weight: 650; }
+.invitation-form p { margin-top: 10px; }
 
 @media (max-width: 720px) {
   .auth-shell { grid-template-columns: 1fr; grid-template-rows: minmax(110px, 20dvh) 1fr; }

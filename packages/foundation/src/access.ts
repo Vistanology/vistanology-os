@@ -6,6 +6,7 @@ export const vistaSaude = 'vista-saude';
 export const organizationPermissions = {
   view: 'organization.view',
   rename: 'organization.rename',
+  invite: 'organization.invite',
 } as const;
 export const renamedEvent = 'organization.renamed';
 
@@ -69,12 +70,12 @@ export function listOrganizations(db: Database, actorId: string) {
   });
 }
 
-async function withOrganization<T>(
+export async function withOrganization<T>(
   db: Database,
   actorId: string,
   organizationId: string,
   permission: Permission,
-  operation: (tx: Transaction, organization: typeof organizations.$inferSelect) => Promise<T>,
+  operation: (tx: Transaction, organization: typeof organizations.$inferSelect, grants: ReadonlySet<string>) => Promise<T>,
 ) {
   return db.transaction(async (tx) => {
     await setActor(tx, actorId);
@@ -83,7 +84,7 @@ async function withOrganization<T>(
     const [organization] = await tx.select().from(organizations).where(eq(organizations.id, organizationId));
     if (!organization || organization.status !== 'active') throw new AccessError('unavailable');
 
-    const [allowed] = await tx.select({ permission: rolePermissions.permission }).from(memberships)
+    const authorized = await tx.selectDistinct({ permission: rolePermissions.permission }).from(memberships)
       .innerJoin(membershipRoles, and(
         eq(membershipRoles.membershipId, memberships.id),
         eq(membershipRoles.organizationId, memberships.organizationId),
@@ -95,17 +96,19 @@ async function withOrganization<T>(
       .where(and(
         eq(memberships.userId, actorId),
         eq(memberships.organizationId, organizationId),
-        eq(rolePermissions.permission, permission),
-      )).limit(1);
+      ));
     const access = await rights(tx, organizationId);
     if (!access.some((right) => right.product === vistaSaude)) throw new AccessError('unavailable');
-    if (!allowed) throw new AccessError('missing-permission');
-    return operation(tx, organization);
+    const grants = new Set(authorized.map((row) => row.permission));
+    if (!grants.has(permission)) throw new AccessError('missing-permission');
+    return operation(tx, organization, grants);
   });
 }
 
 export function readOrganization(db: Database, actorId: string, organizationId: string) {
-  return withOrganization(db, actorId, organizationId, organizationPermissions.view, async (_tx, organization) => organization);
+  return withOrganization(db, actorId, organizationId, organizationPermissions.view, async (_tx, organization, grants) => ({
+    ...organization, canInvite: grants.has(organizationPermissions.invite),
+  }));
 }
 
 export function renameOrganization(

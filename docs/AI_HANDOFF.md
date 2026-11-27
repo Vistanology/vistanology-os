@@ -6,4 +6,6 @@ O Windows usa PostgreSQL oficial portátil 18.7 em `127.0.0.1:55432`. O README e
 
 Falhas resolvidas nesta fase: concorrência dos clientes de teste com o limite de login e um esbuild transitivo em versão antiga. A instalação pelo lockfile passou com auditoria sem vulnerabilidades reportadas. O aviso de descontinuação do carregador legado do Drizzle Kit permanece.
 
-Tarefa seguinte: implementar os convites com verificação de destinatário e aceite transacional, e completar perfil e sessões no shell.
+O núcleo da fase 02 inclui perfil, preferências, sessões e convites. O aceite vincula o e-mail verificado e preserva a unicidade sob concorrência. Foram verificados onze testes em PostgreSQL e duas jornadas no Edge. [Evidência da fase 02](../reports/phase-02/verification.md)
+
+Tarefa seguinte: implementar o onboarding retomável e os cadastros operacionais.
