@@ -21,3 +21,5 @@ A fase 07 tem fluxo de recepção e retorno, com proteção em banco após check
 A fase 08 separa obrigação, recebimento, ajustes e estornos. O teste de recepção valida concorrência, parcelamento, desconto e estorno em PostgreSQL. [Evidência da fase 08](../reports/phase-08/verification.md)
 
 A fase 09 passou por 23 integrações com PostgreSQL e duas jornadas no Edge. Inclui chat com RLS por participante, avisos pessoais, compromissos, relatórios fechados pelo trabalhador e exportações auditadas. [Evidência da fase 09](../reports/phase-09/verification.md)
+
+A fase 10 foi verificada com 24 integrações e quatro jornadas no Edge. O operador gerencia contratos e suporte sem obter vínculo de clínica. O proprietário dispõe de exportação paginada mesmo com a operação suspensa. [Evidência da fase 10](../reports/phase-10/verification.md)

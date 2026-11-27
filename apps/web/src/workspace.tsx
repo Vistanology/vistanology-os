@@ -5,10 +5,11 @@ import { AccountPanel } from './account.js';
 import { ClinicPanel, noticeDestination } from './clinic.js';
 import type { ClinicMode } from './clinic.js';
 import { NoticePanel, PersonalAgenda } from './communication.js';
+import { PlatformPanel, SubscriptionPanel } from './platform.js';
 import { CreateInvitation, Inbox } from './invitations.js';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
-const sections = [['organizations', 'Estabelecimentos'], ['account', 'Conta'], ['invitations', 'Convites'], ['notices', 'Notificações'], ['agenda', 'Compromissos']] as const;
+const sections = [['organizations', 'Estabelecimentos'], ['account', 'Conta'], ['invitations', 'Convites'], ['notices', 'Notificações'], ['agenda', 'Compromissos'], ['platform', 'Administração Vistanology']] as const;
 
 export function Workspace({ user, onLogout, onProfile }: {
   user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
@@ -18,6 +19,8 @@ export function Workspace({ user, onLogout, onProfile }: {
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [noticeOrg, setNoticeOrg] = useState('');
+  const [subscription, setSubscription] = useState<string | null>(null);
+  const [operator, setOperator] = useState(false);
   const [initial, setInitial] = useState<{ mode: ClinicMode; resource: string }>();
   const [reload, setReload] = useState(0);
   const [section, setSection] = useState<typeof sections[number][0]>('organizations');
@@ -31,6 +34,13 @@ export function Workspace({ user, onLogout, onProfile }: {
       });
     return () => controller.abort();
   }, [reload]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void request<{ allowed: boolean }>('/platform/access', 'GET', undefined, controller.signal)
+      .then((result) => setOperator(result.allowed)).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   async function open(organization: Organization, destination?: { mode: ClinicMode; resource: string }) {
     setActive(null);
@@ -67,13 +77,14 @@ export function Workspace({ user, onLogout, onProfile }: {
         <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
       </header>
       <nav className="workspace-navigation" aria-label="Central pessoal">
-        {sections.map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
+        {sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
           onClick={() => { setSection(id); setLoadError(''); }} disabled={busy}>{label}</button>)}
       </nav>
       <main className="workspace-content">
         {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
         {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
         {section === 'agenda' && <PersonalAgenda />}
+        {section === 'platform' && operator && <PlatformPanel />}
         {section === 'notices' && <>
           <h1>Central de notificações</h1>
           <label>Estabelecimento<select value={noticeOrg} onChange={(event) => setNoticeOrg(event.target.value)}>
@@ -86,7 +97,9 @@ export function Workspace({ user, onLogout, onProfile }: {
             if (organization) void open(organization, { mode: noticeDestination[category], resource });
           }} />}
         </>}
-        {section === 'organizations' && !active && <>
+        {section === 'organizations' && subscription && <SubscriptionPanel key={subscription} organizationId={subscription}
+          onClose={() => setSubscription(null)} />}
+        {section === 'organizations' && !active && !subscription && <>
         <h1>Meus estabelecimentos</h1>
         <p className="summary">{user.name} · {user.email}</p>
         {organizations === null && !loadError && <p role="status">Carregando estabelecimentos…</p>}
@@ -98,17 +111,23 @@ export function Workspace({ user, onLogout, onProfile }: {
               const enabled = organization.products.includes('vista-saude');
               return <li key={organization.id}>
                 <div><strong>{organization.name}</strong><span>{enabled ? 'Vista Saúde' : 'Acesso indisponível'}</span></div>
-                {enabled && <button type="button" className="organization-action" disabled={busy}
-                  aria-label={'Abrir ' + organization.name} onClick={() => void open(organization)}>Abrir</button>}
+                <div className="clinic-actions">
+                  {enabled && <button type="button" className="organization-action" disabled={busy}
+                    aria-label={'Abrir ' + organization.name} onClick={() => void open(organization)}>Abrir</button>}
+                  {organization.canManageSubscription && <button type="button" className="secondary" disabled={busy}
+                    onClick={() => setSubscription(organization.id)}>Assinatura e recuperação</button>}
+                </div>
               </li>;
             })}
           </ul>
         )}
         </>}
-        {section === 'organizations' && active && <section className="active-organization" aria-label="Estabelecimento em uso">
+        {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <button className="secondary" type="button" onClick={() => setActive(null)}>Trocar estabelecimento</button>
           <h1>{active.name}</h1>
           <p>Vista Saúde · {active.timeZone}</p>
+          {organizations?.find((entry) => entry.id === active.id)?.canManageSubscription &&
+            <button className="secondary" type="button" onClick={() => setSubscription(active.id)}>Assinatura e recuperação</button>}
           <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} />
           {active.canInvite && <CreateInvitation key={'invite-' + active.id} organizationId={active.id} />}
         </section>}

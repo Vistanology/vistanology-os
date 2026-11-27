@@ -1,5 +1,5 @@
 # Próximos passos
 
-1. Isolar administração comercial da operação clínica. Implementar contratos independentes por produto, ativações, limites, recursos, pagamentos de assinatura, suporte e recuperação controlada.
-2. Implementar instalação, atualização, funcionamento básico offline, push e revisão responsiva.
-3. Resolver as lacunas registradas no [estado](IMPLEMENTATION_STATUS.md), validar a restauração do PostgreSQL e consolidar a demonstração sintética.
+1. Validar PWA instalada, atualização, modo offline, Web Push opcional e acessibilidade por teclado em diferentes larguras.
+2. Fechar lacunas de equipe, configurações e agenda registradas no [estado](IMPLEMENTATION_STATUS.md).
+3. Fazer a revisão integrada, testar a restauração do PostgreSQL e consolidar os dados sintéticos da demonstração.

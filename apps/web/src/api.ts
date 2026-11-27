@@ -6,6 +6,7 @@ export type Organization = {
   slug: string;
   timeZone: string;
   products: string[];
+  canManageSubscription: boolean;
 };
 
 export class ApiError extends Error {

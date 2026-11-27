@@ -36,6 +36,10 @@ async function ensureSpecialty(tx: Transaction, organizationId: string, name: st
 export function readClinic(db: Database, actorId: string, organizationId: string) {
   return withOrganization(db, actorId, organizationId, organizationPermissions.view, async (tx, organization, grants) => {
     const canConfigure = grants.has(organizationPermissions.configureClinic);
+    const { rows: [options] } = await tx.execute<{ chat: boolean; web: boolean; queue: boolean }>(sql`
+      select vista_private.feature_enabled(${organizationId}, 'staff-chat') as chat,
+        vista_private.feature_enabled(${organizationId}, 'public-booking') as web,
+        vista_private.feature_enabled(${organizationId}, 'waiting-list') as queue`);
     const [settings] = await tx.select().from(clinicSettings).where(eq(clinicSettings.organizationId, organizationId));
     const catalog = await tx.select({ id: specialties.id, name: specialties.name }).from(specialties)
       .where(eq(specialties.organizationId, organizationId)).orderBy(specialties.name);
@@ -56,7 +60,9 @@ export function readClinic(db: Database, actorId: string, organizationId: string
       canUseAgenda: grants.has(organizationPermissions.agendaManage),
       canUseReception: grants.has(organizationPermissions.receptionView) || grants.has(organizationPermissions.encounterOwn),
       canUseFinance: grants.has(organizationPermissions.financeRead),
-      canUseChat: grants.has(organizationPermissions.chatUse),
+      canUseChat: grants.has(organizationPermissions.chatUse) && (options?.chat ?? false),
+      canEnableOnline: canConfigure && (options?.web ?? false),
+      canUseWaitlist: grants.has(organizationPermissions.agendaManage) && (options?.queue ?? false),
       canUseReports: grants.has(organizationPermissions.reportRead),
       canUseAudit: grants.has(organizationPermissions.auditRead),
       configured: settings?.step === 7,

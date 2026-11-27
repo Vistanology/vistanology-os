@@ -1238,3 +1238,85 @@ describe('comunicação, relatórios e auditoria', () => {
     ]));
   });
 });
+describe('administração comercial', () => {
+  it('ativa produto, limita recursos, separa pagamentos e permite recuperação somente ao proprietário', async () => {
+    const operator = await credentials(demo.operator.email);
+    const owner = await credentials(demo.professional.email);
+    const outside = await credentials(demo.receptionist.email);
+    const root = '/api/platform';
+    expect((await server.inject({ url: root, headers: owner })).statusCode).toBe(403);
+    const allowed = await server.inject({ url: root, headers: operator });
+    expect(allowed.statusCode, allowed.payload).toBe(200);
+    expect(allowed.json()).toMatchObject({ products: expect.arrayContaining([expect.objectContaining({ code: 'vista-saude' }),
+      expect.objectContaining({ code: 'vista-finance' })]), queue: { pending: expect.any(Number), failed: expect.any(Number) } });
+
+    const creation = await server.inject({ method: 'POST', url: root + '/organizations', headers: operator, payload: {
+      name: 'Clínica Comercial Sintética', slug: 'comercial-' + randomUUID(), ownerEmail: demo.professional.email,
+      category: 'clinica_pequena', timeZone: 'America/Sao_Paulo',
+    } });
+    expect(creation.statusCode, creation.payload).toBe(200);
+    const id = creation.json<{ id: string }>().id;
+    const commercial = root + '/organizations/' + id;
+    const clinic = '/api/organizations/' + id;
+    const change = async (payload: object, code = 200) => {
+      const response = await server.inject({ method: 'POST', url: commercial, headers: operator, payload });
+      expect(response.statusCode, response.payload).toBe(code);
+      return response.json<{ id: string }>().id;
+    };
+    const activation = { type: 'organization', category: 'autonomo_plus', status: 'active' };
+    await change(activation, 409);
+    expect((await server.inject({ url: clinic + '/clinic', headers: owner })).statusCode).toBe(404);
+    expect((await server.inject({ url: clinic + '/subscription', headers: owner })).statusCode).toBe(200);
+    expect((await server.inject({ url: clinic + '/subscription', headers: operator })).statusCode).toBe(404);
+
+    const terms = { type: 'contract', contractId: null, status: 'active', enabled: true,
+      startsAt: '2025-01-01T03:00:00.000Z', endsAt: null, implementationCents: 20000,
+      monthlyCents: 15000, discountCents: 1500, notes: null };
+    const contract = await change({ ...terms, product: 'vista-saude' });
+    await change({ ...terms, product: 'vista-finance', enabled: false });
+    await change(activation);
+    expect((await server.inject({ url: clinic + '/clinic', headers: owner })).statusCode).toBe(200);
+    expect((await server.inject({ url: clinic + '/clinic', headers: operator })).statusCode).toBe(404);
+    const tenantList = await server.inject({ url: '/api/organizations', headers: owner });
+    expect(tenantList.json()).toContainEqual(expect.objectContaining({ id, products: ['vista-saude'], canManageSubscription: true }));
+
+    await change({ type: 'limits', users: 1, professionals: 1 });
+    const limited = await server.inject({ method: 'POST', url: clinic + '/invitations', headers: owner,
+      payload: { email: demo.receptionist.email, role: 'reception' } });
+    expect(limited.statusCode, limited.payload).toBe(200);
+    const invite = limited.json<{ id: string }>().id;
+    const denied = await server.inject({ method: 'POST', url: '/api/account/invitations/' + invite + '/accept', headers: outside });
+    expect(denied.statusCode, denied.payload).toBe(409);
+    await change({ type: 'limits', users: 2, professionals: 1 });
+    expect((await server.inject({ method: 'POST', url: '/api/account/invitations/' + invite + '/accept', headers: outside })).statusCode).toBe(200);
+
+    await change({ type: 'feature', name: 'staff-chat', enabled: false });
+    expect((await server.inject({ url: clinic + '/chat', headers: owner })).statusCode).toBe(403);
+    expect((await server.inject({ url: clinic + '/clinic', headers: owner })).json()).toMatchObject({ canUseChat: false });
+    await change({ type: 'feature', name: 'staff-chat', enabled: true });
+    expect((await server.inject({ url: clinic + '/chat', headers: owner })).statusCode).toBe(200);
+
+    const payment = { type: 'payment', contractId: contract, product: 'vista-saude', amountCents: 13500,
+      kind: 'monthly', effectiveDate: '2025-01-08', reference: 'Recibo sintético', key: randomUUID() };
+    const receipts = await Promise.all([change(payment), change(payment)]);
+    expect(receipts[0]).toBe(receipts[1]);
+    const support = await server.inject({ method: 'POST', url: clinic + '/subscription/support', headers: owner,
+      payload: { title: 'Ajuste comercial de demonstração' } });
+    expect(support.statusCode, support.payload).toBe(200);
+    await change({ type: 'support', ticketId: support.json<{ id: string }>().id });
+    const details = await server.inject({ url: commercial, headers: operator });
+    expect(details.statusCode, details.payload).toBe(200);
+    expect(details.json()).toMatchObject({ contracts: expect.arrayContaining([expect.objectContaining({ id: contract, monthlyCents: 15000 })]),
+      payments: [{ id: receipts[0], amountCents: 13500 }], support: [{ status: 'resolved' }] });
+    expect((await server.inject({ url: clinic + '/finance', headers: owner })).json()).toMatchObject({ items: [] });
+    await admin.db.insert(schema.patients).values({ organizationId: id, name: 'Paciente Sintético Comercial', creationKey: randomUUID() });
+    await change({ ...activation, status: 'suspended' });
+    expect((await server.inject({ url: clinic + '/patients', headers: owner })).statusCode).toBe(404);
+    const exportUrl = clinic + '/subscription/export?dataset=patients';
+    const file = await server.inject({ url: exportUrl, headers: owner });
+    expect(file.statusCode, file.payload).toBe(200);
+    expect(file.json()).toMatchObject({ entries: [{ name: 'Paciente Sintético Comercial' }], next: null });
+    expect((await server.inject({ url: exportUrl, headers: outside })).statusCode).toBe(404);
+    expect((await server.inject({ url: exportUrl, headers: operator })).statusCode).toBe(404);
+  });
+});

@@ -25,6 +25,8 @@ type ClinicData = {
   canUseReception: boolean;
   canUseFinance: boolean;
   canUseChat: boolean;
+  canEnableOnline: boolean;
+  canUseWaitlist: boolean;
   canUseReports: boolean;
   canUseAudit: boolean;
   configured: boolean;
@@ -86,9 +88,9 @@ export function ClinicPanel({ organizationId, initial }: {
       {clinic.canUseAgenda && mode !== 'agenda' && <button className="secondary" type="button" onClick={() => setMode('agenda')}>Agenda</button>}
       {clinic.canUseReception && mode !== 'reception' && <button className="secondary" type="button" onClick={() => setMode('reception')}>Recepção</button>}
       {clinic.canUseFinance && mode !== 'finance' && <button className="secondary" type="button" onClick={() => setMode('finance')}>Financeiro</button>}
-      {clinic.canUseAgenda && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
+      {clinic.canUseWaitlist && mode !== 'waitlist' && <button className="secondary" type="button" onClick={() => setMode('waitlist')}>Lista de espera</button>}
       {clinic.canConfigure && mode !== 'insurance' && <button className="secondary" type="button" onClick={() => setMode('insurance')}>Convênios</button>}
-      {clinic.canConfigure && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
+      {clinic.canEnableOnline && mode !== 'public' && <button className="secondary" type="button" onClick={() => setMode('public')}>Agendamento online</button>}
     </div>
     {mode === 'overview' && <div className="clinic-section">
       <div className="clinic-measures">

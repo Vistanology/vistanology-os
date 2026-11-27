@@ -14,3 +14,4 @@
 - Adicionados recepção, check-in, fila, confirmação de atendimento, retornos e avisos por SSE.
 - Adicionados obrigação financeira, recebimentos, ajustes, estornos e faturamento administrativo de convênios.
 - Adicionados comunicação interna, compromissos, avisos, relatórios mensais versionados e exportações com auditoria.
+- Adicionado painel comercial da Vistanology, com contratos, limites e recuperação durante suspensão.

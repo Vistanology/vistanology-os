@@ -13,6 +13,7 @@ import { registerInsurance } from './insurance.js';
 import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
 import { registerPublicBooking } from './public-booking.js';
+import { registerPlatform } from './platform.js';
 import { registerReception } from './reception.js';
 import { registerWaitlist } from './waitlist.js';
 
@@ -50,6 +51,10 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
     if (error instanceof Error && error.cause instanceof Error && 'constraint' in error.cause
       && error.cause.constraint === 'reception_booking_in_progress') {
       return reply.code(409).send({ message: 'A reserva já possui registro de recepção.' });
+    }
+    if (error instanceof Error && error.cause instanceof Error && 'constraint' in error.cause) {
+      if (error.cause.constraint === 'commercial_feature_disabled') return reply.code(409).send({ message: 'Este recurso está desabilitado no contrato.' });
+      if (error.cause.constraint === 'commercial_seat_limit') return reply.code(409).send({ message: 'O limite de vagas do contrato foi atingido.' });
     }
     if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23505') {
       return reply.code(409).send({ message: 'Já existe um registro com estes dados.' });
@@ -138,5 +143,6 @@ export function createServer({ db, auth, origin, publicSecret }: { db: Database;
   registerReception(app, db, auth, origin);
   registerFinance(app, db, auth, origin);
   registerCommunication(app, db, auth, origin);
+  registerPlatform(app, db, auth, origin);
   return app;
 }

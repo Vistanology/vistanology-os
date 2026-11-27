@@ -232,6 +232,27 @@
       "when": 1795797051725,
       "tag": "0032_personal_agenda",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795797179600,
+      "tag": "0033_platform_administration",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795797181148,
+      "tag": "0034_platform_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795797591346,
+      "tag": "0035_clinic_commercial_capabilities",
+      "breakpoints": true
     }
   ]
 }

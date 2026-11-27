@@ -82,7 +82,9 @@ export function listOrganizations(db: Database, actorId: string) {
     for (const row of rows) {
       await setOrganization(tx, row.id);
       const access = row.status === 'active' ? await rights(tx, row.id) : [];
-      entries.push({ ...row, products: access.map((entry) => entry.product) });
+      const { rows: [commercial] } = await tx.execute<{ allowed: boolean }>(sql`
+        select vista_private.clinic_can_manage_commercial(${row.id}) as allowed`);
+      entries.push({ ...row, products: access.map((entry) => entry.product), canManageSubscription: commercial?.allowed ?? false });
     }
     return entries;
   });
@@ -119,6 +121,11 @@ export async function withOrganization<T>(
     if (!access.some((right) => right.product === vistaSaude)) throw new AccessError('unavailable');
     const grants = new Set(authorized.map((row) => row.permission));
     if (!grants.has(permission)) throw new AccessError('missing-permission');
+    if (permission === organizationPermissions.chatUse) {
+      const { rows: [feature] } = await tx.execute<{ enabled: boolean }>(sql`
+        select vista_private.feature_enabled(${organizationId}, 'staff-chat') as enabled`);
+      if (!feature?.enabled) throw new AccessError('missing-permission');
+    }
     return operation(tx, organization, grants);
   });
 }

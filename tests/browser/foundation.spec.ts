@@ -13,6 +13,8 @@ const test = base.extend<{ clinic: Awaited<ReturnType<typeof createClinicFixture
     if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Use o servidor local de testes.');
     const admin = connect(databaseConfig('migration', true));
     try {
+      // Browsers share the loopback address in vista_test.
+      await admin.pool.query("DELETE FROM auth_rate_limit WHERE key LIKE '127.0.0.1|%'");
       const [owner] = await admin.db.select({ id: user.id }).from(user).where(eq(user.email, demo.professional.email));
       if (!owner) throw new Error('Conta demonstrativa ausente.');
       const fixture = await createClinicFixture(admin.db, owner.id);
@@ -37,8 +39,9 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => join('reports', ['chat', 'relatorios', 'auditoria', 'compromissos'].includes(name)
-    ? 'phase-09' : 'phase-08', testInfo.project.name + '-' + name + '.png');
+  const evidence = (name: string) => ['chat', 'relatorios', 'auditoria', 'compromissos'].includes(name)
+    ? join('reports', 'phase-09', testInfo.project.name + '-' + name + '.png')
+    : join('test-results', 'journey', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.screenshot({ path: evidence('login') });
