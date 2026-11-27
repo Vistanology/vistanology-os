@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto';
+import Fastify, { LogController } from 'fastify';
+import { z } from 'zod';
+import { fromNodeHeaders } from 'better-auth/node';
+import { AccessError, listOrganizations, readOrganization, renameOrganization } from '../../../packages/foundation/src/index.js';
+import type { Auth, Database } from '../../../packages/foundation/src/index.js';
+
+const organizationParams = z.object({ organizationId: z.uuid() });
+const renameBody = z.strictObject({ name: z.string().trim().min(2).max(120) });
+
+export function createServer({ db, auth, origin }: { db: Database; auth: Auth; origin: string }) {
+  const app = Fastify({
+    requestIdHeader: false,
+    genReqId: () => randomUUID(),
+    bodyLimit: 32_768,
+    logController: new LogController({ disableRequestLogging: true }),
+  });
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Referrer-Policy', 'no-referrer');
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AccessError) {
+      const missing = error.reason === 'missing-permission';
+      return reply.code(missing ? 403 : 404).send({
+        message: missing ? 'Você não tem permissão para esta ação.' : 'O estabelecimento está indisponível.',
+      });
+    }
+    const status = error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number'
+      ? error.statusCode : 500;
+    if (status < 500) return reply.code(status).send({ message: 'A solicitação não pôde ser processada.' });
+    request.log.error({ requestId: request.id }, 'Falha não tratada na API');
+    return reply.code(500).send({ message: 'Ocorreu um erro ao processar a solicitação.' });
+  });
+
+  app.get('/api/health', async (_request, reply) => {
+    try {
+      await db.$client.query('SELECT 1');
+      return { status: 'ok' };
+    } catch {
+      return reply.code(503).send({ status: 'unavailable' });
+    }
+  });
+
+  app.route({
+    method: ['GET', 'POST'],
+    url: '/api/auth/*',
+    handler: async (request, reply) => {
+      const headers = fromNodeHeaders(request.headers);
+      headers.delete('content-length');
+      headers.set('x-vista-peer-ip', request.ip);
+      const url = new URL(request.url, origin);
+      if (url.origin !== origin) return reply.code(400).send();
+      const response = await auth.handler(new Request(url, {
+        method: request.method, headers,
+        body: request.method === 'POST' && request.body ? JSON.stringify(request.body) : undefined,
+      }));
+      for (const [key, value] of response.headers) {
+        if (key !== 'set-cookie') reply.header(key, value);
+      }
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length) reply.header('Set-Cookie', cookies);
+      return reply.code(response.status).send(response.body ? await response.text() : null);
+    },
+  });
+
+  app.get('/api/organizations', async (request, reply) => {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    if (!session?.user.emailVerified) return reply.code(401).send({ message: 'Entre para continuar.' });
+    return listOrganizations(db, session.user.id);
+  });
+
+  app.get('/api/organizations/:organizationId', async (request, reply) => {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    if (!session?.user.emailVerified) return reply.code(401).send({ message: 'Entre para continuar.' });
+    const params = organizationParams.safeParse(request.params);
+    if (!params.success) return reply.code(404).send({ message: 'O estabelecimento está indisponível.' });
+    return readOrganization(db, session.user.id, params.data.organizationId);
+  });
+
+  app.patch('/api/organizations/:organizationId', async (request, reply) => {
+    if (request.headers.origin !== origin) return reply.code(403).send({ message: 'Origem inválida.' });
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    if (!session?.user.emailVerified) return reply.code(401).send({ message: 'Entre para continuar.' });
+    const params = organizationParams.safeParse(request.params);
+    if (!params.success) return reply.code(404).send({ message: 'O estabelecimento está indisponível.' });
+    const body = renameBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ message: 'Informe um nome com 2 a 120 caracteres.' });
+    return renameOrganization(db, session.user.id, params.data.organizationId, body.data.name, request.id);
+  });
+
+  return app;
+}

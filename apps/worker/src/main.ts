@@ -1,0 +1,24 @@
+import { setTimeout } from 'node:timers/promises';
+import { connect, databaseConfig, processEvent } from '../../../packages/foundation/src/index.js';
+
+const connection = connect(databaseConfig('worker', process.env.VISTA_TEST === '1'));
+let running = true;
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => { running = false; });
+}
+
+console.log('Worker da Vistanology iniciado.');
+try {
+  while (running) {
+    try {
+      const result = await processEvent(connection.db);
+      if (result === 'idle') await setTimeout(750);
+      if (result === 'failed') console.error('Um evento atingiu o estado de falha permanente.');
+    } catch {
+      console.error('Falha no processamento da fila. Nova tentativa em cinco segundos.');
+      await setTimeout(5_000);
+    }
+  }
+} finally {
+  await connection.close();
+}

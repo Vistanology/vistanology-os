@@ -1,0 +1,45 @@
+{
+  "name": "vistanology-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "^26.13.0",
+    "npm": "^11.20.0"
+  },
+  "scripts": {
+    "db:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/postgres-local.ps1",
+    "db:migrate": "tsx scripts/database.ts migrate",
+    "db:seed": "tsx scripts/database.ts seed",
+    "db:check": "drizzle-kit check",
+    "dev:api": "tsx watch apps/api/src/main.ts",
+    "serve:api": "tsx apps/api/src/main.ts",
+    "dev:worker": "tsx watch apps/worker/src/main.ts",
+    "dev:web": "npm run dev --workspace @vistanology/web",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && npm run build --workspace @vistanology/web",
+    "test": "vitest run",
+    "test:e2e": "npm run db:migrate -- --test && npm run db:seed -- --test && playwright test"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
+    "eslint": "10.15.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "drizzle-kit": "0.31.11"
+  }
+}

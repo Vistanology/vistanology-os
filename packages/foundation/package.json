@@ -1,0 +1,18 @@
+{
+  "name": "@vistanology/foundation",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "zod": "4.6.7",
+    "@better-auth/drizzle-adapter": "1.7.28",
+    "better-auth": "1.7.28"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

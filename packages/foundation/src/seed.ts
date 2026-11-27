@@ -1,0 +1,105 @@
+import { randomBytes } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
+import { organizationPermissions, vistaSaude } from './access.js';
+import type { Auth } from './auth.js';
+import type { Database } from './database.js';
+import * as schema from './schema.js';
+
+type FixtureUser = { name: string; email: string };
+
+export async function demoCredentials(directory: string, isTest: boolean) {
+  await mkdir(directory, { recursive: true });
+  const file = join(directory, isTest ? 'demo-test-password.txt' : 'demo-password.txt');
+  try {
+    await writeFile(file, randomBytes(24).toString('base64url'), { flag: 'wx', mode: 0o600 });
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+  }
+  return { file, password: await readFile(file, 'utf8') };
+}
+
+export async function fixtureIdentity(admin: Database, auth: Auth, person: FixtureUser, password: string) {
+  const [existing] = await admin.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, person.email));
+  if (existing) return existing.id;
+  const result = await auth.api.signUpEmail({ body: { ...person, password } });
+  await admin.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, result.user.id));
+  return result.user.id;
+}
+
+export const demo = {
+  professional: { name: 'Alex Jornada', email: 'alex@vista-demo.test' },
+  receptionist: { name: 'Rita Agenda', email: 'rita@vista-demo.test' },
+  operator: { name: 'Operação Vistanology', email: 'operacao@vista-demo.test' },
+  cali: { slug: 'cali-saude', name: 'Cali Saúde' },
+  missFortune: { slug: 'miss-fortune-saude', name: 'Miss Fortune Saúde' },
+};
+
+export async function seedDemo(admin: Database, auth: Auth, password: string) {
+  const professional = await fixtureIdentity(admin, auth, demo.professional, password);
+  const receptionist = await fixtureIdentity(admin, auth, demo.receptionist, password);
+  const operator = await fixtureIdentity(admin, auth, demo.operator, password);
+  return admin.transaction(async (tx) => {
+    await tx.insert(schema.products).values({ code: vistaSaude, name: 'Vista Saúde' }).onConflictDoNothing();
+    await tx.insert(schema.permissions).values([
+      { code: organizationPermissions.view, description: 'Visualizar a organização' },
+      { code: organizationPermissions.rename, description: 'Alterar o nome da organização' },
+    ]).onConflictDoNothing();
+    await tx.insert(schema.platformGrants).values({ userId: operator, permission: 'platform.organizations.manage' }).onConflictDoNothing();
+
+    const fixtures = [
+      { ...demo.cali, assignments: [[professional, 'owner'], [receptionist, 'reception']] },
+      { ...demo.missFortune, assignments: [[professional, 'professional']] },
+    ];
+    const ids: Record<string, string> = {};
+
+    for (const fixture of fixtures) {
+      await tx.insert(schema.organizations).values({
+        slug: fixture.slug, name: fixture.name, category: 'clinica_pequena', timeZone: 'America/Sao_Paulo',
+      }).onConflictDoNothing({ target: schema.organizations.slug });
+      const [organization] = await tx.select().from(schema.organizations).where(eq(schema.organizations.slug, fixture.slug));
+      if (!organization) throw new Error('A organização demonstrativa não foi registrada.');
+      ids[fixture.slug] = organization.id;
+
+      const organizationId = organization.id;
+      const [entitlement] = await tx.select().from(schema.entitlements).where(eq(schema.entitlements.organizationId, organizationId));
+      if (!entitlement) {
+        const [contract] = await tx.insert(schema.contracts).values({
+          organizationId, product: vistaSaude, status: 'active', startsAt: new Date('2025-01-01T00:00:00Z'),
+        }).returning({ id: schema.contracts.id });
+        if (!contract) throw new Error('O contrato demonstrativo não foi registrado.');
+        await tx.insert(schema.entitlements).values({ organizationId, product: vistaSaude, contractId: contract.id, status: 'active' });
+      }
+
+      await tx.insert(schema.roles).values([
+        { organizationId, code: 'owner', name: 'Proprietário' },
+        { organizationId, code: 'administrator', name: 'Administrador' },
+        { organizationId, code: 'manager', name: 'Gerente' },
+        { organizationId, code: 'professional', name: 'Profissional de saúde' },
+        { organizationId, code: 'reception', name: 'Recepcionista' },
+        { organizationId, code: 'finance', name: 'Financeiro' },
+        { organizationId, code: 'assistant', name: 'Auxiliar' },
+      ]).onConflictDoNothing();
+      const organizationRoles = await tx.select().from(schema.roles).where(eq(schema.roles.organizationId, organizationId));
+      const grants = organizationRoles.flatMap((role) => {
+        const view = { organizationId, roleId: role.id, permission: organizationPermissions.view };
+        return role.code === 'owner' ? [view, { ...view, permission: organizationPermissions.rename }] : [view];
+      });
+      await tx.insert(schema.rolePermissions).values(grants).onConflictDoNothing();
+
+      for (const [userId, roleCode] of fixture.assignments) {
+        const role = organizationRoles.find((item) => item.code === roleCode);
+        if (!userId || !role) throw new Error('Vínculo demonstrativo inválido.');
+        await tx.insert(schema.memberships).values({ organizationId, userId }).onConflictDoNothing();
+        const members = await tx.select().from(schema.memberships).where(eq(schema.memberships.organizationId, organizationId));
+        const member = members.find((item) => item.userId === userId);
+        if (!member) throw new Error('O vínculo demonstrativo não foi registrado.');
+        await tx.insert(schema.membershipRoles).values({
+          organizationId, membershipId: member.id, roleId: role.id,
+        }).onConflictDoNothing();
+      }
+    }
+    return { ids, professional, receptionist, operator };
+  });
+}

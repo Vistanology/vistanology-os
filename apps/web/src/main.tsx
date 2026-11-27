@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ApiError, request } from './api.js';
+import type { Identity } from './api.js';
+import { AuthPanel } from './auth.js';
+import { Workspace } from './workspace.js';
+import './style.css';
+
+function App() {
+  const [user, setUser] = useState<Identity | null>();
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (window.location.pathname === '/redefinir-senha') {
+      setUser(null);
+      return () => controller.abort();
+    }
+    request<{ user: Identity } | null>('/auth/get-session', 'GET', undefined, controller.signal)
+      .then((session) => setUser(session?.user ?? null))
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 401) setUser(null);
+        else setError(true);
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (error) return <main className="service-message"><p role="alert">Não foi possível conectar à Vistanology.</p>
+    <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Tentar novamente</button></main>;
+  if (user === undefined) return <main className="service-message" role="status">Verificando sua sessão…</main>;
+  return user ? <Workspace key={user.id} user={user} onLogout={() => setUser(null)} /> : <AuthPanel onLogin={setUser} />;
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('A aplicação não encontrou sua raiz.');
+createRoot(root).render(<App />);

@@ -1,5 +1,9 @@
 # Continuidade
 
-A autorização está na [Ordem 001](IMPLEMENTATION_ORDER_001.md). Use a pasta do projeto `vistanology-os`. Consulte [estado atual](IMPLEMENTATION_STATUS.md), [próximos passos](NEXT_STEPS.md) e `git log -1 --oneline`.
+O commit documental `0e91e24` preserva o Master Prompt e a aprovação. Use `git log -1 --oneline` para identificar o checkpoint atual. Consulte a [Ordem 001](IMPLEMENTATION_ORDER_001.md), o [estado](IMPLEMENTATION_STATUS.md), a [matriz](REQUIREMENTS_TRACEABILITY.md) e os [próximos passos](NEXT_STEPS.md).
 
-O checkpoint inicial preserva o escopo e o plano. Os comandos de execução entram no README à medida que forem verificados.
+O Windows usa PostgreSQL oficial portátil 18.7 em `127.0.0.1:55432`. O README explica instalação, uso e testes. A fundação inclui login, recuperação, duas clínicas sintéticas, contexto transacional RLS e consumo persistente do evento de alteração de nome da organização. A suíte de nove integrações aplica as migrations em `vista_test`. O Playwright percorre autenticação e troca de clínica no Edge em 1440 e 390 px. Os resultados e screenshots estão em `reports/phase-01/`.
+
+Falhas resolvidas nesta fase: concorrência dos clientes de teste com o limite de login e um esbuild transitivo em versão antiga. A instalação pelo lockfile passou com auditoria sem vulnerabilidades reportadas. O aviso de descontinuação do carregador legado do Drizzle Kit permanece.
+
+Tarefa seguinte: implementar os convites com verificação de destinatário e aceite transacional, e completar perfil e sessões no shell.

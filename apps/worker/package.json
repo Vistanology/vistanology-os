@@ -1,0 +1,8 @@
+{
+  "name": "@vistanology/worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vistanology/foundation": "*"
+  }
+}
