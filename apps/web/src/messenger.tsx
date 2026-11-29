@@ -57,6 +57,7 @@ export function ChatPanel({ organizationId, initialThread, accountId, timeZone }
     if (!thread) return;
     const control = new AbortController();
     const generation = epoch.current;
+    const queryGeneration = queryEpoch.current;
     let running = false;
     setLoading(true);
     const sync = async () => {
@@ -64,7 +65,7 @@ export function ChatPanel({ organizationId, initialThread, accountId, timeZone }
       running = true;
       try {
         const result = await request<History>(path + '/' + thread + '?query=' + encodeURIComponent(search), 'GET', undefined, control.signal);
-        if (control.signal.aborted || generation !== epoch.current) return;
+        if (control.signal.aborted || generation !== epoch.current || queryGeneration !== queryEpoch.current) return;
         const node = viewport.current;
         if (!node || node.scrollHeight - node.scrollTop - node.clientHeight < 70) scroll.current = { mode: 'bottom' };
         setHistory(previous => {
@@ -76,7 +77,7 @@ export function ChatPanel({ organizationId, initialThread, accountId, timeZone }
         const last = result.entries.at(-1);
         if (!search && last) await request(path + '/' + thread + '/read', 'PATCH', { through: last.sequence }, control.signal);
       } catch (failure) {
-        if (!control.signal.aborted && generation === epoch.current) {
+        if (!control.signal.aborted && generation === epoch.current && queryGeneration === queryEpoch.current) {
           setLoading(false); setError(failureMessage(failure));
           if (failure instanceof ApiError && [401, 403, 404].includes(failure.status)) setHistory(empty());
         }
@@ -103,6 +104,7 @@ export function ChatPanel({ organizationId, initialThread, accountId, timeZone }
     pending.current = null; scroll.current = { mode: 'bottom' }; setThread(id);
   }
   function changeSearch(value: string) {
+    if (value === search) return;
     queryEpoch.current++;
     for (const control of reads.current) control.abort();
     reads.current.clear();
@@ -125,12 +127,15 @@ export function ChatPanel({ organizationId, initialThread, accountId, timeZone }
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const generation = epoch.current;
+    const submittedQuery = queryEpoch.current;
     setBusy(true); setError('');
     try {
       pending.current ??= crypto.randomUUID();
       await request(path + '/' + thread, 'POST', { message: draft, key: pending.current });
       if (generation !== epoch.current) return;
-      pending.current = null; setDraft(''); changeSearch('');
+      pending.current = null; setDraft('');
+      if (submittedQuery !== queryEpoch.current) return;
+      changeSearch('');
       const queryGeneration = queryEpoch.current;
       const latest = await request<History>(path + '/' + thread);
       if (generation !== epoch.current || queryGeneration !== queryEpoch.current) return;

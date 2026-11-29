@@ -45,3 +45,13 @@ A galeria progressiva agora tem 30 capturas, sendo 22 da Horizonte e 8 de fixtur
 ## Pacientes Pro — lote inicial
 
 37 unitários/integração em 17,78s e 8 E2E em 44s passaram. Nova integração sem mocks comprova50+11 registros sem duplicar, ordenação global, contato e escopo por organização. Duas novas jornadas testam paginação, ordenação, busca, cadastro/histórico e largura 320 no mobile; CSV/XLSX continua na jornada completa. Galeria progressiva regenerada: 32 capturas e 2 comparações da semana. Detalhe financeiro/retornos/convênio, edição concorrente e filtros adicionais continuam pendentes; não há abas falsas.
+
+## Hub OS e onboarding — checkpoint progressivo
+
+8 E2E em 44,3s e 3 PWA em 12,8s passaram. Duas regressões adicionais do Messenger em 16,2s passaram após guarda de busca também no erro. Lint/typecheck/build/db:check passaram. O backend não mudou depois dos 37 unitários/integração. Uma falha intermediária revelou que resposta de envio podia limpar busca posterior; teste reforçado com POST real já persistido e resposta atrasada, sem conteúdo fictício.
+
+Captura completa deste lote em Edge, vista_dev, com validação de 10 larguras clínicas: 40 imagens, incluindo hub com recentes e onboarding nas duas aparências. Mesma base PostgreSQL de demonstração preservada; nenhuma etapa de onboarding foi submetida durante as fotos. Galeria e seu modal/filtro revalidados.
+
+Amostra exploratória em performance/exploratory-browser.json: somente cenário Horizonte, 4 contextos e Vite local aquecido, sem carga representativa ou contagem de SQL. p95 refere-se às respostas HTTP concluídas observadas, excluindo streams ainda abertos; heap é estimativa do navegador. Não usar essa amostra como benchmark de clínicas médias/grandes ou de produção.
+
+Preservação verificada: MASTER_PROMPT SHA256 FC6CA811ECE7D4D82C57D900C178616A5BA322B223036B9F3D9CE23763E86F66. Diretiva Aurora SHA256 3365A10FD217FE3E8A2EAB6870BB43CF7C2CCF429B3083B2C20F0065F51BAFEF, idêntica ao anexo original. Base 0342cb3 e galeria/ZIP V1.1 preservados. Ainda há requisitos pendentes no aceite.

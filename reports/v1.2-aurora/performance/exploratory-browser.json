@@ -1,0 +1,57 @@
+{
+  "capturedAt": "2026-11-29T20:42:45.982Z",
+  "environment": "Windows / Edge / Vite development / vista_dev",
+  "scope": "Single Horizonte scenario, four independent contexts. Includes login, navigation, calendar, switches and setup. Not a load or SQL benchmark.",
+  "limitations": [
+    "No medium/large clinic volume",
+    "No SQL query count",
+    "JS heap is browser estimate, not OS or server memory",
+    "Warm local server; not production build"
+  ],
+  "measurements": [
+    {
+      "device": "desktop",
+      "appearance": "light",
+      "domContentLoadedMilliseconds": 408.59999999403954,
+      "browserJSHeapBytes": 23501811,
+      "switchMilliseconds": 120,
+      "requestCount": 97,
+      "apiRequestCount": 36,
+      "apiObservedCount": 24,
+      "apiResponseP95Milliseconds": 92.796
+    },
+    {
+      "device": "desktop",
+      "appearance": "night",
+      "domContentLoadedMilliseconds": 61.60000002384186,
+      "browserJSHeapBytes": 26447410,
+      "switchMilliseconds": 125,
+      "requestCount": 156,
+      "apiRequestCount": 36,
+      "apiObservedCount": 29,
+      "apiResponseP95Milliseconds": 28.379
+    },
+    {
+      "device": "mobile",
+      "appearance": "light",
+      "domContentLoadedMilliseconds": 74.59999999403954,
+      "browserJSHeapBytes": 27333451,
+      "switchMilliseconds": 127,
+      "requestCount": 156,
+      "apiRequestCount": 36,
+      "apiObservedCount": 29,
+      "apiResponseP95Milliseconds": 26.691
+    },
+    {
+      "device": "mobile",
+      "appearance": "night",
+      "domContentLoadedMilliseconds": 69,
+      "browserJSHeapBytes": 28859691,
+      "switchMilliseconds": 120,
+      "requestCount": 158,
+      "apiRequestCount": 38,
+      "apiObservedCount": 29,
+      "apiResponseP95Milliseconds": 27.428
+    }
+  ]
+}

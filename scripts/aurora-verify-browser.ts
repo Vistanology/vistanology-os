@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { localDirectory } from '../packages/foundation/src/config.js';
 
 const root = 'reports/v1.2-aurora';
-const scenario = JSON.parse(await readFile('reports/visual-review-0342cb3/scenario.json', 'utf8')) as { name: string; organizationId: string; today: string; weekStart: string };
+const scenario = JSON.parse(await readFile('reports/visual-review-0342cb3/scenario.json', 'utf8')) as { name: string; organizationId: string; today: string; weekStart: string; onboardingName: string; onboardingId: string };
 const password = await readFile(join(localDirectory(), 'demo-password.txt'), 'utf8');
 const browser = await chromium.launch({ channel: 'msedge' });
 const results: object[] = [];
 const errors: string[] = [];
+const measurements: object[] = [];
+await mkdir(join(root, 'performance'), { recursive: true });
 let authentication: Cookie[] = [];
 try {
   for (const { mobile, appearance } of [{ mobile: false, appearance: 'light' }, { mobile: false, appearance: 'night' }, { mobile: true, appearance: 'light' }, { mobile: true, appearance: 'night' }]) {
@@ -17,6 +19,15 @@ try {
     const context = await browser.newContext({ viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 900 }, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
+    const durations: number[] = [];
+    let requestCount = 0;
+    let apiRequestCount = 0;
+    page.on('request', request => { requestCount++; if (new URL(request.url()).pathname.startsWith('/api/')) apiRequestCount++; });
+    page.on('requestfinished', request => {
+      if (!new URL(request.url()).pathname.startsWith('/api/')) return;
+      const timing = request.timing();
+      if (timing.requestStart >= 0 && timing.responseEnd >= timing.requestStart) durations.push(timing.responseEnd - timing.requestStart);
+    });
     await page.goto('http://127.0.0.1:5173');
     await page.getByRole('combobox', { name: 'Aparência', exact: true }).selectOption(appearance);
     await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);
@@ -38,8 +49,10 @@ try {
     }
     await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
     await page.screenshot({ path: join(root, directory, '02-central.png') });
+    const switchStarted = Date.now();
     await page.getByRole('button', { name: 'Abrir ' + scenario.name, exact: true }).click();
     await expect(page.locator('.clinic-panel')).toBeVisible();
+    const switchMilliseconds = Date.now() - switchStarted;
     const navigate = async (name: string) => {
       if (mobile) await page.getByRole('button', { name: 'Mais', exact: true }).click();
       await (mobile ? page.getByRole('dialog', { name: 'Módulos da clínica' }) : page.getByRole('navigation', { name: 'Operação da clínica' })).getByRole('button', { name, exact: true }).click();
@@ -90,8 +103,31 @@ try {
       }));
       results.push({ width, mobile, appearance, ...metrics });
     }
+    await page.setViewportSize({ width: mobile ? 390 : 1440, height: mobile ? 844 : 900 });
+    await page.getByRole('button', { name: 'Voltar à central Vistanology OS' }).click();
+    await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
+    await page.screenshot({ path: join(root, directory, '02-central-recentes.png') });
+    await page.getByRole('button', { name: 'Abrir ' + scenario.onboardingName, exact: true }).click();
+    await expect(page.locator('.clinic-panel')).toBeVisible();
+    if (mobile) await page.getByRole('button', { name: 'Mais', exact: true }).click();
+    await (mobile ? page.getByRole('dialog', { name: 'Módulos da clínica' }) : page.getByRole('navigation', { name: 'Operação da clínica' })).getByRole('button', { name: 'Retomar configuração', exact: true }).click();
+    await expect(page.locator('.clinic-setup')).toBeVisible();
+    await page.screenshot({ path: join(root, directory, '20-onboarding.png') });
+    const pageMetrics = await page.evaluate(() => {
+      const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      const memory = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+      return { domContentLoadedMilliseconds: navigation?.domContentLoadedEventEnd, browserJSHeapBytes: memory?.usedJSHeapSize };
+    });
+    const sorted = [...durations].sort((a, b) => a - b);
+    measurements.push({ device: mobile ? 'mobile' : 'desktop', appearance, ...pageMetrics, switchMilliseconds, requestCount, apiRequestCount,
+      apiObservedCount: sorted.length, apiResponseP95Milliseconds: sorted[Math.max(0, Math.ceil(sorted.length * .95) - 1)] });
     await context.close();
   }
   expect(errors).toEqual([]);
+  await writeFile(join(root, 'performance', 'exploratory-browser.json'), JSON.stringify({
+    capturedAt: new Date().toISOString(), environment: 'Windows / Edge / Vite development / vista_dev',
+    scope: 'Single Horizonte scenario, four independent contexts. Includes login, navigation, calendar, switches and setup. Not a load or SQL benchmark.',
+    limitations: ['No medium/large clinic volume', 'No SQL query count', 'JS heap is browser estimate, not OS or server memory', 'Warm local server; not production build'], measurements,
+  }, null, 2));
   await writeFile(join(root, 'baseline/browser-check.json'), JSON.stringify({ capturedAt: new Date().toISOString(), browser: 'Microsoft Edge', checkpoint: 'V1.2 worktree', scenario, deviceScaleFactor: 2, results, pageErrors: errors }, null, 2));
 } finally { await browser.close(); }

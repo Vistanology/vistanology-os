@@ -120,6 +120,12 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     setMode(next);
   }
 
+  if (screen === 'onboarding' && needsSetup && clinic.setup) return <div className="clinic-panel clinic-setup">
+    <header className="setup-intro"><div><p className="eyebrow">Vista Saúde · Primeiro dia</p><h2>Prepare seu estabelecimento.</h2><p>Etapas concluídas ficam salvas para você retomar.</p></div>
+      <button type="button" className="secondary" onClick={() => navigate('overview')}>Voltar à clínica</button></header>
+    <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />
+  </div>;
+
   return <div className={'clinic-panel' + (collapsed ? ' clinic-collapsed' : '')}
     style={clinic.accentColor ? { '--clinic-accent': clinic.accentColor } as CSSProperties : undefined}>
     <NoticeToast organizationId={organizationId} />

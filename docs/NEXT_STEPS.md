@@ -1,10 +1,10 @@
 # Próxima tarefa — Aurora
 
-Próximo: onboarding dedicado e hub OS. Pacientes Pro teve primeiro lote implementado e testado com 61 registros: tabela responsiva, páginas de 50, ordenação/busca no servidor, detalhe de cadastro/agendamentos e importação preservada. Detalhes financeiros/retornos/convênio e edição concorrente continuam pendentes.
+Próximo: hierarquia de convênios; depois espera e financeiro. Hub OS e onboarding dedicado já têm primeiro lote funcional testado. Pacientes Pro teve primeiro lote implementado e testado com 61 registros: tabela responsiva, páginas de 50, ordenação/busca no servidor, detalhe de cadastro/agendamentos e importação preservada. Detalhes financeiros/retornos/convênio e edição concorrente continuam pendentes.
 
 Depois: convênios por operadora/plano, espera e financeiro com paginação/agregações de escopo declarado. financialDashboard ainda limita 200 registros; validar mais de 200 antes de aceitar.
 
-Continuam na diretiva: hub artístico, onboarding dedicado, configurações com edição concorrente protegida, jornada pública, shell global, benchmarks e auditoria profunda, revisão visual completa e ZIP final. Leia V1.2_ACCEPTANCE.md; não declarar Aurora finalizada.
+Continuam na diretiva: refinamento artístico completo, configurações com edição concorrente protegida, jornada pública, shell global, benchmarks e auditoria profunda, revisão visual completa e ZIP final. Leia V1.2_ACCEPTANCE.md; não declarar Aurora finalizada.
 
 Já verificados: shell/agenda, três aparências, própria estação/retorno guiado e Messenger com proteção de respostas tardias. Última suíte: 37 unitários/integração, 8 E2E, 3 PWA; lint/typecheck/build/db:check passaram. Checkpoint real em git log -1 --oneline.
 

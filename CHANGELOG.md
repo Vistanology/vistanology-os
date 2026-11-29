@@ -52,3 +52,7 @@ Histórico com scroll próprio, compositor fixo, datas pelo fuso e busca de conv
 ## Aurora — Pacientes Pro
 
 Tabela responsiva, ordenação global/paginação no PostgreSQL e busca por contato. Detalhe de cadastro/agendamentos autorizado; importação preservada. Testes com 61 pacientes e oito jornadas reais. Ainda parcial.
+
+## Aurora — central e primeiro dia
+
+Símbolo vetorial original, lançador real e recentes locais na OS. Onboarding dedicado com especialidades pesquisáveis/customizadas persistidas. Corrigida resposta tardia de envio que podia limpar uma busca nova; teste determinístico com resposta real. Galeria progressiva com 40 capturas e amostra exploratória de navegação, sem alegação de benchmark completo.

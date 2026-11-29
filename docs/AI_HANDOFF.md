@@ -9,7 +9,8 @@ Data: 29/11/2026. Branch: release/v1.2-aurora. A diretiva integral está em V1.2
 - f0b88ac: Light/Night/automática, tokens e comparação tipográfica.
 - 84078fd: própria estação e conclusão guiada.
 - 41a2b53: Vista Messenger.
-- Último commit de Pacientes Pro: consulte git log -1 --oneline após o checkpoint deste lote. Não confundir com release V1.2 concluída.
+- e883a2d: Pacientes Pro.
+- Último lote hub/onboarding: consultar git log -1 --oneline. Não confundir com release V1.2 concluída.
 
 ## Implementado nesta atualização
 
@@ -22,17 +23,17 @@ Messenger extraído para messenger.tsx: histórico com scroll próprio, composit
 ## Verificação mais recente
 
 - 37 testes unitários/integração: 34 PostgreSQL + 3 unitários; 17,78s (último lote pacientes).
-- 8 E2E em Edge: 44s; duas novas jornadas de pacientes com 61 registros; outras 2 jornadas atrasam uma resposta PostgreSQL real durante troca A→B, testam busca e envio em B, desktop/mobile.
-- 3 PWA: 13,3s; tema/persistência/contraste, SW e 9 larguras.
+- 8 E2E em Edge: 44,3s; duas novas jornadas de pacientes com 61 registros; outras 2 jornadas atrasam uma resposta PostgreSQL real durante troca A→B, testam busca e envio em B, desktop/mobile.
+- 3 PWA: 12,8s; tema/persistência/contraste, SW e 9 larguras.
 - Lint, typecheck, build e db:check passaram.
 - Restauração já passou com 49 migrations, 63 tabelas FORCE RLS, 4 organizações, 30 pacientes, 206 agendamentos, 8 obrigações; sem novas migrations depois disso.
 - npm audit: zero vulnerabilidades reportadas nesta consulta, sem alegação de segurança completa.
 
-Galeria progressiva: reports/v1.2-aurora/index.html, 32 capturas, duas comparações reais e modal/filtro verificados em Edge. 22 capturas da Horizonte usam 1440/390 CSS px e escala 2; 10 capturas E2E usam fixtures novas, escala 1. Não representam todas as 20 interfaces finais. Comparação tipográfica/ licença em accessibility/. Os ZIPs e a galeria V1.1 anteriores continuam untracked e devem ser preservados.
+Galeria progressiva: reports/v1.2-aurora/index.html, 40 capturas, duas comparações reais e modal/filtro verificados em Edge. 30 capturas de Horizonte/Aurora usam 1440/390 CSS px e escala 2; 10 capturas E2E usam fixtures novas, escala 1. Não representam todas as 20 interfaces finais. Comparação tipográfica/ licença em accessibility/. Os ZIPs e a galeria V1.1 anteriores continuam untracked e devem ser preservados.
 
 ## Próxima tarefa específica
 
-Pacientes Pro tem primeiro lote testado: tabela responsiva, páginas de 50, ordenação global no servidor, busca por contato e detalhe de cadastro/agendamentos. Convênio/retornos/financeiro do detalhe permanecem pendentes, sem abas vazias. Próximo: onboarding dedicado e hub OS. Depois completar hierarquia de convênios, espera e escopo/agregação financeira. Pendências dos demais lotes: hub/arte institucional, onboarding dedicado, configurações com proteção contra edição concorrente, jornada pública, administração separada, benchmarks reais, auditoria aprofundada e galeria/ZIP finais. Ver o aceite por lote; nada foi removido do escopo.
+Pacientes Pro tem primeiro lote testado: tabela responsiva, páginas de 50, ordenação global no servidor, busca por contato e detalhe de cadastro/agendamentos. Convênio/retornos/financeiro do detalhe permanecem pendentes, sem abas vazias. Hub OS e onboarding dedicado também implementados no primeiro lote, com seleção customizada persistida. Próximo: hierarquia de convênios e espera/financeiro. Depois completar hierarquia de convênios, espera e escopo/agregação financeira. Pendências dos demais lotes: refinamento artístico integral, configurações com proteção contra edição concorrente, jornada pública, administração separada, benchmarks reais, auditoria aprofundada e galeria/ZIP finais. Ver o aceite por lote; nada foi removido do escopo.
 
 Achado para próxima revisão: financialDashboard limita 200 obrigações sem paginação; a interface soma apenas registros exibidos, mas precisa paginação e escopo explícito para agregações. Criar testes com mais de 200. CreateInvitation ainda aparece no rodapé de todos os módulos; mover para navegação autorizada sem perder acesso de papel que convide mas não administre equipe.
 

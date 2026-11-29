@@ -19,6 +19,7 @@ export function Workspace({ user, onLogout, onProfile }: {
   user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
 }) {
   const [switcher, setSwitcher] = useState(false);
+  const environmentHeading = useRef<HTMLHeadingElement>(null);
   const openRequest = useRef<AbortController | null>(null);
   useEffect(() => () => openRequest.current?.abort(), []);
   const [organizations, setOrganizations] = useState<Organization[] | null>(null);
@@ -111,6 +112,7 @@ export function Workspace({ user, onLogout, onProfile }: {
     }
   }
 
+  const available = organizations?.filter(entry => entry.products.includes('vista-saude')) ?? [];
   const inClinic = section === 'organizations' && active !== null && !subscription;
   function central(next: typeof section) {
     openRequest.current?.abort();
@@ -159,11 +161,19 @@ export function Workspace({ user, onLogout, onProfile }: {
         {section === 'organizations' && subscription && <SubscriptionPanel key={subscription} organizationId={subscription}
           onClose={() => setSubscription(null)} />}
         {section === 'organizations' && !active && !subscription && <>
-        <div className="os-welcome"><p className="eyebrow">Vistanology OS · Seu espaço de trabalho</p>
+        <div className="os-welcome"><img className="aurora-symbol" src="/aurora-symbol.svg" alt="" aria-hidden="true" /><p className="eyebrow">Vistanology OS · Aurora</p>
           <h1>Olá, {greetingName(user.name)}.</h1><p>Escolha seu ambiente e cuide do que importa.</p>
           <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</span>
         </div>
-        <h2 className="os-environments-title">Meus estabelecimentos</h2>
+        {available.length > 0 && <section className="os-apps" aria-label="Aplicativos"><p className="eyebrow">Seu aplicativo</p>
+          <button type="button" className="os-app-button" onClick={() => { environmentHeading.current?.focus(); environmentHeading.current?.scrollIntoView({ block: 'start' }); }}>
+            <span className="app-tile"><img src="/vista-saude-mark.svg" alt="" /></span><span><strong>Vista Saúde</strong><small>{available.length} {available.length === 1 ? 'estabelecimento disponível' : 'estabelecimentos disponíveis'}</small></span><span aria-hidden="true">→</span>
+          </button>
+        </section>}
+        {available.some(entry => recent[entry.id]) && <section className="os-recents" aria-label="Acessos recentes"><p className="eyebrow">Continue de onde parou · Neste navegador</p><div>
+          {[...available].filter(entry => recent[entry.id]).sort((a, b) => Date.parse(recent[b.id]!) - Date.parse(recent[a.id]!)).slice(0, 3).map(entry => <button key={entry.id} type="button" className="secondary" disabled={busy} onClick={() => void open(entry)}>{entry.name}<span aria-hidden="true"> ↗</span></button>)}
+        </div></section>}
+        <h2 className="os-environments-title" ref={environmentHeading} tabIndex={-1}>Meus estabelecimentos</h2>
         {organizations === null && !loadError && <p role="status">Carregando estabelecimentos…</p>}
         {organizations === null && loadError && <button type="button" onClick={() => { setLoadError(''); setReload(reload + 1); }}>Tentar novamente</button>}
         {organizations?.length === 0 && <p className="notice">Sua conta ainda não tem acesso a um estabelecimento.</p>}

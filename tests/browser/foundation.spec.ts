@@ -68,6 +68,8 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
+  await page.getByRole('region', { name: 'Aplicativos', exact: true }).getByRole('button').click();
+  await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeFocused();
   await page.getByRole('button', { name: 'Abrir Cali Saúde' }).click();
   const active = page.getByRole('region', { name: 'Estabelecimento em uso' });
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toBeVisible();
@@ -85,6 +87,8 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
   await clinicFunction(page, 'Configurar clínica');
   await expect(page.getByRole('heading', { name: 'Identificação', exact: true })).toBeVisible();
+  await expect(page.locator('.clinic-setup .clinic-sidebar')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Navegação rápida da clínica' })).toHaveCount(0);
   await page.getByLabel('E-mail do estabelecimento').fill('clinica-teste@vista-demo.test');
   await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Especialidades', exact: true })).toBeVisible();
@@ -92,10 +96,16 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
   await clinicFunction(page, 'Retomar configuração');
   await expect(page.getByRole('heading', { name: 'Especialidades', exact: true })).toBeVisible();
+  await page.getByLabel('Buscar especialidade', { exact: true }).fill('fisio');
   await page.getByLabel('Fisioterapia').check();
+  await page.getByLabel('Outra especialidade', { exact: true }).fill('Pilates demonstrativo');
+  await page.getByRole('button', { name: 'Incluir especialidade', exact: true }).click();
+  await expect(page.getByLabel('Pilates demonstrativo', { exact: true })).toBeChecked();
   await page.screenshot({ path: evidence('onboarding') });
   await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Atuação do proprietário', exact: true })).toBeVisible();
+  const savedSpecialties = await page.request.get('/api/organizations/' + clinic.id + '/clinic');
+  expect(await savedSpecialties.json()).toMatchObject({ specialties: expect.arrayContaining([expect.objectContaining({ name: 'Pilates demonstrativo' }), expect.objectContaining({ name: 'Fisioterapia' })]) });
   await page.getByRole('radio', { name: 'Sim', exact: true }).check();
   await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
   await page.getByLabel('Recepcionistas').fill('2');

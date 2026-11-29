@@ -34,12 +34,7 @@ function fields(step: number, organization: { name: string; timeZone: string }):
       <label>Telefone<input name="phone" type="tel" maxLength={40} /></label>
       <label>Endereço<input name="address" autoComplete="street-address" maxLength={240} /></label>
     </>;
-    case 2: return <>
-      <fieldset className="choices"><legend>Selecione as especialidades da clínica</legend>
-        {specialties.map((name) => <label key={name}><input type="checkbox" name="specialty" value={name} />{name}</label>)}
-      </fieldset>
-      <label>Outra especialidade<input name="other" minLength={2} maxLength={100} /></label>
-    </>;
+    case 2: return <SpecialtyChoices />;
     case 3: return <fieldset className="choices"><legend>Você também realiza atendimentos?</legend>
       <label><input type="radio" name="ownerPractices" value="yes" required />Sim</label>
       <label><input type="radio" name="ownerPractices" value="no" required />Não</label>
@@ -106,4 +101,31 @@ export function Onboarding({
       <button className="primary" disabled={busy}>{busy ? 'Salvando…' : step === 6 ? 'Concluir configuração' : 'Salvar e continuar'}</button>
     </form>
   </section>;
+}
+
+function SpecialtyChoices() {
+  const [search, setSearch] = useState('');
+  const [custom, setCustom] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [draft, setDraft] = useState('');
+  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  function add() {
+    const value = draft.trim();
+    if (value.length < 2 || value.length > 100 || custom.length >= 20) return;
+    const existing = [...specialties, ...custom].find(name => normalize(name) === normalize(value));
+    if (!existing) setCustom(items => [...items, value]);
+    setSelected(items => new Set([...items, existing ?? value]));
+    setDraft(''); setSearch('');
+  }
+  return <div className="specialty-picker">
+    <label>Buscar especialidade<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+    <fieldset className="choices"><legend>Selecione as especialidades da clínica</legend>
+      {[...specialties, ...custom].map(name => <label key={name} hidden={!normalize(name).includes(normalize(search))}>
+        <input type="checkbox" name="specialty" value={name} checked={selected.has(name)} onChange={event => setSelected(items => { const next = new Set(items); if (event.target.checked) next.add(name); else next.delete(name); return next; })} />{name}
+      </label>)}
+    </fieldset>
+    <label>Outra especialidade<input name="other" value={draft} minLength={2} maxLength={100} onChange={event => setDraft(event.target.value)} /></label>
+    <button type="button" className="secondary" disabled={draft.trim().length < 2 || custom.length >= 20} onClick={add}>Incluir especialidade</button>
+    <p className="result-count">Selecione várias opções. Outras especialidades serão salvas ao continuar.</p>
+  </div>;
 }

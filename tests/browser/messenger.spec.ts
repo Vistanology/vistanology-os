@@ -71,10 +71,28 @@ test('mantém histórico e compositor na conversa certa ao interromper uma pagin
     await expect(history.getByText('Mensagem B reservada', { exact: true })).toBeVisible();
     release?.(); await done; await page.unroute(pattern);
     await expect(history).not.toContainText('Mensagem A');
+    let releasePost: (() => void) | undefined;
+    let reachedPost: (() => void) | undefined;
+    let endedPost: (() => void) | undefined;
+    const postGate = new Promise<void>(resolve => { releasePost = resolve; });
+    const postReached = new Promise<void>(resolve => { reachedPost = resolve; });
+    const postDone = new Promise<void>(resolve => { endedPost = resolve; });
+    const sendPattern = '**/chat/' + second.id;
+    await page.route(sendPattern, async route => {
+      if (route.request().method() !== 'POST') { await route.continue(); return; }
+      try {
+        const response = await route.fetch();
+        expect(response.status()).toBe(200);
+        reachedPost?.(); await postGate;
+        if (!route.request().failure()) await route.fulfill({ response });
+      } finally { endedPost?.(); }
+    });
     await history.getByLabel('Mensagem', { exact: true }).fill('Novo apoio em B');
     await history.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
-    await expect(history.getByText('Novo apoio em B', { exact: true })).toBeVisible();
+    await postReached;
     await history.getByRole('searchbox', { name: 'Buscar nesta conversa', exact: true }).fill('reservada');
+    releasePost?.(); await postDone; await page.unroute(sendPattern);
+    await expect(history.getByRole('searchbox', { name: 'Buscar nesta conversa', exact: true })).toHaveValue('reservada');
     await expect(history.getByText('Mensagem B reservada', { exact: true })).toBeVisible();
     await expect(history.getByText('Novo apoio em B', { exact: true })).toHaveCount(0);
     await history.getByRole('searchbox', { name: 'Buscar nesta conversa', exact: true }).fill('');

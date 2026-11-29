@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none">
+<title>Aurora — água, luz e natureza</title>
+<defs>
+ <radialGradient id="sky" cx=".3" cy=".18" r=".9"><stop stop-color="#f2ffff" stop-opacity=".95"/><stop offset=".35" stop-color="#9ce9f0" stop-opacity=".7"/><stop offset=".74" stop-color="#188fa8" stop-opacity=".85"/><stop offset="1" stop-color="#105578"/></radialGradient>
+ <linearGradient id="water" x1="80" y1="145" x2="230" y2="280" gradientUnits="userSpaceOnUse"><stop stop-color="#e2ffff" stop-opacity=".85"/><stop offset=".4" stop-color="#53d6d4" stop-opacity=".8"/><stop offset="1" stop-color="#0c7096"/></linearGradient>
+ <linearGradient id="leaf" x1="135" y1="98" x2="205" y2="216" gradientUnits="userSpaceOnUse"><stop stop-color="#d5ffbc"/><stop offset=".4" stop-color="#70d7a7"/><stop offset="1" stop-color="#16846f"/></linearGradient>
+ <linearGradient id="rim" x1="65" y1="40" x2="250" y2="290" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".48" stop-color="#e4ffff" stop-opacity=".18"/><stop offset="1" stop-color="#bbf6e3" stop-opacity=".8"/></linearGradient>
+ <clipPath id="orb"><circle cx="160" cy="153" r="117"/></clipPath>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#16576e" flood-opacity=".2"/></filter>
+</defs>
+<ellipse cx="160" cy="286" rx="82" ry="10" fill="#0c5d77" opacity=".12"/>
+<g filter="url(#shadow)"><circle cx="160" cy="153" r="119" fill="url(#sky)"/>
+ <g clip-path="url(#orb)">
+  <path d="M25 174C86 126 127 202 187 167S266 121 303 156V290H25Z" fill="url(#water)"/>
+  <path d="M20 195C90 155 117 231 185 197S268 162 303 192" stroke="#d9ffff" stroke-width="2" opacity=".65"/>
+  <path d="M137 208C111 151 150 106 213 92C230 159 204 206 159 221Z" fill="url(#leaf)" stroke="#e4fff0" stroke-opacity=".7"/>
+  <path d="M145 226C158 180 177 145 205 112" stroke="#f4ffec" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  <path d="M78 89C97 59 141 44 175 51C201 57 187 79 157 82C118 86 99 103 84 111C73 117 67 103 78 89Z" fill="white" opacity=".46"/>
+  <path d="M197 249C224 239 248 212 260 182" stroke="#bffcf0" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+ </g>
+ <circle cx="160" cy="153" r="117" stroke="url(#rim)" stroke-width="3"/>
+ <circle cx="160" cy="153" r="109" stroke="#e5ffff" stroke-opacity=".2"/>
+</g>
+<path d="M38 170C34 224 100 269 170 262C223 256 274 224 283 191" stroke="#b7e7e4" stroke-opacity=".75" stroke-width="2"/>
+<circle cx="280" cy="190" r="7" fill="#e9fff9" stroke="#8bd6cd"/>
+<circle cx="72" cy="55" r="5" fill="#f4ffff" opacity=".9"/>
+</svg>
