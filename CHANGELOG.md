@@ -44,3 +44,7 @@ Light/Night/automática, tokens semânticos, preferência local antes da pintura
 ## Aurora — operação profissional
 
 Estação própria com filtro no servidor, estado real da conexão SSE, fila compacta e conclusão guiada com prévia de retorno consistente com PostgreSQL. Guardado contexto contra resposta tardia de configurações. Galeria progressiva e capturas funcionais; diretiva ainda parcialmente implementada.
+
+## Aurora — Vista Messenger
+
+Histórico com scroll próprio, compositor fixo, datas pelo fuso e busca de conversas. Paginação e envio protegidos contra resposta tardia após troca de conversa/busca; seis jornadas E2E preservam regras e exercitam a corrida em desktop/mobile. Ainda em desenvolvimento.

@@ -35,3 +35,9 @@ O primeiro teste de contraste falhou no parser da evidência ao receber hexadeci
 36 testes unitários/integração passaram (33 PG + 3 unitários). E2E final: 4 passaram em 39,7s com estação própria, Avisos→Finalizar, revisão em etapas e recomendação recebida pela recepção. PWA: 3 passaram em 14,1s. Lint/typecheck/build/db:check passaram. Consulta npm audit: 0 vulnerabilidades reportadas. Nenhuma nova migration neste lote.
 
 Capturas funcionais E2E em e2e/desktop e e2e/mobile usam fixtures sintéticas do teste, escala 1, e não são comparações equivalentes da Horizonte. A galeria progressiva incorpora 22 capturas principais e 2 comparações autênticas da semana. Modal e filtro testados em Edge, em baseline/gallery-check.json. Ainda faltam a galeria final, a revisão de todos os módulos, benchmarks e auditoria profunda.
+
+## Vista Messenger
+
+36 unitários/integração passaram em 18,62s; 6 E2E em 39,9s; 3 PWA em 12,8s. Lint/typecheck/build/db:check passaram. As 2 novas E2E usam uma resposta autorizada real do PostgreSQL, atrasada para exercitar troca de conversa durante paginação; nenhum conteúdo de mensagem é fabricado pela rede. Depois testam envio e busca em B, ausência de texto de A e posição do compositor, desktop/mobile.
+
+A galeria progressiva agora tem 30 capturas, sendo 22 da Horizonte e 8 de fixtures E2E identificadas. Duas comparações equivalentes da semana; validação Edge em baseline/gallery-check.json. A galeria final de todos os módulos permanece pendente.

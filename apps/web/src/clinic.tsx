@@ -153,7 +153,7 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     {screen === 'notices' && <NoticePanel organizationId={organizationId} onOpen={(category, id) => {
       setResource(id); setMode(noticeDestination[category]);
     }} />}
-    {screen === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} accountId={accountId} />}
+    {screen === 'chat' && clinic.canUseChat && <ChatPanel organizationId={organizationId} initialThread={resource} accountId={accountId} timeZone={clinic.organization.timeZone} />}
     {screen === 'reports' && clinic.canUseReports && <ReportsPanel organizationId={organizationId} initialReport={resource} />}
     {screen === 'audit' && clinic.canUseAudit && <AuditPanel organizationId={organizationId} />}
     </div>

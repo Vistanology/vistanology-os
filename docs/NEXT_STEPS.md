@@ -1,19 +1,11 @@
-# Próxima tarefa Aurora
+# Próxima tarefa — Aurora
 
-Aparências e comparação tipográfica implementadas. Estação própria e retornos guiados implementados/testados. Próximo: messenger (corrida em loadEarlier/send ao trocar conversa), pacientes e hub OS; concluir o restante do lote B e os lotes C–G. Manter agenda P0 verificada e novas evidências em reports/v1.2-aurora. Depois concluir lotes C–G da diretiva, sem perder regras e módulos existentes. Ler V1.2_ACCEPTANCE.md antes de continuar. V1.2 ainda em desenvolvimento.
+Pacientes Pro: substituir lista larga por tabela responsiva, manter importação real e criar paginação/ordenação/busca no servidor e detalhe administrativo autorizado. Usar mais de 50 pacientes sintéticos para testar páginas e não confundir ordenação local com global.
 
----
+Depois: convênios por operadora/plano, espera e financeiro com paginação/agregações de escopo declarado. financialDashboard ainda limita 200 registros; validar mais de 200 antes de aceitar.
 
-# Próximos passos
+Continuam na diretiva: hub artístico, onboarding dedicado, configurações com edição concorrente protegida, jornada pública, shell global, benchmarks e auditoria profunda, revisão visual completa e ZIP final. Leia V1.2_ACCEPTANCE.md; não declarar Aurora finalizada.
 
-A reconstrução V1.1 está implementada e verificada localmente. A fundação continua preservada em v1-foundation (aad0387). Consulte git log -1 --oneline para o checkpoint atual na branch v1.1-visual-renaissance.
+Já verificados: shell/agenda, três aparências, própria estação/retorno guiado e Messenger com proteção de respostas tardias. Última suíte: 36 unitários/integração, 6 E2E, 3 PWA; lint/typecheck/build/db:check passaram. Checkpoint real em git log -1 --oneline.
 
-1. Percorrer a demonstração local com os perfis de proprietário, profissional, recepção e operador. A galeria reports/v1.1-visual-renaissance/index.html compara as sete telas e conserva as capturas completas.
-2. Registrar a avaliação comercial do fundador, especialmente identidade, tipografia, densidade e uso diário. Ajustes dessa avaliação devem preservar os contratos e a regressão.
-3. Realizar a auditoria técnica independente solicitada para a etapa seguinte; não confundir os testes locais com essa auditoria.
-4. Homologar tecnologia assistiva e dispositivos físicos, incluindo instalação e notificações PWA.
-5. Somente mediante autorização própria, escolher e homologar provedores externos, operação, infraestrutura e políticas antes de produção.
-
-Para retomar o ambiente: npm run db:local, npm run db:migrate e npm run db:demo. Em terminais separados: npm run serve:api, npm run dev:worker e npm run dev:web. Deixe 3001 e 5173 livres para Playwright.
-
-Estado, limites, comandos e resultados estão em AI_HANDOFF.md e reports/v1.1-visual-renaissance/verification.md. A ordem integral da atualização está em V1.1_IMPLEMENTATION_ORDER.md.
+Para continuar: npm run db:local e npm run db:migrate. Suítes de navegador exigem 3001/5173 livres e execução em série. Não alterar código durante a jornada com HMR. Para demonstração, usar API/worker/Vite em vista_dev; arquivos privados fora do OneDrive. Histórico anterior em development-log/2026-11-29-next-steps-history.md.
