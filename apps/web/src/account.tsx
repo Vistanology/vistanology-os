@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { request } from './api.js';
+import { AppearancePreference } from './appearance.js';
 import type { Identity } from './api.js';
 
 type Preferences = { timeZone: string };
@@ -95,6 +96,7 @@ export function AccountPanel({ user, onProfile }: { user: Identity; onProfile: (
     </section>
     {preferences && <section className="settings-section" aria-labelledby="preferences-heading">
       <h2 id="preferences-heading">Preferências</h2>
+      <AppearancePreference />
       <form onSubmit={saveTimeZone}>
         <label>Fuso horário pessoal
           <select name="timeZone" defaultValue={preferences.timeZone} key={preferences.timeZone}>

@@ -36,3 +36,7 @@
 - Adicionado painel comercial da Vistanology, com contratos, limites e recuperação durante suspensão.
 - Adicionadas instalação PWA, atualização controlada, navegação responsiva, estado offline e fila opcional de Web Push.
 - Consolidada a V1 local com equipes, configurações, inventário e propostas de disponibilidade, demonstração reproduzível e restauração do banco.
+
+## Aurora — aparência
+
+Light/Night/automática, tokens semânticos, preferência local antes da pintura e comparação Source Sans 3/Segoe UI/Arial. Teste PWA adicional valida persistência, sistema e contraste; quatro E2E preservadas. Ainda em desenvolvimento.

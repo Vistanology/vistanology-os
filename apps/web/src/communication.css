@@ -25,7 +25,7 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid #c9dcdc;
+  border-bottom:1px solid var(--line, #c9dcdc);
   padding: 0.4rem 0;
 }
 

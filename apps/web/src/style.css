@@ -2,8 +2,8 @@
 
 :root {
   font-family: "Segoe UI", system-ui, sans-serif;
-  color: #142f3b;
-  background: #edf7f8;
+  color:var(--text-primary, #142f3b);
+  background:var(--surface-muted, #edf7f8);
   font-synthesis: none;
   --ink: #142f3b;
   --muted: #425f6e;
@@ -16,7 +16,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 button, input, select, textarea { font: inherit; }
-button { color: var(--brand); cursor: pointer; }
+button { color:var(--brand); cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #017795; outline-offset: 3px; }
 
@@ -24,7 +24,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   min-block-size: 100svh;
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(350px, 2fr);
-  background: var(--surface);
+  background:var(--surface);
 }
 
 .art {
@@ -43,35 +43,35 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: var(--ink);
+  color:var(--ink);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.brand strong { color: var(--brand); font-weight: 700; }
+.brand strong { color:var(--brand); font-weight: 700; }
 .brand-mark {
   display: inline-block;
   width: 24px;
   aspect-ratio: 1;
   border-radius: 52% 48% 58% 42%;
   transform: rotate(-22deg);
-  border: 1px solid #118b86;
+  border:1px solid var(--line, #118b86);
   background: radial-gradient(circle at 24% 17%, #ebfff7, #7cd9be 38%, #009e9c 70%, #0b7776);
   box-shadow: inset 1px 0 3px #e2fbf2;
 }
 
 h1 { font-size: clamp(1.8rem, 4.4vw, 2.55rem); line-height: 1.1; letter-spacing: -.035em; margin: 24px 0 10px; }
 h2 { font-size: 1.2rem; margin: 0 0 6px; }
-.summary { color: var(--muted); line-height: 1.6; margin: 0 0 22px; overflow-wrap: anywhere; }
+.summary { color:var(--muted); line-height: 1.6; margin: 0 0 22px; overflow-wrap: anywhere; }
 form { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; font-weight: 600; font-size: .925rem; }
 input, select {
   min-block-size: 46px;
   width: 100%;
   padding: 9px 12px;
-  color: var(--ink);
-  background: #fff;
-  border: 1px solid #8db4bd;
+  color:var(--ink);
+  background:var(--surface, #fff);
+  border:1px solid var(--line, #8db4bd);
   border-radius: 7px;
 }
 
@@ -79,25 +79,25 @@ input, select {
   min-block-size: 44px;
   padding: 8px 16px;
   border-radius: 7px;
-  border: 1px solid #066773;
-  background: #fff;
+  border:1px solid var(--line, #066773);
+  background:var(--surface, #fff);
   font-weight: 650;
 }
 
-.primary { background: #076774; color: #fff; margin-top: 4px; }
-.primary:hover:not(:disabled) { background: #075763; }
+.primary { background:var(--action, #076774); color:var(--on-accent, #fff); margin-top: 4px; }
+.primary:hover:not(:disabled) { background:var(--action, #075763); }
 .auth-actions { display: flex; gap: 0 14px; flex-wrap: wrap; margin-top: 14px; }
 .auth-actions button {
   min-block-size: 44px;
-  background: transparent;
-  border: 0;
+  background:transparent;
+  border:0;
   padding: 0;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .notice, .error { padding: 11px 13px; line-height: 1.5; border-radius: 7px; }
-.notice { color: #1b4446; background: #e5f4ef; }
-.error { color: #801826; background: #fcecef; }
+.notice { color:var(--text-primary, #1b4446); background:var(--surface-muted, #e5f4ef); }
+.error { color:var(--danger-text, #801826); background:var(--surface-tint, #fcecef); }
 
 .workspace { min-block-size: 100svh; }
 .workspace-header {
@@ -107,7 +107,7 @@ input, select {
   align-items: center;
   min-block-size: 69px;
   padding: 8px clamp(16px, 6vw, 70px);
-  background: #fbfefe;
+  background:var(--surface-muted, #fbfefe);
   border-block-end: 1px solid var(--line);
 }
 .workspace-content, .service-message { margin: 0 auto; padding: clamp(16px, 5vw, 48px); width: min(100%, 880px); }
@@ -117,45 +117,45 @@ input, select {
   gap: 8px;
   padding: 6px clamp(16px, 6vw, 70px);
   border-block-end: 1px solid var(--line);
-  background: var(--surface);
+  background:var(--surface);
 }
 .workspace-navigation button {
-  border: 1px solid transparent;
+  border:1px solid transparent;
   border-radius: 7px;
-  background: transparent;
+  background:transparent;
   padding: 8px 10px;
   min-block-size: 44px;
   font-weight: 600;
 }
-.workspace-navigation button[aria-current="page"] { background: #dceff0; border-color: #9ac4c9; }
-.organization-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.workspace-navigation button[aria-current="page"] { background:var(--surface-tint, #dceff0); border-color:var(--line, #9ac4c9); }
+.organization-list { list-style: none; margin: 0; padding: 0; border:1px solid var(--line); border-radius: var(--radius); background:var(--surface); }
 .organization-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 15px; }
-.organization-list li + li { border-top: 1px solid var(--line); }
+.organization-list li + li { border-top:1px solid var(--line); }
 .organization-list strong, .organization-list span { display: block; overflow-wrap: anywhere; }
-.organization-list span { margin-top: 4px; font-size: .875rem; color: var(--muted); }
-.active-organization { padding: clamp(12px, 3vw, 20px); border-inline-start: 3px solid var(--brand); background: #dceff0; }
+.organization-list span { margin-top: 4px; font-size: .875rem; color:var(--muted); }
+.active-organization { padding: clamp(12px, 3vw, 20px); border-inline-start: 3px solid var(--brand); background:var(--surface-tint, #dceff0); }
 .active-organization p { margin: 0; overflow-wrap: anywhere; }
 .settings-section { padding-block: 22px; border-block-start: 1px solid var(--line); }
 .settings-section form, .invitation-form form { max-width: 430px; gap: 10px; }
 .settings-section .primary, .invitation-form .primary { justify-self: start; }
 .invitation-form { margin-top: 12px; }
-.invitation-form summary { padding-block: 12px; cursor: pointer; color: var(--brand); font-weight: 650; }
+.invitation-form summary { padding-block: 12px; cursor: pointer; color:var(--brand); font-weight: 650; }
 .invitation-form p { margin-top: 10px; }
 .clinic-panel { margin-block-start: 12px; }
 .clinic-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.clinic-section { padding: 16px; margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.clinic-section { padding: 16px; margin-top: 10px; background:var(--surface); border:1px solid var(--line); border-radius: 8px; }
 .clinic-section h3 { margin: 0 0 10px; }
 .clinic-section form { margin-top: 12px; }
 .clinic-section .primary { justify-self: start; }
 .clinic-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.clinic-heading span { font-size: .9rem; color: var(--muted); }
+.clinic-heading span { font-size: .9rem; color:var(--muted); }
 progress { accent-color: var(--brand); height: 10px; width: 100%; }
 .clinic-measures { display: flex; gap: 16px 30px; flex-wrap: wrap; }
 .clinic-measures div { display: grid; gap: 4px; }
 .clinic-measures strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-.clinic-measures span, .specialty-list { color: var(--muted); }
+.clinic-measures span, .specialty-list { color:var(--muted); }
 .clinic-measures + section { margin-top: 18px; }
-.choices { min-width: 0; border: 1px solid var(--line); border-radius: 7px; }
+.choices { min-width: 0; border:1px solid var(--line); border-radius: 7px; }
 .choices label { display: flex; align-items: center; gap: 9px; min-height: 44px; }
 .choices input { width: 18px; min-block-size: auto; height: 18px; accent-color: var(--brand); }
 .catalog-forms { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
@@ -170,14 +170,14 @@ progress { accent-color: var(--brand); height: 10px; width: 100%; }
 .calendar-days { display: grid; gap: 5px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 93px), 1fr)); }
 .calendar-days button { display: grid; gap: 3px; text-align: start; min-block-size: 68px; padding: 7px; }
 .calendar-day { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.calendar-days .calendar-booking { min-block-size: 40px; color: var(--ink); background: #e3f6ef; border: 1px solid #9dcac4; border-radius: 6px; overflow-wrap: anywhere; cursor: grab; }
+.calendar-days .calendar-booking { min-block-size: 40px; color:var(--ink); background:var(--surface-tint, #e3f6ef); border:1px solid var(--line, #9dcac4); border-radius: 6px; overflow-wrap: anywhere; cursor: grab; }
 .clinic-logo { display: block; max-width: 112px; max-height: 70px; object-fit: contain; margin-block-end: 12px; }
 .clinic-logo-settings { display: grid; gap: 8px; justify-items: start; }
 .clinic-panel[style] { border-block-start: 3px solid var(--clinic-accent); padding-block-start: 8px; }
-.calendar-days span { color: var(--muted); font-weight: 400; font-size: .82rem; overflow-wrap: anywhere; }
+.calendar-days span { color:var(--muted); font-weight: 400; font-size: .82rem; overflow-wrap: anywhere; }
 .public-shell { padding: clamp(16px, 6vw, 64px); min-height: 100svh; background: linear-gradient(155deg, #d8f2ed, #eef7fa 55%); }
-.public-card { margin-inline: auto; max-width: 560px; padding: clamp(22px, 6vw, 40px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.public-card .public-link { display: inline-block; color: var(--brand); font-weight: 650; padding-block: 12px; }
+.public-card { margin-inline: auto; max-width: 560px; padding: clamp(22px, 6vw, 40px); background:var(--surface); border:1px solid var(--line); border-radius: 12px; }
+.public-card .public-link { display: inline-block; color:var(--brand); font-weight: 650; padding-block: 12px; }
 @media (min-width: 900px) {
   .calendar-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .calendar-day:first-child { grid-column-start: var(--first-calendar-day, auto); }

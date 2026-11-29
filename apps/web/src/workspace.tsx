@@ -9,6 +9,7 @@ import { PlatformPanel, SubscriptionPanel } from './platform.js';
 import { CreateInvitation, Inbox } from './invitations.js';
 import { ClinicSwitcher } from './clinic-switcher.js';
 import { greetingName } from './greeting.js';
+import { AppearancePreference } from './appearance.js';
 import { Bell, ChevronDown, Grid2X2 } from 'lucide-react';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
@@ -126,7 +127,7 @@ export function Workspace({ user, onLogout, onProfile }: {
         <div className="workspace-user">
           {inClinic && <button type="button" className="icon-button" aria-label="Notificações" onClick={() => { setNoticeOrg(active.id); central('notices'); }}><Bell size={19} /></button>}
           <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary aria-label="Menu da conta"><span className="account-avatar">{greetingName(user.name).slice(0, 2).toUpperCase()}</span><span className="account-name">{user.name}</span></summary>
-            <div className="account-menu-items"><strong>{user.name}</strong><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
+            <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
               <button type="button" onClick={() => central('organizations')}>Central Vistanology OS</button>
               {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => setSubscription(active.id)}>Assinatura e recuperação</button>}
               <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>

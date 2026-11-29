@@ -1,4 +1,4 @@
-import { chromium, expect } from '@playwright/test';
+import { chromium, expect, type Cookie } from '@playwright/test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { localDirectory } from '../packages/foundation/src/config.js';
@@ -9,17 +9,35 @@ const password = await readFile(join(localDirectory(), 'demo-password.txt'), 'ut
 const browser = await chromium.launch({ channel: 'msedge' });
 const results: object[] = [];
 const errors: string[] = [];
+let authentication: Cookie[] = [];
 try {
-  for (const mobile of [false, true]) {
-    const directory = mobile ? 'mobile-light' : 'desktop-light';
+  for (const { mobile, appearance } of [{ mobile: false, appearance: 'light' }, { mobile: false, appearance: 'night' }, { mobile: true, appearance: 'light' }, { mobile: true, appearance: 'night' }]) {
+    const directory = (mobile ? 'mobile-' : 'desktop-') + (appearance === 'night' ? 'dark' : 'light');
     await mkdir(join(root, directory), { recursive: true });
     const context = await browser.newContext({ viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 900 }, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:5173');
+    await page.getByRole('combobox', { name: 'Aparência', exact: true }).selectOption(appearance);
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);
+    await page.screenshot({ path: join(root, directory, '01-login.png') });
     await page.getByLabel('E-mail', { exact: true }).fill('alex@vista-demo.test');
     await page.getByLabel('Senha', { exact: true }).fill(password.trim());
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    if (authentication.length) {
+      await context.addCookies(authentication);
+      await page.reload();
+    } else {
+      const response = page.waitForResponse(response => response.url().endsWith('/api/auth/sign-in/email'));
+      await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+      if ((await response).status() === 429) {
+        await page.waitForTimeout(60_000);
+        await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+      }
+      await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
+      authentication = await context.cookies();
+    }
+    await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
+    await page.screenshot({ path: join(root, directory, '02-central.png') });
     await page.getByRole('button', { name: 'Abrir ' + scenario.name, exact: true }).click();
     await expect(page.locator('.clinic-panel')).toBeVisible();
     const navigate = async (name: string) => {
@@ -70,7 +88,7 @@ try {
         contentTop: document.querySelector('.clinic-section')?.getBoundingClientRect().top,
         globalNavigationCount: document.querySelectorAll('.workspace-navigation').length,
       }));
-      results.push({ width, mobile, ...metrics });
+      results.push({ width, mobile, appearance, ...metrics });
     }
     await context.close();
   }

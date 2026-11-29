@@ -14,6 +14,10 @@ A OS reúne identidade pessoal e ambientes: céu, água, refração e natureza c
 
 ## Ainda em desenvolvimento
 
-Aurora Light/Night/automático, persistência e ausência de flash; comparação tipográfica; materiais e assets institucionais; quatro superfícies independentes completas. Source Sans 3 continua sendo a fonte herdada, não uma decisão final reavaliada. Tokens iniciais em aurora.css não constituem ainda um tema completo.
+Aurora Light/Night/automático implementados em aurora-theme.css. Tokens semânticos de canvas, superfícies, conteúdo, ação, borda de controle, foco e estados; componentes anteriores passam a consumi-los. appearance.js síncrono aplica preferência do navegador antes do carregamento de estilos/React; opção automática responde ao sistema, manual persiste localmente, inclusive sem sessão. Sem armazenamento de dados privados; não há sincronização de aparência entre dispositivos.
+ 
+Comparação tipográfica em reports/v1.2-aurora/accessibility/typography.html e typography.png, produzida em Edge com Source Sans 3 incorporada, Segoe UI e Arial do Windows. Mesmos textos e medidas: Source Sans 3 e Segoe mantêm o título em uma linha, Arial ocupa duas. Source Sans 3 preserva densidade e boa distinção dos números na tabela; mantida como escolha técnica revisável para a operação. Não atribuir essa escolha ao fundador.
+
+Materiais e assets institucionais, hub OS completo e quatro superfícies independentes ainda precisam de refinamento. Validar todos os módulos nas duas aparências antes de concluir o lote B.
 
 Movimento deve respeitar prefers-reduced-motion. Transparência nunca pode comprometer contraste. Não copiar materiais ou código de referências externas.

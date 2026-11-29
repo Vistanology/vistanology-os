@@ -54,6 +54,8 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas nove largur
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('combobox', { name: 'Aparência', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('textbox', { name: 'E-mail' })).toBeFocused();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });

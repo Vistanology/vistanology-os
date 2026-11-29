@@ -16,6 +16,7 @@ import './reception-workflow.css';
 import './public-experience.css';
 import './module-experience.css';
 import './aurora.css';
+import './aurora-theme.css';
 
 function App() {
   const [user, setUser] = useState<Identity | null>();

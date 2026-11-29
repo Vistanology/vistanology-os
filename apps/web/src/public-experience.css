@@ -1,9 +1,9 @@
 .public-shell { background:radial-gradient(ellipse at 10% 0,#d9eee7,transparent 50%),#eff5f7; padding:44px 20px; min-height:100svh; }
-.public-card { border:1px solid #fff; border-top:5px solid var(--clinic-accent); border-radius:16px; max-width:640px; padding:36px 42px; box-shadow:0 18px 55px #17445112; background:#fff; }
-.public-card > .brand { font-size:1rem; color:#66828f; margin-bottom:28px; }.public-card h1 { font-size:2rem; line-height:1.15; margin:14px 0; }.public-card > .summary { color:#6f8792; }
+.public-card { border:1px solid var(--line, #fff); border-top:5px solid var(--clinic-accent); border-radius:16px; max-width:640px; padding:36px 42px; box-shadow:0 18px 55px #17445112; background:var(--surface, #fff); }
+.public-card > .brand { font-size:1rem; color:var(--text-secondary, #66828f); margin-bottom:28px; }.public-card h1 { font-size:2rem; line-height:1.15; margin:14px 0; }.public-card > .summary { color:var(--text-secondary, #6f8792); }
 .public-clinic-logo { width:76px; height:76px; object-fit:contain; float:right; margin-left:16px; }
 .booking-step { border:0; padding:0; margin:28px 0 12px; display:grid; gap:16px; min-width:0; }
-.booking-step legend { font-weight:600; font-size:1rem; padding:0 0 20px; color:#355c6c; }.booking-step legend span { display:inline-grid; place-items:center; border:1px solid #c8e3df; border-radius:50%; width:27px; height:27px; background:#f0f8f6; color:#267f7c; margin-right:8px; font-size:.8rem; }
+.booking-step legend { font-weight:600; font-size:1rem; padding:0 0 20px; color:var(--action-text, #355c6c); }.booking-step legend span { display:inline-grid; place-items:center; border:1px solid var(--line, #c8e3df); border-radius:50%; width:27px; height:27px; background:var(--surface-muted, #f0f8f6); color:var(--action-text, #267f7c); margin-right:8px; font-size:.8rem; }
 .booking-step label { margin:0; font-size:.88rem; }.booking-step input,.booking-step select { min-height:46px; }
-.public-footer { margin-top:32px; padding-top:20px; border-top:1px solid var(--line); font-size:.72rem; color:#5f7380; text-align:center; }
+.public-footer { margin-top:32px; padding-top:20px; border-top:1px solid var(--line); font-size:.72rem; color:var(--text-secondary, #5f7380); text-align:center; }
 @media(max-width:760px) { .public-shell { padding:18px 12px; }.public-card { padding:26px 20px; border-radius:12px; }.public-card h1 { font-size:1.7rem; }.public-clinic-logo { width:54px; height:54px; } }

@@ -1,0 +1,62 @@
+/* Semantic tokens: identity, operations and public experiences share meaning, not brightness. */
+:root {
+ color-scheme:light;
+ --canvas:#f2f6f9; --surface:#ffffff; --surface-muted:#f5f8fa; --surface-tint:#eaf4f7; --surface-glass:#fffffff0;
+ --text-primary:#203c4c; --text-secondary:#526b7b; --on-accent:#ffffff;
+ --action:#087988; --action-text:#086c79; --focus:#087d98; --line:#d5e2e9;
+ --success-text:#236d54; --success-bg:#e7f5ed;
+ --warning-text:#806019; --warning-bg:#fff4dc;
+ --danger-text:#9a2943; --danger-bg:#ffedf1;
+ --violet-text:#6e5096; --violet-bg:#f0eafa;
+ --event-bg:#e6f4f1; --event-text:#215e66; --event-border:#399a9d;
+ --scrim:#102b466b; --control-border:#748e9e;
+ --ink:var(--text-primary); --muted:var(--text-secondary); --brand:var(--action-text);
+ --border-subtle:var(--line);
+}
+:root[data-appearance=night] {
+ color-scheme:dark;
+ --canvas:#0d1927; --surface:#152638; --surface-muted:#1b2d41; --surface-tint:#20394c; --surface-glass:#152638ef;
+ --text-primary:#e0edf5; --text-secondary:#aac0cf; --on-accent:#ffffff;
+ --action:#117889; --action-text:#82dae3; --focus:#8be8f6; --line:#354e63;
+ --success-text:#91dfb9; --success-bg:#163d35;
+ --warning-text:#f1cf82; --warning-bg:#413725;
+ --danger-text:#ffb4c4; --danger-bg:#442a39;
+ --violet-text:#cbb4ef; --violet-bg:#352e49;
+ --event-bg:#1b4248; --event-text:#b4e7e6; --event-border:#5bbfc3;
+ --scrim:#030c18b8; --control-border:#65829c;
+}
+html,body,.active-organization { background:var(--canvas); color:var(--text-primary); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible {
+ outline-color:var(--focus);
+}
+input,select,textarea { background:var(--surface); color:var(--text-primary); border-color:var(--control-border); }
+input::placeholder,textarea::placeholder { color:var(--text-secondary); opacity:1; }
+button { touch-action:manipulation; }
+.primary,.organization-action { background:var(--action); color:var(--on-accent); border-color:var(--action); }
+.primary:hover:not(:disabled),.organization-action:hover:not(:disabled) { background:color-mix(in srgb,var(--action) 85%,#000); }
+dialog::backdrop,.clinic-picker::backdrop,.encounter-dialog::backdrop,.clinic-sheet::backdrop,.finance-detail::backdrop { background:var(--scrim); }
+.appearance-preference { display:grid; gap:5px; font-size:.75rem; margin:10px; color:var(--text-secondary); }
+.appearance-preference select { font-size:.85rem; min-height:40px; }
+.settings-section > .appearance-preference { max-width:300px; margin:18px 0; }
+.auth-appearance { position:absolute; top:16px; right:20px; }.auth-appearance .appearance-preference { margin:0; }.auth-appearance select { min-height:36px; padding:4px 8px; font-size:.75rem; }
+.auth-panel { position:relative; }.auth-panel > .brand { margin-top:20px; }
+.workspace-os { background:radial-gradient(ellipse at 90% 0,color-mix(in srgb,var(--success-bg) 75%,transparent),transparent 45%),var(--canvas); }
+.os-welcome { background:linear-gradient(90deg,var(--surface-glass) 15%,color-mix(in srgb,var(--surface) 90%,transparent) 60%,transparent),url('/vista-login.webp') center 45% / cover; }
+.os-environments.organization-list > li,.os-personal-panel { background:var(--surface-glass); border-color:var(--line); }
+.account-avatar { background:var(--success-bg); border-color:var(--line); color:var(--success-text); }
+.week-lane { background:repeating-linear-gradient(to bottom,var(--surface) 0,var(--surface) 47px,var(--surface-muted) 48px,var(--surface) 49px,var(--surface) 95px,var(--line) 96px); }
+.timeline-hour { background:linear-gradient(0deg,transparent calc(50% - 1px),var(--surface-muted) 50%,transparent calc(50% + 1px)); border-color:var(--line); }
+.timeline-unavailable { background:repeating-linear-gradient(135deg,var(--surface-muted) 0,var(--surface-muted) 5px,var(--line) 5px,var(--line) 6px); color:var(--text-secondary); }
+.timeline-break { background:repeating-linear-gradient(135deg,var(--warning-bg) 0,var(--warning-bg) 5px,var(--surface-muted) 5px,var(--surface-muted) 6px); color:var(--warning-text); }
+.timeline-event,.week-event { color:var(--event-text); background:var(--event-bg); border-left-color:var(--event-border); }
+.week-group { background:var(--surface-tint); color:var(--text-primary); border-left-color:var(--action-text); }
+.timeline-event.event-pending,.week-event.event-pending,.state-waiting,.payment-pill { color:var(--warning-text); background:var(--warning-bg); border-left-color:var(--warning-text); }
+.state-in_service { color:var(--violet-text); background:var(--violet-bg); }
+.state-completed,.payment-settled { color:var(--success-text); background:var(--success-bg); }
+.state-cancelled,.state-no_show { color:var(--danger-text); background:var(--danger-bg); }
+.notice { color:var(--success-text); background:var(--success-bg); }.error { color:var(--danger-text); background:var(--danger-bg); }
+.clinic-nav-group button[aria-current=page],.module-tabs button[aria-pressed=true],.agenda-day-strip button[aria-pressed=true] { color:var(--action-text); background:var(--surface-tint); border-color:var(--action-text); }
+.public-shell { background:radial-gradient(ellipse at 10% 0,var(--surface-tint),transparent 50%),var(--canvas); }
+.calendar-booking,.calendar-day > button { color:var(--text-primary); }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+@media(max-width:760px) { .auth-appearance { position:static; margin-top:16px; }.auth-appearance .appearance-preference { max-width:200px; }.auth-panel > .brand { margin-top:0; } }

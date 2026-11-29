@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
+import { AppearancePreference } from './appearance.js';
 import type { Identity } from './api.js';
 
 type Mode = 'login' | 'register' | 'recover' | 'reset';
@@ -75,6 +76,7 @@ export function AuthPanel({ onLogin }: { onLogin: (user: Identity) => void }) {
         <h2>Um novo olhar<br />para o seu dia.</h2><p>Natureza, pessoas e tecnologia em harmonia.</p></div></div>
       <section className="auth-panel" aria-labelledby="auth-title">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>
+        <div className="auth-appearance"><AppearancePreference /></div>
         <h1 id="auth-title">{title}</h1>
         <p className="summary">{description}</p>
         <form key={mode} onSubmit={submit} aria-busy={busy}>

@@ -10,7 +10,7 @@ function publicAppShell(): Plugin {
     generateBundle: {
       order: 'post',
       async handler(_output, bundle) {
-        const publicNames = ['manifest.webmanifest', 'vista-192.png', 'vista-512.png', 'vista-login.webp', 'vistanology-mark.svg', 'vista-saude-mark.svg'];
+        const publicNames = ['appearance.js', 'manifest.webmanifest', 'vista-192.png', 'vista-512.png', 'vista-login.webp', 'vistanology-mark.svg', 'vista-saude-mark.svg'];
         const worker = await readFile(new URL('./service-worker.js', import.meta.url), 'utf8');
         const hash = createHash('sha256').update(worker);
         const assets = ['/index.html'];

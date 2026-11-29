@@ -23,3 +23,9 @@ Base: 0342cb3. Branch: release/v1.2-aurora. Data: 29/11/2026.
 Uma primeira execução E2E após alterar o shell falhou ao procurar Compromissos dentro da clínica; o teste foi adaptado ao percurso real via central. Nenhuma asserção de negócio foi removida.
 
 Auditoria read-only de fila: baseline/operational-audit.json. Imagens anteriores e ZIP preservados. Galeria final da V1.2 ainda não produzida.
+
+## Aparências — segundo lote
+
+Light/Night/automática implementados com aplicação síncrona antes de React e preferência local no navegador. Fonte reavaliada em três alternativas reais; comparação e licença em accessibility/. E2E: 4 passaram em 48,5s. PWA: 3 passaram, incluindo oito pares de contraste por tema (texto ≥4,5:1; bordas de controles ≥3:1), persistência, modo automático, SW e teclado. Lint e typecheck passaram; build do frontend passou durante PWA. Nenhuma migration adicional.
+
+O primeiro teste de contraste falhou no parser da evidência ao receber hexadecimal abreviado pelo build; parser corrigido para 3/6 dígitos, sem alterar asserções. Uma revisão visual identificou cor de horário usando token de fundo de ação: corrigida para token de texto de ação. Essas verificações não substituem auditoria completa de acessibilidade de todas as telas.

@@ -1,9 +1,9 @@
 .reception-queue .schedule-entry { display:grid; grid-template-columns:54px minmax(0,1fr) auto; gap:18px; align-items:center; }
-.visit-time { color:#587483; font-size:.9rem; font-variant-numeric:tabular-nums; align-self:start; margin-top:4px; }
+.visit-time { color:var(--text-secondary, #587483); font-size:.9rem; font-variant-numeric:tabular-nums; align-self:start; margin-top:4px; }
 .reception-queue .state-pill { display:inline-block; margin:7px 0; font-size:.7rem; }
-.reception-queue .visit-in_service { border-left:3px solid #a893cb; }.reception-queue .visit-waiting { border-left:3px solid #d7b366; }.reception-queue .visit-completed { border-left:3px solid #79af95; }
-.encounter-dialog { border:1px solid var(--line); border-radius:14px; padding:32px; width:min(550px,calc(100% - 28px)); max-height:90svh; overflow:auto; color:var(--ink); background:#fff; }
-.encounter-dialog::backdrop { background:#18374860; }.encounter-dialog h4 { font-size:1.5rem; margin:10px 0; }.encounter-dialog form { margin:0; }.encounter-context { color:#6e8793; margin-bottom:24px; }
+.reception-queue .visit-in_service { border-left:3px solid var(--line, #a893cb); }.reception-queue .visit-waiting { border-left:3px solid var(--line, #d7b366); }.reception-queue .visit-completed { border-left:3px solid var(--line, #79af95); }
+.encounter-dialog { border:1px solid var(--line); border-radius:14px; padding:32px; width:min(550px,calc(100% - 28px)); max-height:90svh; overflow:auto; color:var(--ink); background:var(--surface, #fff); }
+.encounter-dialog::backdrop { background:var(--surface-glass, #18374860); }.encounter-dialog h4 { font-size:1.5rem; margin:10px 0; }.encounter-dialog form { margin:0; }.encounter-context { color:var(--text-secondary, #6e8793); margin-bottom:24px; }
 @media(max-width:760px) {
  .reception-queue .schedule-entry { grid-template-columns:42px minmax(0,1fr); gap:10px; padding:17px 12px; }.reception-queue .schedule-entry > .clinic-actions { grid-column:2; }.reception-queue .clinic-actions button { min-height:44px; }
  .encounter-dialog { margin:auto 0 0; width:100%; max-width:100%; max-height:90svh; border:0; border-radius:20px 20px 0 0; padding:26px 22px max(26px,env(safe-area-inset-bottom)); }

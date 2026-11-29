@@ -4,7 +4,7 @@ Trabalho atual na branch release/v1.2-aurora; não retornar a 0342cb3 nem substi
 
 Para verificar: npm run db:local; npm run db:migrate; npm test; npm run test:e2e; npm run test:pwa; npm run lint; npm run typecheck; npm run build; npm run db:check. Execute suítes de navegador em série, com portas 3001/5173 livres. Restauração: npm run db:verify-restore. Para captura densa: API e Vite com vista_dev nas portas usuais, npx tsx scripts/aurora-verify-browser.ts. Não usar VISTA_TEST nesse cenário. Scripts leem senha sintética do LOCALAPPDATA, não a imprimem.
 
-Próximo trabalho: completar Aurora Light/Night/automático com tokens semânticos e validação, consolidar OS; depois doctor workspace/retornos e demais lotes conforme V1.2_ACCEPTANCE. Não marcar release concluída com apenas o lote P0. Último checkpoint real: consultar git log -1 --oneline; base anterior 0342cb3.
+Checkpoint P0 anterior: 9b74774. Aparências Light/Night/automática e tokens agora implementados; PWA tem 3 testes incluindo persistência, resposta ao sistema e contraste de oito pares por aparência. E2E 4 passaram em 48,5s. Comparação tipográfica em reports/v1.2-aurora/accessibility; manter Source Sans 3 como escolha revisável. Próximo trabalho: doctor workspace/retornos e consolidação do hub OS, depois demais lotes conforme V1.2_ACCEPTANCE. Não marcar release concluída com apenas o lote P0. Último checkpoint real: consultar git log -1 --oneline; base anterior 0342cb3.
 
 ---
 
