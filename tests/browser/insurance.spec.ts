@@ -1,0 +1,74 @@
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { test, expect } from '@playwright/test';
+import { eq } from 'drizzle-orm';
+import { appConfig, databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
+import { connect } from '../../packages/foundation/src/database.js';
+import { createAuth } from '../../packages/foundation/src/auth.js';
+import { demoCredentials, fixtureIdentity } from '../../packages/foundation/src/seed.js';
+import { memberships, professionalProfiles, professionalServices, services, specialties } from '../../packages/foundation/src/schema.js';
+import { createClinicFixture } from '../clinic-fixture.js';
+
+test('organiza convênio por plano e persiste condições reais sem duplicar o plano', async ({ page, baseURL }, info) => {
+  if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Use o servidor local de testes.');
+  const admin = connect(databaseConfig('migration', true));
+  const settings = appConfig(true);
+  const runtime = connect(settings.DATABASE_URL);
+  let membershipId = '';
+  try {
+    await admin.pool.query("DELETE FROM auth_rate_limit WHERE key LIKE '127.0.0.1|%'");
+    const { password } = await demoCredentials(localDirectory(), true);
+    const email = 'convenios-' + randomUUID() + '@vista-demo.test';
+    const ownerName = 'Equipe Convênios Demo';
+    const owner = await fixtureIdentity(admin.db, createAuth(runtime.db, { origin: settings.APP_ORIGIN, secret: settings.BETTER_AUTH_SECRET, mail: async () => {} }), { name: ownerName, email }, password);
+    const clinic = await createClinicFixture(admin.db, owner);
+    membershipId = clinic.membershipId;
+    await admin.db.insert(professionalProfiles).values({ organizationId: clinic.id, membershipId });
+    const [specialty] = await admin.db.insert(specialties).values({ organizationId: clinic.id, name: 'Fisioterapia', key: 'fisioterapia' }).returning();
+    if (!specialty) throw new Error('Fixture sem especialidade.');
+    const [service] = await admin.db.insert(services).values({ organizationId: clinic.id, specialtyId: specialty.id, name: 'Avaliação demonstrativa', key: 'avaliacao', durationMinutes: 30 }).returning();
+    if (!service) throw new Error('Fixture sem serviço.');
+    await admin.db.insert(professionalServices).values({ organizationId: clinic.id, professionalId: membershipId, serviceId: service.id });
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.getByRole('button', { name: 'Abrir ' + clinic.name, exact: true }).click();
+    if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Mais', exact: true }).click();
+    await page.getByRole('button', { name: 'Convênios', exact: true }).click();
+    await page.getByText('Cadastrar operadora ou plano', { exact: true }).click();
+    await page.getByLabel('Nome da operadora', { exact: true }).fill('Operadora Aurora Demo');
+    await page.getByRole('button', { name: 'Adicionar operadora', exact: true }).click();
+    await page.getByLabel('Nome do plano', { exact: true }).fill('Aurora Essencial');
+    await page.getByRole('button', { name: 'Adicionar plano', exact: true }).click();
+    await page.getByRole('button', { name: /^Aurora Essencial/ }).click();
+    await page.getByText('Cadastrar condição de atendimento', { exact: true }).click();
+    const form = page.getByRole('form', { name: 'Elegibilidade de convênio' });
+    await form.getByRole('combobox', { name: 'Serviço habilitado', exact: true }).selectOption(service.id);
+    await form.getByRole('combobox', { name: 'Profissional habilitado', exact: true }).selectOption({ label: ownerName });
+    await form.getByLabel('Valor previsto em reais', { exact: true }).fill('150.50');
+    await form.getByLabel('Exige autorização da operadora', { exact: true }).check();
+    await form.getByRole('button', { name: 'Salvar elegibilidade', exact: true }).click();
+    const rules = page.getByRole('list', { name: 'Elegibilidade cadastrada', exact: true });
+    await expect(rules).toContainText('150,50');
+    await expect(rules).toContainText('Requer autorização');
+    await rules.getByRole('button', { name: 'Editar condição', exact: true }).click();
+    await form.getByLabel('Valor previsto em reais', { exact: true }).fill('175.00');
+    await form.getByRole('button', { name: 'Salvar elegibilidade', exact: true }).click();
+    await expect(rules).toContainText('175,00');
+    const persisted = await page.request.get('/api/organizations/' + clinic.id + '/insurance');
+    expect(await persisted.json()).toMatchObject({ plans: [{ name: 'Aurora Essencial' }], rules: [{ amountCents: 17500, authorizationRequired: true }] });
+    await page.getByLabel('Buscar operadora ou plano', { exact: true }).fill('inexistente');
+    await expect(page.getByText('Nenhum convênio encontrado.', { exact: true })).toBeVisible();
+    await page.getByLabel('Buscar operadora ou plano', { exact: true }).fill('essencial');
+    await page.getByRole('button', { name: /^Aurora Essencial/ }).click();
+    await expect(rules).toContainText('175,00');
+    await page.getByRole('heading', { name: 'Convênios', exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join('reports', 'v1.2-aurora', 'e2e', info.project.name, 'insurance.png') });
+  } finally {
+    if (membershipId) await admin.db.update(memberships).set({ status: 'inactive' }).where(eq(memberships.id, membershipId));
+    await Promise.all([admin.close(), runtime.close()]);
+  }
+});

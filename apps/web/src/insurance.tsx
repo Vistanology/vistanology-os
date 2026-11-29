@@ -21,6 +21,8 @@ function cents(input: string) {
 export function InsurancePanel({ organizationId }: { organizationId: string }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [service, setService] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState('');
   const [editing, setEditing] = useState<Rule | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,7 +53,8 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
     try {
       await request(base + '/' + type, type === 'eligibility' ? 'PUT' : 'POST', input);
       form.reset();
-      if (type === 'eligibility') { setEditing(null); setService(''); }
+      if (type !== 'providers') { const disclosure = form.closest('details'); if (disclosure) disclosure.open = false; }
+      if (type === 'eligibility') { setEditing(null); setService(''); setSelectedPlan(String(data.get('planId'))); }
       setCatalog(await request<Catalog>(base));
       setSuccess('Configuração de convênio salva.');
     } catch {
@@ -61,6 +64,10 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
     }
   }
 
+  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+  const activeCounts = new Map<string, number>();
+  for (const rule of catalog?.rules ?? []) if (rule.active) activeCounts.set(rule.planId, (activeCounts.get(rule.planId) ?? 0) + 1);
+  const matchingProviders = catalog?.providers.filter(provider => normalize(provider.name).includes(normalize(search)) || catalog.plans.some(plan => plan.provider === provider.name && normalize(plan.name).includes(normalize(search))));
   const matches = catalog?.professionals.filter((person) =>
     catalog.links.some((link) => link.professionalId === person.id && link.serviceId === service));
   return <section className="clinic-section" aria-label="Convênios">
@@ -68,8 +75,29 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
     {error && <p className="error" role="alert">{error}</p>}
     {success && <p className="notice" role="status">{success}</p>}
     {!catalog && !error && <p role="status">Carregando convênios…</p>}
-    {!!catalog?.plans.length && <ul aria-label="Planos" className="organization-list">{catalog.plans.map((plan) =>
-      <li key={plan.id}><div><strong>{plan.name}</strong><span>{plan.provider}</span></div></li>)}</ul>}
+    <p className="result-count">Regras administrativas cadastradas pela clínica. Confira elegibilidade e autorizações com a operadora.</p>
+    {!!catalog?.providers.length && <label className="insurance-search">Buscar operadora ou plano<input type="search" value={search} disabled={busy || Boolean(editing)} onChange={event => { setSearch(event.target.value); setSelectedPlan(''); }} /></label>}
+    {catalog && <div className="insurance-workspace"><div className="insurance-directory" aria-label="Operadoras e planos">
+      {matchingProviders?.length === 0 && <p>Nenhum convênio encontrado.</p>}
+      {matchingProviders?.map(provider => {
+        const plans = catalog.plans.filter(plan => plan.provider === provider.name && (normalize(provider.name).includes(normalize(search)) || normalize(plan.name).includes(normalize(search))));
+        return <section className="insurance-provider" key={provider.id}><h4>{provider.name}<small>{plans.length} {plans.length === 1 ? 'plano' : 'planos'}</small></h4>
+          {!plans.length && <p className="result-count">Nenhum plano cadastrado.</p>}
+          <ul aria-label={'Planos de ' + provider.name}>{plans.map(plan => <li key={plan.id}><button type="button" className="insurance-plan-button" disabled={busy || Boolean(editing)} aria-pressed={selectedPlan === plan.id} onClick={() => setSelectedPlan(plan.id)}>
+            <strong>{plan.name}</strong><small>{activeCounts.get(plan.id) ?? 0} {activeCounts.get(plan.id) === 1 ? 'condição ativa' : 'condições ativas'}</small>
+          </button></li>)}</ul>
+        </section>;
+      })}
+    </div>
+    <section className="insurance-plan-detail" aria-label="Condições do plano"><h4>{catalog.plans.find(plan => plan.id === selectedPlan)?.name ?? 'Selecione um plano'}</h4>
+      {selectedPlan ? <><p className="result-count">{catalog.plans.find(plan => plan.id === selectedPlan)?.provider} · Procedimentos, profissionais e condições</p>
+        {!catalog.rules.some(rule => rule.planId === selectedPlan) && <p>Nenhuma condição cadastrada para este plano.</p>}
+      </> : <p className="result-count">Escolha um plano para consultar os procedimentos e profissionais habilitados.</p>}
+    {!!catalog.rules.length && !!selectedPlan && <ul className="organization-list" aria-label="Elegibilidade cadastrada">{catalog.rules.filter(rule => rule.planId === selectedPlan).map(rule => <li key={[rule.planId, rule.serviceId, rule.professionalId].join('-')}><div>
+      <strong>{catalog.services.find(item => item.id === rule.serviceId)?.name}</strong><span>{catalog.professionals.find(item => item.id === rule.professionalId)?.name}</span>
+      <span>{brl.format(rule.amountCents / 100)} · Recebimento previsto em {rule.expectedDays} dias · {rule.active ? 'Ativa' : 'Inativa'}</span><span>{rule.authorizationRequired ? 'Requer autorização' : 'Sem exigência de autorização cadastrada'}</span>
+    </div><button type="button" className="secondary" disabled={busy} onClick={() => { setEditing(rule); setService(rule.serviceId); }}>Editar condição</button></li>)}</ul>}
+    </section></div>}
     <details className="module-disclosure"><summary>Cadastrar operadora ou plano</summary><div className="catalog-forms">
       <form onSubmit={(event) => void save(event, 'providers')}>
         <label>Nome da operadora<input name="name" minLength={2} maxLength={120} required /></label>
@@ -81,12 +109,7 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
         <button className="primary" disabled={busy}>Adicionar plano</button>
       </form>}
     </div></details>
-    {!!catalog?.rules.length && <ul className="organization-list" aria-label="Elegibilidade cadastrada">{catalog.rules.map((rule) =>
-      <li key={[rule.planId, rule.serviceId, rule.professionalId].join('-')}><div>
-        <strong>{catalog.plans.find((item) => item.id === rule.planId)?.name}</strong>
-        <span>{catalog.services.find((item) => item.id === rule.serviceId)?.name} · {catalog.professionals.find((item) => item.id === rule.professionalId)?.name}</span>
-        <span>{brl.format(rule.amountCents / 100)} · {rule.expectedDays} dias · {rule.active ? 'Ativa' : 'Inativa'}</span>
-      </div><button type="button" className="secondary" disabled={busy} onClick={() => { setEditing(rule); setService(rule.serviceId); }}>Editar condição</button></li>)}</ul>}
+
     {!!catalog?.plans.length && !!catalog.links.length && <details open={!!editing} className="module-disclosure"><summary>{editing ? 'Editar condição de atendimento' : 'Cadastrar condição de atendimento'}</summary><form key={editing ? [editing.planId, editing.serviceId, editing.professionalId].join('-') : 'new'}
       onSubmit={(event) => void save(event, 'eligibility')} aria-label="Elegibilidade de convênio">
       <label>Plano<select name="planId" defaultValue={editing?.planId}>{catalog.plans.map((item) => <option key={item.id} value={item.id}>{item.provider} · {item.name}</option>)}</select></label>
@@ -105,6 +128,7 @@ export function InsurancePanel({ organizationId }: { organizationId: string }) {
         <label><input type="checkbox" name="active" defaultChecked={editing?.active ?? true} />Condição ativa</label>
       </fieldset>
       <button className="primary" disabled={busy}>Salvar elegibilidade</button>
+      {editing && <button type="button" className="secondary" disabled={busy} onClick={() => { setEditing(null); setService(''); }}>Cancelar edição</button>}
     </form></details>}
     {catalog?.plans.length === 0 && <p className="empty-region">Nenhum plano cadastrado. Cadastre uma operadora e seu primeiro plano para organizar o atendimento por convênio.</p>}
   </section>;

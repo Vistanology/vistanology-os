@@ -25,7 +25,7 @@ for (const device of ['desktop', 'mobile']) {
   const files = await readdir(join(root, directory)).catch(() => [] as string[]);
   for (const file of files.filter(file => file.endsWith('.png')).sort()) {
     const data = await media(join(root, directory, file));
-    const functionalTitles: Record<string, string> = { 'doctor.png': 'Estação do profissional', 'messenger.png': 'Vista Messenger', 'patients.png': 'Pacientes', 'conclusao-prazo.png': 'Finalização · Prazo', 'conclusao-revisao.png': 'Finalização · Revisão' };
+    const functionalTitles: Record<string, string> = { 'doctor.png': 'Estação do profissional', 'messenger.png': 'Vista Messenger', 'patients.png': 'Pacientes', 'insurance.png': 'Convênios', 'conclusao-prazo.png': 'Finalização · Prazo', 'conclusao-revisao.png': 'Finalização · Revisão' };
     const caption = device + ' · Jornada funcional · ' + (functionalTitles[file] ?? file.replace('.png', '')) + ' · fixture de teste, escala 1';
     items += `<figure data-device="${device}" data-appearance="${file === 'messenger.png' ? 'dark' : 'light'}"><button class="preview" aria-label="Ampliar ${encode(caption)}"><img src="${data}" alt="${encode(caption)}" loading="lazy"></button><figcaption>${encode(caption)} <a download="e2e-${device}-${file}" href="${data}">PNG individual</a></figcaption></figure>`;
     count++;

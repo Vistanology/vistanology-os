@@ -56,3 +56,7 @@ Tabela responsiva, ordenação global/paginação no PostgreSQL e busca por cont
 ## Aurora — central e primeiro dia
 
 Símbolo vetorial original, lançador real e recentes locais na OS. Onboarding dedicado com especialidades pesquisáveis/customizadas persistidas. Corrigida resposta tardia de envio que podia limpar uma busca nova; teste determinístico com resposta real. Galeria progressiva com 40 capturas e amostra exploratória de navegação, sem alegação de benchmark completo.
+
+## Aurora — convênios
+
+Operadora/plano/condições em hierarquia pesquisável, sem repetir planos por profissional. Valores e regras persistidos, edição/cancelamento e estados vazios. Dez jornadas E2E; nenhuma elegibilidade externa apresentada como real.

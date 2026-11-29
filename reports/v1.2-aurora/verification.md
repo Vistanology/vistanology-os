@@ -55,3 +55,7 @@ Captura completa deste lote em Edge, vista_dev, com validação de 10 larguras c
 Amostra exploratória em performance/exploratory-browser.json: somente cenário Horizonte, 4 contextos e Vite local aquecido, sem carga representativa ou contagem de SQL. p95 refere-se às respostas HTTP concluídas observadas, excluindo streams ainda abertos; heap é estimativa do navegador. Não usar essa amostra como benchmark de clínicas médias/grandes ou de produção.
 
 Preservação verificada: MASTER_PROMPT SHA256 FC6CA811ECE7D4D82C57D900C178616A5BA322B223036B9F3D9CE23763E86F66. Diretiva Aurora SHA256 3365A10FD217FE3E8A2EAB6870BB43CF7C2CCF429B3083B2C20F0065F51BAFEF, idêntica ao anexo original. Base 0342cb3 e galeria/ZIP V1.1 preservados. Ainda há requisitos pendentes no aceite.
+
+## Convênios hierárquicos
+
+10 E2E passaram em 45,1s, com criação/edição de operadora, plano e condição real. Resposta do backend confirma 17500 centavos após editar, autorização exigida e um único plano. Duas regressões finais passaram em 14,6s após fechar formulários persistidos. 3 PWA em 11,8s e lint/typecheck/build/db:check passaram; sem nova migration. Galeria progressiva: 42 capturas, incluindo 2 provas funcionais adicionais. Não há elegibilidade externa ou TISS real.

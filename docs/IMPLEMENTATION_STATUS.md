@@ -2,7 +2,7 @@
 
 Branch release/v1.2-aurora; V1.1 0342cb3 preservada. Checkpoints: 9b74774 (P0), f0b88ac (aparências), 84078fd (operação profissional), 41a2b53 (Messenger). Pacientes Pro com tabela, ordenação e páginas no servidor também implementado no primeiro lote. Hub com lançador/recents, símbolo original e onboarding dedicado com especialidades persistidas também verificados.
 
-Última verificação: 37 unitários/integração, 8 E2E e 3 PWA; lint, typecheck, build e db:check passaram. Galeria progressiva com 40 capturas e duas comparações autênticas; não é galeria final. Diretiva ainda parcial: refinamento artístico integral, convênios/espera/financeiro, configurações, público, administração, benchmarks e auditoria profunda pendentes. Detalhes em V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md.
+Última verificação: 37 unitários/integração, 10 E2E e 3 PWA; lint, typecheck, build e db:check passaram. Galeria progressiva com 42 capturas e duas comparações autênticas; não é galeria final. Diretiva ainda parcial: refinamento artístico integral, refinamentos de convênios, espera/financeiro, configurações, público, administração, benchmarks e auditoria profunda pendentes. Detalhes em V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md.
 
 
 ---
