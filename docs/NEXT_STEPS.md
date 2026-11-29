@@ -1,6 +1,6 @@
 # Próxima tarefa Aurora
 
-Aparências e comparação tipográfica implementadas. Próximo: doctor workspace/retornos e hub OS; concluir o restante do lote B e os lotes C–G. Manter agenda P0 verificada e novas evidências em reports/v1.2-aurora. Depois concluir lotes C–G da diretiva, sem perder regras e módulos existentes. Ler V1.2_ACCEPTANCE.md antes de continuar. V1.2 ainda em desenvolvimento.
+Aparências e comparação tipográfica implementadas. Estação própria e retornos guiados implementados/testados. Próximo: messenger (corrida em loadEarlier/send ao trocar conversa), pacientes e hub OS; concluir o restante do lote B e os lotes C–G. Manter agenda P0 verificada e novas evidências em reports/v1.2-aurora. Depois concluir lotes C–G da diretiva, sem perder regras e módulos existentes. Ler V1.2_ACCEPTANCE.md antes de continuar. V1.2 ainda em desenvolvimento.
 
 ---
 

@@ -15,9 +15,9 @@ export function registerReception(app: FastifyInstance, db: Database, auth: Auth
   app.get(base, async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);
     if (!scope) return;
-    const query = z.object({ day: z.iso.date().optional() }).safeParse(req.query);
+    const query = z.object({ day: z.iso.date().optional(), own: z.literal('1').optional() }).safeParse(req.query);
     if (!query.success) return reply.code(400).send({ message: 'Informe a data da recepção.' });
-    return receptionForDay(db, scope.actorId, scope.organizationId, query.data.day);
+    return receptionForDay(db, scope.actorId, scope.organizationId, query.data.day, query.data.own === '1');
   });
   app.post(base + '/:id/arrival', async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);

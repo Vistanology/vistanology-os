@@ -40,3 +40,7 @@
 ## Aurora — aparência
 
 Light/Night/automática, tokens semânticos, preferência local antes da pintura e comparação Source Sans 3/Segoe UI/Arial. Teste PWA adicional valida persistência, sistema e contraste; quatro E2E preservadas. Ainda em desenvolvimento.
+
+## Aurora — operação profissional
+
+Estação própria com filtro no servidor, estado real da conexão SSE, fila compacta e conclusão guiada com prévia de retorno consistente com PostgreSQL. Guardado contexto contra resposta tardia de configurações. Galeria progressiva e capturas funcionais; diretiva ainda parcialmente implementada.

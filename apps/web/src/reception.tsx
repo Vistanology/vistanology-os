@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { request } from './api.js';
+import { FinishForm } from './encounter-finish.js';
 
 type Stage = 'pending' | 'cancelled' | 'expired' | 'expected' | 'waiting' | 'in_service' | 'completed' | 'no_show';
-type Visit = {
+export type Visit = {
   id: string; patient: string; professional: string; service: string; starts_at: string;
   arrival: string | null; opened: string | null; stopped: string | null;
   stage: Stage; own_booked: boolean; medical: boolean; insured: boolean;
@@ -33,8 +34,8 @@ function clock(value: string, zone: string) {
 }
 function civil(value: string) { return value.split('-').reverse().join('/'); }
 
-export function ReceptionPanel({ organizationId, canBookReturns, services, initialTab = 'queue' }: {
-  organizationId: string; canBookReturns: boolean; services: { id: string; name: string }[]; initialTab?: 'queue' | 'returns';
+export function ReceptionPanel({ organizationId, canBookReturns, services, initialTab = 'queue', ownOnly = false }: {
+  organizationId: string; canBookReturns: boolean; services: { id: string; name: string }[]; initialTab?: 'queue' | 'returns'; ownOnly?: boolean;
 }) {
   const base = '/organizations/' + organizationId + '/reception';
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -50,15 +51,18 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState('connecting');
 
   useEffect(() => {
     const controller = new AbortController();
-    request<Queue>(base + (day ? '?day=' + day : ''), 'GET', undefined, controller.signal).then(setQueue)
+    request<Queue>(base + '?' + new URLSearchParams({ ...(day ? { day } : {}), ...(ownOnly ? { own: '1' } : {}) }), 'GET', undefined, controller.signal).then(setQueue)
       .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar a recepção.'); });
     return () => controller.abort();
-  }, [base, day, revision]);
+  }, [base, day, revision, ownOnly]);
   useEffect(() => {
     const stream = new EventSource('/api' + base + '/stream');
+    stream.addEventListener('open', () => setLive('live'));
+    stream.addEventListener('error', () => setLive('retry'));
     stream.addEventListener('reception', (event: MessageEvent<string>) => {
       const latest = (JSON.parse(event.data) as Notice[]).at(-1);
       if (latest) setToast(messages[latest.event] ?? 'A recepção foi atualizada.');
@@ -99,9 +103,14 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
   const rows = queue?.rows.filter((visit) => (!filter || visit.stage === filter)
     && (!professional || visit.professional === professional)
     && visit.patient.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')))
-    .sort((a, b) => priority[a.stage] - priority[b.stage] || Date.parse(a.starts_at) - Date.parse(b.starts_at)) ?? [];
-  return <section className="clinic-section" aria-label="Recepção">
-    <h3>Recepção</h3>
+    .sort((a, b) => (ownOnly && a.stage === 'in_service' ? -1 : priority[a.stage]) - (ownOnly && b.stage === 'in_service' ? -1 : priority[b.stage]) || Date.parse(a.starts_at) - Date.parse(b.starts_at)) ?? [];
+  const current = ownOnly ? queue?.rows.find(visit => visit.stage === 'in_service') : undefined;
+  return <section className={'clinic-section' + (ownOnly ? ' doctor-workspace' : '')} aria-label={ownOnly ? 'Minha estação' : 'Recepção'}>
+    <div className="reception-title"><div><p className="eyebrow">{ownOnly ? 'Vista Saúde · Profissional' : 'Operação da clínica'}</p><h3>{ownOnly ? 'Minha estação' : 'Recepção'}</h3></div>
+      <span className="live-indicator" data-live={live === 'live'}>{live === 'live' ? 'Atualizações ao vivo' : live === 'retry' ? 'Reconectando…' : 'Conectando…'}</span></div>
+    {current && queue && <section className="doctor-current" aria-label="Atendimento em andamento"><div><p className="eyebrow">Em atendimento</p><h4>{current.patient}</h4><p>{current.service}</p>
+      {current.opened && <p>Início {clock(current.opened, queue.timeZone)} · {Math.max(0, Math.floor((now - Date.parse(current.opened)) / 60000))} min em atendimento</p>}</div>
+      <button type="button" className="primary" disabled={busy} onClick={() => { setTab('queue'); setFinishing(current); }}>Finalizar atendimento</button></section>}
     <div className="clinic-actions">
       <button type="button" className="secondary" aria-pressed={tab === 'queue'} onClick={() => setTab('queue')}>Fila do dia</button>
       {canBookReturns && <button type="button" className="secondary" aria-pressed={tab === 'returns'} onClick={() => setTab('returns')}>Retornos</button>}
@@ -130,7 +139,7 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
       {!queue && !error && <p role="status">Carregando fila…</p>}
       {!!queue && rows.length === 0 && <p>Nenhum atendimento nesta seleção.</p>}
       {!!queue && !!rows.length && <ul className="organization-list reception-queue" aria-label="Fila da recepção">
-        {rows.map((visit) => <li className={'schedule-entry visit-' + visit.stage} key={visit.id}>
+        {rows.filter(visit => visit.id !== current?.id).map((visit) => <li className={'schedule-entry visit-' + visit.stage} key={visit.id}>
           <time className="visit-time" dateTime={visit.starts_at}>{clock(visit.starts_at, queue.timeZone)}</time>
           <div><strong>{visit.patient}</strong><span className={'state-pill state-' + visit.stage}>{stages[visit.stage]}</span>
             <span>{clock(visit.starts_at, queue.timeZone)} · {visit.professional} · {visit.service}</span>
@@ -153,50 +162,10 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
           </div>
         </li>)}
       </ul>}
-      {finishing && <FinishForm key={finishing.id} visit={finishing} busy={busy} failure={error} onCancel={() => setFinishing(null)}
+      {finishing && <FinishForm key={finishing.id} visit={finishing} today={queue?.today ?? ''} timeZone={queue?.timeZone ?? 'America/Sao_Paulo'} busy={busy} failure={error} onCancel={() => setFinishing(null)}
         onFinish={(body) => void act(finishing, 'complete', body)} />}
     </>}
   </section>;
-}
-
-function FinishForm({ visit, busy, onFinish, onCancel, failure }: {
-  visit: Visit; busy: boolean; failure: string; onFinish: (body: object) => void; onCancel: () => void;
-}) {
-  const [unit, setUnit] = useState('none');
-  const [exam, setExam] = useState(false);
-  return <dialog className="encounter-dialog" aria-label="Encerrar atendimento" ref={(node) => { if (node && !node.open) node.showModal(); }} onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}><form aria-label="Finalização do atendimento" onSubmit={(event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    onFinish({ return: unit === 'none' ? null : {
-      unit, ...(unit === 'date' ? { date: fields.get('date') } : { span: Number(fields.get('span')) }),
-      billing: fields.get('billing'), minutes: Number(fields.get('minutes')), examReview: exam,
-    } });
-  }}>
-    <p className="eyebrow">Conclusão do atendimento</p><h4>{visit.patient}</h4>
-    <p className="encounter-context">{visit.professional} · {visit.service}</p>
-    {failure && <p className="error" role="alert">{failure}</p>}
-    <label>Indicação de retorno<select value={unit} onChange={(event) => { setUnit(event.target.value); setExam(false); }}>
-      <option value="none">Sem retorno</option><option value="days">Em dias</option><option value="weeks">Em semanas</option>
-      <option value="months">Em meses</option><option value="date">Data específica</option>
-    </select></label>
-    {unit !== 'none' && <>
-      {unit === 'date' ? <label>Data recomendada<input name="date" type="date" required /></label>
-        : <label>Quantidade<input name="span" type="number" min={1} max={365} required /></label>}
-      <label>Classificação administrativa<select name="billing" defaultValue="review">
-        <option value="review">Pendente de revisão</option><option value="free">Gratuito</option><option value="charged">Cobrado</option>
-        {visit.insured && <option value="insurance">Convênio</option>}
-      </select></label>
-      <label>Duração sugerida em minutos<input name="minutes" type="number" min={5} max={480} defaultValue={30} required /></label>
-      {visit.medical && <fieldset className="choices"><legend>Continuidade médica</legend>
-        <label><input type="checkbox" checked={exam} onChange={(event) => setExam(event.target.checked)} />Retorno para apresentação de exames</label>
-      </fieldset>}
-      {exam && <p className="notice">Revise a possibilidade de nova cobrança com o responsável antes de agendar.</p>}
-    </>}
-    <div className="clinic-actions">
-      <button className="primary" disabled={busy}>Concluir atendimento</button>
-      <button type="button" className="secondary" onClick={onCancel} disabled={busy}>Voltar para a fila</button>
-    </div>
-  </form></dialog>;
 }
 
 function ReturnPanel({ base, organizationId, services }: { base: string; organizationId: string; services: { id: string; name: string }[] }) {

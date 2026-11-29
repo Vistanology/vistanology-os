@@ -192,7 +192,7 @@ export function Workspace({ user, onLogout, onProfile }: {
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <h1 className="visually-hidden">{active.name}</h1>
           <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onSettings={(details) => {
-            setActive({ ...active, ...details });
+            setActive(current => current?.id === details.id ? { ...current, ...details } : current);
             setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);
           }} />
           {active.canInvite && <CreateInvitation key={'invite-' + active.id} organizationId={active.id} />}

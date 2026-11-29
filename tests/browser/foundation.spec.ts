@@ -43,7 +43,8 @@ async function clinicFunction(page: Page, name: string) {
     await page.getByRole('button', { name: 'Mais', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Módulos da clínica' })).toBeVisible();
   }
-  await page.getByRole('button', { name, exact: true }).click();
+  const navigation = page.viewportSize()!.width <= 760 ? page.getByRole('dialog', { name: 'Módulos da clínica' }) : page.getByRole('navigation', { name: 'Operação da clínica' });
+  await navigation.getByRole('button', { name, exact: true }).click();
 }
 
 test('configura clínica, recebe reserva pública e antecipa pela lista de espera', async ({ page, clinic, browser }, testInfo) => {
@@ -54,7 +55,9 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (entry.type() === 'error' && /same key/.test(entry.text())) renderErrors.push(entry.text());
   });
   const { password } = await demoCredentials(localDirectory(), true);
-  const evidence = (name: string) => ['calendario', 'equipe', 'configuracoes'].includes(name)
+  const evidence = (name: string) => ['doctor', 'conclusao-prazo', 'conclusao-revisao'].includes(name)
+    ? join('reports', 'v1.2-aurora', 'e2e', testInfo.project.name, name + '.png')
+    : ['calendario', 'equipe', 'configuracoes'].includes(name)
     ? join('reports', 'phase-12', testInfo.project.name + '-' + name + '.png')
     : join('test-results', 'journey', testInfo.project.name + '-' + name + '.png');
   await page.goto('/');
@@ -279,11 +282,22 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Registrar chegada', exact: true }).click();
   await page.getByRole('button', { name: 'Iniciar atendimento', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Fila da recepção' })).toContainText('Em atendimento');
+  await clinicFunction(page, 'Minha estação');
+  await expect(page.getByRole('region', { name: 'Atendimento em andamento', exact: true })).toContainText('Paciente Sintético de Navegador');
   await page.screenshot({ path: evidence('recepcao'), fullPage: true });
+  await page.screenshot({ path: evidence('doctor'), fullPage: true });
+  await page.getByRole('region', { name: 'Minha estação', exact: true }).getByRole('button', { name: 'Avisos', exact: true }).click();
   await page.getByRole('button', { name: 'Finalizar atendimento', exact: true }).click();
   await page.getByRole('combobox', { name: 'Indicação de retorno', exact: true }).selectOption('months');
   await page.getByLabel('Quantidade', { exact: true }).fill('3');
+  await expect(page.getByText('Data recomendada:', { exact: false })).toBeVisible();
+  await page.screenshot({ path: evidence('conclusao-prazo'), fullPage: true });
+  await page.getByRole('button', { name: 'Continuar para condições', exact: true }).click();
+  await page.getByRole('button', { name: 'Revisar conclusão', exact: true }).click();
+  await expect(page.getByText('A recepção receberá a recomendação.', { exact: false })).toBeVisible();
+  await page.screenshot({ path: evidence('conclusao-revisao'), fullPage: true });
   await page.getByRole('button', { name: 'Concluir atendimento', exact: true }).click();
+  await clinicFunction(page, 'Recepção');
   await page.getByRole('region', { name: 'Recepção', exact: true }).getByRole('button', { name: 'Retornos', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Retornos solicitados', exact: true })).toContainText('Pendente');
   await page.screenshot({ path: evidence('retorno'), fullPage: true });

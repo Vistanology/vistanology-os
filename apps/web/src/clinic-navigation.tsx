@@ -10,7 +10,7 @@ export type Destination = [ClinicMode, string, LucideIcon];
 export type NavigationGroup = [string, Destination[]];
 
 export const clinicIcons = {
-  overview: House, onboarding: Cross, catalog: Stethoscope, schedule: ClipboardCheck, patients: Users,
+  doctor: Stethoscope, overview: House, onboarding: Cross, catalog: Stethoscope, schedule: ClipboardCheck, patients: Users,
   agenda: CalendarDays, insurance: HeartPulse, public: CalendarDays, waitlist: ListRestart, reception: Activity,
   returns: ListRestart, finance: Wallet, chat: MessageCircle, notices: Bell, reports: FileBarChart, audit: History,
   settings: Settings, team: Users,

@@ -73,6 +73,7 @@ export function readClinic(db: Database, actorId: string, organizationId: string
       canAccessSchedule: grants.has(organizationPermissions.scheduleRequest) || grants.has(organizationPermissions.scheduleReview),
       canViewPatients: grants.has(organizationPermissions.patientRead),
       canUseAgenda: grants.has(organizationPermissions.agendaManage),
+      canAttend: grants.has(organizationPermissions.encounterOwn),
       canUseReception: grants.has(organizationPermissions.receptionView) || grants.has(organizationPermissions.encounterOwn),
       canUseFinance: grants.has(organizationPermissions.financeRead),
       canUseChat: grants.has(organizationPermissions.chatUse) && (options?.chat ?? false),

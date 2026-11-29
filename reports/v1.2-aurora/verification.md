@@ -29,3 +29,9 @@ Auditoria read-only de fila: baseline/operational-audit.json. Imagens anteriores
 Light/Night/automática implementados com aplicação síncrona antes de React e preferência local no navegador. Fonte reavaliada em três alternativas reais; comparação e licença em accessibility/. E2E: 4 passaram em 48,5s. PWA: 3 passaram, incluindo oito pares de contraste por tema (texto ≥4,5:1; bordas de controles ≥3:1), persistência, modo automático, SW e teclado. Lint e typecheck passaram; build do frontend passou durante PWA. Nenhuma migration adicional.
 
 O primeiro teste de contraste falhou no parser da evidência ao receber hexadecimal abreviado pelo build; parser corrigido para 3/6 dígitos, sem alterar asserções. Uma revisão visual identificou cor de horário usando token de fundo de ação: corrigida para token de texto de ação. Essas verificações não substituem auditoria completa de acessibilidade de todas as telas.
+
+## Estação profissional e conclusão
+
+36 testes unitários/integração passaram (33 PG + 3 unitários). E2E final: 4 passaram em 39,7s com estação própria, Avisos→Finalizar, revisão em etapas e recomendação recebida pela recepção. PWA: 3 passaram em 14,1s. Lint/typecheck/build/db:check passaram. Consulta npm audit: 0 vulnerabilidades reportadas. Nenhuma nova migration neste lote.
+
+Capturas funcionais E2E em e2e/desktop e e2e/mobile usam fixtures sintéticas do teste, escala 1, e não são comparações equivalentes da Horizonte. A galeria progressiva incorpora 22 capturas principais e 2 comparações autênticas da semana. Modal e filtro testados em Edge, em baseline/gallery-check.json. Ainda faltam a galeria final, a revisão de todos os módulos, benchmarks e auditoria profunda.

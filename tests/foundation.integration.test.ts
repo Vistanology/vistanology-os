@@ -1056,6 +1056,12 @@ describe('recepção e retornos', () => {
     expect(queue.statusCode, queue.payload).toBe(200);
     expect(queue.json()).toMatchObject({ rows: [{ id: appointmentId, stage: 'expected' }] });
 
+    expect((await server.inject({ url: url + '?own=1', headers: medical })).json()).toMatchObject({
+      canCheckIn: false, canAttend: true, rows: [{ id: appointmentId, own_booked: true }],
+    });
+    expect((await server.inject({ url: url + '?own=1', headers: desk })).json()).toMatchObject({ canCheckIn: false, rows: [] });
+    expect((await server.inject({ url: url + '?own=1', headers: outside })).statusCode).toBe(404);
+
     const address = await server.listen({ host: '127.0.0.1', port: 0 });
     const controller = new AbortController();
     try {

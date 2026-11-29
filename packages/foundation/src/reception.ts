@@ -16,7 +16,7 @@ export const encounterFinish = z.strictObject({ return: returnChoice.nullable() 
 export const returnBooking = appointmentInput.omit({ patientId: true, professionalId: true, creationKey: true });
 export const receptionEvents = ['reception.arrived', 'reception.no_show', 'reception.started', 'reception.completed'] as const;
 
-export function receptionForDay(db: Database, actorId: string, organizationId: string, day?: string) {
+export function receptionForDay(db: Database, actorId: string, organizationId: string, day?: string, ownOnly = false) {
   return withOrganization(db, actorId, organizationId, organizationPermissions.view, async (tx, org, grants) => {
     const canSeeAll = grants.has(organizationPermissions.receptionView);
     const own = grants.has(organizationPermissions.encounterOwn);
@@ -24,10 +24,10 @@ export function receptionForDay(db: Database, actorId: string, organizationId: s
     const { rows: dateRows } = await tx.execute(sql`select (statement_timestamp() at time zone ${org.timeZone})::date::text as today`);
     const today = z.iso.date().parse(dateRows[0]?.today);
     const selected = day ?? today;
-    const { rows } = await tx.execute(sql`select * from vista_private.reception_rows(${organizationId}, ${selected})`);
+    const { rows } = await tx.execute(sql`select * from vista_private.reception_rows(${organizationId}, ${selected}) where (${ownOnly} = false or own_booked)`);
     return {
       rows, day: selected, today, timeZone: org.timeZone,
-      canCheckIn: grants.has(organizationPermissions.receptionCheckIn), canAttend: own,
+      canCheckIn: !ownOnly && grants.has(organizationPermissions.receptionCheckIn), canAttend: own,
     };
   });
 }

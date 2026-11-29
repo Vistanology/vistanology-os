@@ -33,6 +33,7 @@ type ClinicData = {
   canViewPatients: boolean;
   canUseAgenda: boolean;
   canUseReception: boolean;
+  canAttend: boolean;
   canUseFinance: boolean;
   canUseChat: boolean;
   canEnableOnline: boolean;
@@ -47,7 +48,7 @@ type ClinicData = {
 };
 
 export type ClinicMode = 'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'
-  | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team' | 'returns';
+  | 'doctor' | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team' | 'returns';
 export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
   reception: 'reception', agenda: 'agenda', schedule: 'schedule', chat: 'chat',
   finance: 'finance', reports: 'reports', commercial: 'overview',
@@ -89,6 +90,7 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     ['Operação', [
       ['overview', 'Visão da clínica', clinicIcons.overview],
       ...(clinic.canUseAgenda ? [['agenda', 'Agenda', clinicIcons.agenda], ['returns', 'Retornos', clinicIcons.returns], ['waitlist', 'Lista de espera', clinicIcons.waitlist]] as NavigationGroup[1] : []),
+      ...(clinic.canAttend ? [['doctor', 'Minha estação', clinicIcons.doctor]] as NavigationGroup[1] : []),
       ...(clinic.canUseReception ? [['reception', 'Recepção', clinicIcons.reception]] as NavigationGroup[1] : []),
       ...(clinic.canViewPatients ? [['patients', 'Pacientes', clinicIcons.patients]] as NavigationGroup[1] : []),
     ].filter(([id]) => id !== 'waitlist' || clinic.canUseWaitlist) as NavigationGroup[1]],
@@ -126,9 +128,11 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     }} />
     <div className="clinic-body">
       <p className="clinic-breadcrumb"><span>Vista Saúde</span><span aria-hidden="true">/</span>{destination?.[1] ?? 'Visão da clínica'}</p>
-      {screen === 'overview' && <ClinicOverview id={organizationId} name={clinic.organization.name} timeZone={clinic.organization.timeZone}
+      {screen === 'overview' && clinic.today?.own && clinic.canAttend && <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} />}
+      {screen === 'overview' && !(clinic.today?.own && clinic.canAttend) && <ClinicOverview id={organizationId} name={clinic.organization.name} timeZone={clinic.organization.timeZone}
         firstName={firstName} today={clinic.today} logo={clinic.logoImage} professionals={clinic.professionals} finance={clinic.canUseFinance}
         returns={clinic.canUseAgenda} schedule={clinic.canAccessSchedule} navigate={navigate} />}
+    {screen === 'doctor' && clinic.canAttend && <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} />}
     {screen === 'onboarding' && needsSetup && clinic.setup &&
       <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}
     {screen === 'settings' && clinic.canManageSettings && <ClinicSettingsPanel organizationId={organizationId} onSaved={async (details) => {
