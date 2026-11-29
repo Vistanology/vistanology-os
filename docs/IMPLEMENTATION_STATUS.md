@@ -1,3 +1,9 @@
+# V1.2 Aurora — em implementação (29/11/2026)
+
+Branch release/v1.2-aurora; base 0342cb3 preservada. Primeiro lote implementa shell clínico compacto, seletor pesquisável, saudação, cancelamento de abertura obsoleta, grupos semanais, cronologia mobile, escala/posição diária e diagnóstico real da outbox. 35 testes unitários/integração, 4 E2E e 2 PWA passaram. Consulte docs/V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. V1.2 não concluída; aparência, módulos e auditoria aprofundada continuam pendentes.
+
+---
+
 # Estado da implementação
 
 | Fase | Estado local | Evidência |

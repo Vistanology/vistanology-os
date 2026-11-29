@@ -29,7 +29,7 @@ type Detail = {
   support: { id: string; title: string; status: string }[];
   audit: { id: string; action: string; actorId: string; createdAt: string }[];
 };
-type Summary = { truncated: boolean; organizations: Organization[]; products: Product[]; queue: { pending: number; failed: number } };
+type Summary = { truncated: boolean; organizations: Organization[]; products: Product[]; queue: { pending: number; scheduled: number; due: number; leased: number; failed: number; completed: number; oldestDueAt: string | null } };
 
 function Categories({ selected }: { selected: keyof typeof categoryNames }) {
   return <label>Categoria comercial<select name="category" defaultValue={selected}>
@@ -119,7 +119,9 @@ export function PlatformPanel() {
     {notice && <p role="status" className="notice">{notice}</p>}
     {summary && <div className="clinic-measures">
       <div><strong>{summary.organizations.length}</strong><span>Estabelecimentos exibidos</span></div>
-      <div><strong>{summary.queue.pending}</strong><span>Eventos pendentes</span></div>
+      <div><strong>{summary.queue.scheduled}</strong><span>Programados para o futuro</span></div>
+      <div><strong>{summary.queue.due}</strong><span>Disponíveis para processamento</span></div>
+      <div><strong>{summary.queue.leased}</strong><span>Em processamento</span></div>
       <div><strong>{summary.queue.failed}</strong><span>Falhas definitivas</span></div>
     </div>}
     <details><summary>Novo estabelecimento</summary>
@@ -134,6 +136,7 @@ export function PlatformPanel() {
         <button type="submit" disabled={busy}>Criar estabelecimento suspenso</button>
       </form>
     </details>
+    <p className="notice">Integrações externas em simulação local. Processado não significa entregue a um destinatário real.{summary?.queue.oldestDueAt && <> Evento disponível mais antigo: {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(summary.queue.oldestDueAt))}.</>}</p>
     <div className="platform-workspace"><aside className="platform-directory"><label>Buscar estabelecimento<input type="search" value={filter} onChange={(event) => { setFilter(event.target.value); setDirectoryPage(1); }} /></label>
     {summary?.truncated && <p className="notice">Exibindo até 500 estabelecimentos. Use o nome ou identificador público para encontrar os demais.</p>}
     <ul className="organization-list">

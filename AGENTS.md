@@ -7,3 +7,5 @@ Use TypeScript estrito. Mantenha regras de domínio fora da interface. Verifique
 Ao fechar uma fase, rode lint, typecheck, build, migrations e os testes pertinentes. Revise os limites de acesso, concorrência e idempotência. Atualize os checkpoints com fatos observados e registre um commit local.
 
 Use dados sintéticos. Guarde dados privados e segredos fora do OneDrive. Instalação fora do workspace, ações privilegiadas e atividades externas dependem de autorização.
+
+V1.2 em implementação: leia docs/V1.2_AURORA_DIRECTIVE.md, docs/V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. Preserve o checkpoint 0342cb3, a galeria anterior e seus ZIPs. Execute testes que usam vista_test/portas 3001 e 5173 em série. Nunca declare Aurora concluída só com o shell/agenda.

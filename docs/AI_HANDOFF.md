@@ -1,3 +1,13 @@
+# Continuidade Aurora — 29/11/2026
+
+Trabalho atual na branch release/v1.2-aurora; não retornar a 0342cb3 nem substituir suas evidências. Diretiva integral em docs/V1.2_AURORA_DIRECTIVE.md. Lote inicial: shell clínico único, seletor, conta, saudação, proteção contra respostas obsoletas; semana agrupada, mobile cronológico e escala diária; migration 0048 diagnósticos agregados com guarda de operador. 35 testes (32 PG + 3 unitários), 4 E2E e 2 PWA passaram. Relatório corrente em reports/v1.2-aurora/verification.md. Galeria anterior e ZIP untracked preservados. Não adicionar indiscriminadamente ZIPs/imagens legadas ao Git.
+
+Para verificar: npm run db:local; npm run db:migrate; npm test; npm run test:e2e; npm run test:pwa; npm run lint; npm run typecheck; npm run build; npm run db:check. Execute suítes de navegador em série, com portas 3001/5173 livres. Restauração: npm run db:verify-restore. Para captura densa: API e Vite com vista_dev nas portas usuais, npx tsx scripts/aurora-verify-browser.ts. Não usar VISTA_TEST nesse cenário. Scripts leem senha sintética do LOCALAPPDATA, não a imprimem.
+
+Próximo trabalho: completar Aurora Light/Night/automático com tokens semânticos e validação, consolidar OS; depois doctor workspace/retornos e demais lotes conforme V1.2_ACCEPTANCE. Não marcar release concluída com apenas o lote P0. Último checkpoint real: consultar git log -1 --oneline; base anterior 0342cb3.
+
+---
+
 # Continuidade
 
 O commit documental `0e91e24` preserva o Master Prompt e a aprovação. Use `git log -1 --oneline` para identificar o checkpoint atual. Consulte a [Ordem 001](IMPLEMENTATION_ORDER_001.md), o [estado](IMPLEMENTATION_STATUS.md), a [matriz](REQUIREMENTS_TRACEABILITY.md) e os [próximos passos](NEXT_STEPS.md).

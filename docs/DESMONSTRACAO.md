@@ -1,3 +1,9 @@
+# Demonstração Aurora em andamento
+
+Veja V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. Para cenário comparável: iniciar API/Vite com vista_dev e executar npx tsx scripts/aurora-verify-browser.ts. O cenário usa as datas originais 27 e 30/11/2026 e o Edge real, com dados sintéticos persistidos. V1.2 ainda não é release final.
+
+---
+
 # Demonstração local
 
 Em um clone no Windows, execute `npm ci`, `npm run db:local`, `npm run db:migrate` e `npm run db:demo`. O último comando adiciona somente os registros identificados do cenário em `vista_dev`. Repetir o comando preserva os dados que já existem e adiciona o cenário referente à data atual quando pertinente.

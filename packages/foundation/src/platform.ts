@@ -14,7 +14,7 @@ export function platformAccess(db: Database, actor: string) {
 export async function platformSummary(db: Database, actor: string, search = '', selected: string | null = null) {
   return db.transaction(async (tx) => {
     await setActor(tx, actor);
-    const { rows: [entry] } = await tx.execute<{ value: unknown }>(sql`select vista_private.platform_summary_filtered(${search}, ${selected}) as value`);
+    const { rows: [entry] } = await tx.execute<{ value: unknown }>(sql`select vista_private.platform_summary_filtered(${search}, ${selected}) || jsonb_build_object('queue', vista_private.platform_queue_diagnostics()) as value`);
     if (!entry?.value) throw new AccessError('missing-permission');
     return entry.value;
   });

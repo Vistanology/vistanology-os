@@ -1,3 +1,13 @@
+# Em desenvolvimento — V1.2 Aurora
+
+- Shell clínico compacto, troca pesquisável de estabelecimento e menu da conta.
+- Saudação com nome pessoal; cancelamento de requisição obsoleta ao abrir organização.
+- Semana por grupos de sobreposição; mobile cronológico; escala e navegação temporal diária.
+- Diagnóstico agregado da outbox protegido por operador (migration 0048), separando eventos futuros e disponíveis.
+- Diretiva integral, baseline reexecutada e testes específicos; release ainda parcial.
+
+---
+
 # Histórico
 
 ## V1.1 local · 27/11/2026

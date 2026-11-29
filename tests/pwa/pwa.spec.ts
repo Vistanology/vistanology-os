@@ -77,6 +77,7 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas nove largur
   }))).toMatchObject({ institutional: expect.stringContaining('Source Sans 3'), operations: expect.stringContaining('Source Sans 3') });
   await page.getByRole('button', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+  await page.locator('.agenda-filters > summary').click();
   await expect(page.getByLabel('Filtrar por profissional')).toBeVisible();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });

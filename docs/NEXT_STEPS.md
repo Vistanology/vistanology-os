@@ -1,3 +1,9 @@
+# Próxima tarefa Aurora
+
+Completar lote B: aparência Light/Night/automática persistida, tokens semânticos, comparação tipográfica e hub OS. Manter agenda P0 verificada e novas evidências em reports/v1.2-aurora. Depois concluir lotes C–G da diretiva, sem perder regras e módulos existentes. Ler V1.2_ACCEPTANCE.md antes de continuar. V1.2 ainda em desenvolvimento.
+
+---
+
 # Próximos passos
 
 A reconstrução V1.1 está implementada e verificada localmente. A fundação continua preservada em v1-foundation (aad0387). Consulte git log -1 --oneline para o checkpoint atual na branch v1.1-visual-renaissance.

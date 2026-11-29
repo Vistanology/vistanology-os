@@ -15,6 +15,7 @@ import './finance-table.css';
 import './reception-workflow.css';
 import './public-experience.css';
 import './module-experience.css';
+import './aurora.css';
 
 function App() {
   const [user, setUser] = useState<Identity | null>();

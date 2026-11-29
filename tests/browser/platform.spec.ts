@@ -36,6 +36,7 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await data.getByRole('button', { name: 'Salvar situação', exact: true }).click();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Clínica pequena · Ativo');
   await page.screenshot({ path: join('reports', 'phase-10', testInfo.project.name + '-administracao.png'), fullPage: true });
+  await page.getByLabel('Menu da conta').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta', exact: true })).toBeVisible();
 });

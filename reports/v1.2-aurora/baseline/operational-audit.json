@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-11-29T19:39:27.850Z",
+  "database": "vista_dev",
+  "events": [
+    {
+      "type": "appointment.expired",
+      "total": 2,
+      "completed": 2,
+      "failed": 0,
+      "scheduled": 0,
+      "due": 0,
+      "oldest_due": null
+    },
+    {
+      "type": "appointment.reminder",
+      "total": 180,
+      "completed": 13,
+      "failed": 0,
+      "scheduled": 167,
+      "due": 0,
+      "oldest_due": null
+    },
+    {
+      "type": "clinic.onboarding.updated",
+      "total": 1,
+      "completed": 1,
+      "failed": 0,
+      "scheduled": 0,
+      "due": 0,
+      "oldest_due": null
+    }
+  ],
+  "traceabilityStates": {
+    "Planejado": 387,
+    "Cobertura agrupada": 1506,
+    "Testado na fundação": 8,
+    "Testado": 8,
+    "Simulado localmente": 32,
+    "Núcleo implementado": 94
+  }
+}
