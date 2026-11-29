@@ -1626,3 +1626,40 @@ describe('verificações de aceitação da V1', () => {
     ]) });
   });
 });
+
+describe('Pacientes Pro Aurora', () => {
+  it('pagina e ordena globalmente mais de 50 pacientes e restringe busca à clínica', async () => {
+    const clinic = await createClinicFixture(admin.db, professional);
+    const other = await createClinicFixture(admin.db, professional);
+    const baseDate = Date.now() - 100_000;
+    await admin.db.insert(schema.patients).values(Array.from({ length: 61 }, (_, index) => ({
+      organizationId: clinic.id, name: 'Cadastro Aurora ' + String(index).padStart(3, '0'),
+      externalCode: 'AUR-' + index, email: String(index).padStart(3, '0') + '@aurora.test',
+      phone: '+550099900' + String(index).padStart(4, '0'), creationKey: randomUUID(),
+      createdAt: new Date(baseDate + index * 1000),
+    })));
+    await admin.db.insert(schema.patients).values({ organizationId: other.id, name: 'Cadastro Aurora Sigiloso',
+      email: 'sigiloso@aurora.test', creationKey: randomUUID() });
+    const headers = await credentials(demo.professional.email);
+    const url = '/api/organizations/' + clinic.id + '/patients/search';
+    type Result = { items: { id: string; name: string; email: string }[]; hasNext: boolean };
+    const list = async (page: number, sort = 'name', search = '') => {
+      const response = await server.inject({ method: 'POST', url, headers, payload: { page, sort, search } });
+      expect(response.statusCode, response.payload).toBe(200);
+      return response.json<Result>();
+    };
+    const first = await list(1), second = await list(2);
+    expect(first.items).toHaveLength(50); expect(first.hasNext).toBe(true);
+    expect(second.items).toHaveLength(11); expect(second.hasNext).toBe(false);
+    expect(new Set([...first.items, ...second.items].map(item => item.id)).size).toBe(61);
+    expect(first.items[0]?.name).toBe('Cadastro Aurora 000');
+    expect(second.items.at(-1)?.name).toBe('Cadastro Aurora 060');
+    expect((await list(1, 'name-desc')).items[0]?.name).toBe('Cadastro Aurora 060');
+    expect((await list(1, 'recent')).items[0]?.name).toBe('Cadastro Aurora 060');
+    expect((await list(1, 'name', '060@aurora.test')).items).toHaveLength(1);
+    expect((await list(1, 'name', '+55 00 99900-0060')).items).toHaveLength(1);
+    expect((await list(1, 'name', 'sigiloso')).items).toEqual([]);
+    expect((await list(1, 'name', '%')).items).toEqual([]);
+    expect((await server.inject({ method: 'POST', url, headers, payload: { sort: 'name;drop' } })).statusCode).toBe(400);
+  });
+});

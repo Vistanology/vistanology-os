@@ -48,3 +48,7 @@ Estação própria com filtro no servidor, estado real da conexão SSE, fila com
 ## Aurora — Vista Messenger
 
 Histórico com scroll próprio, compositor fixo, datas pelo fuso e busca de conversas. Paginação e envio protegidos contra resposta tardia após troca de conversa/busca; seis jornadas E2E preservam regras e exercitam a corrida em desktop/mobile. Ainda em desenvolvimento.
+
+## Aurora — Pacientes Pro
+
+Tabela responsiva, ordenação global/paginação no PostgreSQL e busca por contato. Detalhe de cadastro/agendamentos autorizado; importação preservada. Testes com 61 pacientes e oito jornadas reais. Ainda parcial.

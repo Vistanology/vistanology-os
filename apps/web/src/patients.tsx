@@ -14,6 +14,8 @@ export function PatientsPanel({ organizationId, canViewHistory, timeZone }: {
   const [patients, setPatients] = useState<Collection | null>(null);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState('name');
+  const [detailTab, setDetailTab] = useState<'profile' | 'appointments'>('profile');
   const [revision, setRevision] = useState(0);
   const [canImport, setCanImport] = useState(false);
   const [form, setForm] = useState<Patient | 'new' | null>(null);
@@ -28,21 +30,21 @@ export function PatientsPanel({ organizationId, canViewHistory, timeZone }: {
   useEffect(() => {
     const controller = new AbortController();
     setPatients(null);
-    request<Collection>(path + '/search', 'POST', { search, page }, controller.signal).then((collection) => {
+    request<Collection>(path + '/search', 'POST', { search, page, sort }, controller.signal).then((collection) => {
       setPatients(collection);
       setCanImport(collection.canImport);
     })
       .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar os pacientes.'); });
     return () => controller.abort();
-  }, [path, page, search, revision]);
+  }, [path, page, search, sort, revision]);
 
   useEffect(() => {
-    if (!historyPatient) return;
+    if (!historyPatient || !canViewHistory || detailTab !== 'appointments') return;
     const controller = new AbortController();
     request<HistoryEntry[]>(path + '/' + historyPatient.id + '/appointments', 'GET', undefined, controller.signal).then(setHistory)
       .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar o histórico.'); });
     return () => controller.abort();
-  }, [path, historyPatient]);
+  }, [path, historyPatient, canViewHistory, detailTab]);
 
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,16 +95,20 @@ export function PatientsPanel({ organizationId, canViewHistory, timeZone }: {
     <h3>Pacientes</h3>
     {error && <p role="alert" className="error">{error}</p>}
     {message && <p role="status" className="notice">{message}</p>}
-    {historyPatient ? <div>
-      <h4>Histórico de {historyPatient.name}</h4>
+    {historyPatient ? <div className="patient-detail">
+      <p className="eyebrow">Cadastro administrativo</p><h4>{historyPatient.name}</h4>
       <button type="button" className="secondary" onClick={() => { setHistoryPatient(null); setHistory(null); setError(''); }}>Voltar para pacientes</button>
+      <div className="module-tabs"><button type="button" aria-pressed={detailTab === 'profile'} onClick={() => setDetailTab('profile')}>Cadastro</button>
+        {canViewHistory && <button type="button" aria-pressed={detailTab === 'appointments'} onClick={() => setDetailTab('appointments')}>Agendamentos</button>}</div>
+      {detailTab === 'profile' && <dl className="appointment-facts"><dt>Identificador</dt><dd>{historyPatient.externalCode ?? 'Não informado'}</dd><dt>Telefone</dt><dd>{historyPatient.phone ?? 'Não informado'}</dd><dt>E-mail</dt><dd>{historyPatient.email ?? 'Não informado'}</dd></dl>}
+      {detailTab === 'appointments' && <><p className="result-count">Até 100 agendamentos recentes deste estabelecimento.</p>
       {!history && !error && <p role="status">Carregando histórico…</p>}
       {history?.length === 0 && <p>Nenhum agendamento registrado.</p>}
       {!!history?.length && <ul className="organization-list" aria-label="Histórico de agendamentos">{history.map((entry) => <li key={entry.id}>
         <div><strong>{entry.serviceLabel}</strong>
           <span>{new Intl.DateTimeFormat('pt-BR', { timeZone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(entry.startsAt))}</span>
           <span>{reservationStatus[entry.status]}</span></div>
-      </li>)}</ul>}
+      </li>)}</ul>}</>}
     </div> : form ? <form key={current?.id ?? creationKey} onSubmit={save}>
       <label>Nome do paciente<input name="name" defaultValue={current?.name} minLength={2} maxLength={140} required /></label>
       <label>Telefone<input name="phone" type="tel" defaultValue={current?.phone ?? ''} maxLength={35} /></label>
@@ -112,32 +118,31 @@ export function PatientsPanel({ organizationId, canViewHistory, timeZone }: {
         <button type="button" className="secondary" onClick={() => setForm(null)} disabled={busy}>Voltar para pacientes</button></div>
     </form> : <>
       <form key={search} className="patient-search" onSubmit={filter}>
-        <label>Buscar paciente<input name="search" defaultValue={search} maxLength={100} /></label>
+        <label>Buscar paciente<input name="search" type="search" placeholder="Nome, e-mail, identificador ou telefone" defaultValue={search} maxLength={100} /></label>
         <button className="secondary">Buscar</button>
       </form>
       {patients?.canEdit && <button type="button" className="secondary" onClick={() => edit('new')}>Cadastrar paciente</button>}
       {canImport && <PatientImport organizationId={organizationId} onComplete={() => setRevision((count) => count + 1)} />}
       {!patients && !error && <p role="status">Carregando pacientes…</p>}
       {patients?.items.length === 0 && <p>Nenhum paciente encontrado.</p>}
-      {!!patients?.items.length && <ul className="organization-list" aria-label="Resultados de pacientes">
-        {patients.items.map((patient) => <li key={patient.id}>
-          <div><strong>{patient.name}</strong>
-            {patient.externalCode && <span>{patient.externalCode}</span>}
-            {patient.phone && <span>{patient.phone}</span>}
-            {patient.email && <span>{patient.email}</span>}
-          </div>
-          <div className="clinic-actions">
-            {canViewHistory && <button type="button" className="secondary" aria-label={'Histórico de ' + patient.name} onClick={() => {
-              setError(''); setHistory(null); setHistoryPatient(patient);
-            }}>Histórico</button>}
+      <div className="patient-result-toolbar"><label>Ordenar pacientes<select value={sort} onChange={event => { setSort(event.target.value); setPage(1); setError(''); }}>
+        <option value="name">Nome · A a Z</option><option value="name-desc">Nome · Z a A</option><option value="recent">Cadastros recentes</option>
+      </select></label>{patients && <p className="result-count">Página {page} · {patients.items.length} exibidos{patients.hasNext ? ' · Há mais resultados' : ''}</p>}</div>
+      {!!patients?.items.length && <div className="patient-table-scroll"><table className="patient-table" aria-label="Resultados de pacientes"><thead><tr><th scope="col">Paciente</th><th scope="col">Contato</th><th scope="col">Identificador</th><th scope="col">Ações</th></tr></thead><tbody>
+        {patients.items.map((patient) => <tr key={patient.id}>
+          <td data-label="Paciente"><strong>{patient.name}</strong></td><td data-label="Contato"><span>{patient.phone ?? 'Sem telefone'}</span><span>{patient.email ?? 'Sem e-mail'}</span></td><td data-label="Identificador">{patient.externalCode ?? '—'}</td>
+          <td data-label="Ações"><div className="clinic-actions">
+            <button type="button" className="secondary" aria-label={'Detalhes de ' + patient.name} onClick={() => {
+              setError(''); setHistory(null); setDetailTab('profile'); setHistoryPatient(patient);
+            }}>Detalhes</button>
             {patients.canEdit && <button type="button" className="secondary" aria-label={'Editar ' + patient.name}
               onClick={() => edit(patient)}>Editar</button>}
-          </div>
-        </li>)}
-      </ul>}
+          </div></td>
+        </tr>)}
+      </tbody></table></div>}
       {patients && (page > 1 || patients.hasNext) && <div className="clinic-actions">
-        {page > 1 && <button type="button" className="secondary" onClick={() => setPage((number) => number - 1)}>Anterior</button>}
-        {patients.hasNext && <button type="button" className="secondary" onClick={() => setPage((number) => number + 1)}>Próxima</button>}
+        {page > 1 && <button type="button" className="secondary" onClick={() => { setPage(number => number - 1); window.scrollTo({ top: 0 }); }}>Anterior</button>}
+        {patients.hasNext && <button type="button" className="secondary" onClick={() => { setPage(number => number + 1); window.scrollTo({ top: 0 }); }}>Próxima</button>}
       </div>}
     </>}
   </section>;

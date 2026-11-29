@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { ClinicConflict } from './clinic.js';
@@ -35,15 +35,18 @@ async function record(
   await tx.insert(outbox).values({ organizationId, type: event, resourceId, correlationId });
 }
 
-export function listPatients(db: Database, actorId: string, organizationId: string, search: string, page: number) {
+export function listPatients(db: Database, actorId: string, organizationId: string, search: string, page: number, sort: 'name' | 'name-desc' | 'recent' = 'name') {
   return withOrganization(db, actorId, organizationId, organizationPermissions.patientRead, async (tx, _org, grants) => {
+    const digits = search.replace(/\D/g, '');
     const rows = await tx.select(selection).from(patients).where(and(
       eq(patients.organizationId, organizationId),
       search ? or(
         sql`position(lower(${search}) in lower(${patients.name})) > 0`,
         sql`position(${search} in ${patients.externalCode}) > 0`,
+        sql`position(lower(${search}) in lower(${patients.email})) > 0`,
+        digits.length >= 3 ? sql`position(${digits} in regexp_replace(${patients.phone}, '[^0-9]', '', 'g')) > 0` : undefined,
       ) : undefined,
-    )).orderBy(patients.name, patients.id).limit(51).offset((page - 1) * 50);
+    )).orderBy(sort === 'recent' ? desc(patients.createdAt) : sort === 'name-desc' ? desc(patients.name) : asc(patients.name), patients.id).limit(51).offset((page - 1) * 50);
     return {
       items: rows.slice(0, 50), hasNext: rows.length > 50, canEdit: grants.has(organizationPermissions.patientWrite),
       canImport: grants.has(organizationPermissions.patientImport),

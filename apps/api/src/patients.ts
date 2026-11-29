@@ -7,7 +7,7 @@ import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope, organizationRoute } from './guards.js';
 
 const params = organizationRoute.extend({ patientId: z.uuid() });
-const query = z.object({ search: z.string().trim().max(100).default(''), page: z.coerce.number().int().min(1).max(200).default(1) });
+const query = z.object({ search: z.string().trim().max(100).default(''), sort: z.enum(['name', 'name-desc', 'recent']).default('name'), page: z.coerce.number().int().min(1).max(200).default(1) });
 
 export function registerPatients(app: FastifyInstance, db: Database, auth: Auth, origin: string) {
   const base = '/api/organizations/:organizationId/patients';
@@ -18,7 +18,7 @@ export function registerPatients(app: FastifyInstance, db: Database, auth: Auth,
     if (!scope) return;
     const parsed = query.safeParse(input);
     if (!parsed.success) return reply.code(400).send({ message: 'Confira os filtros aplicados.' });
-    return listPatients(db, scope.actorId, scope.organizationId, parsed.data.search, parsed.data.page);
+    return listPatients(db, scope.actorId, scope.organizationId, parsed.data.search, parsed.data.page, parsed.data.sort);
   }
   app.get(base + '/:patientId', async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);

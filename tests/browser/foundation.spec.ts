@@ -135,7 +135,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByLabel('Nome do paciente').fill('Paciente Sintético de Navegador');
   await page.getByLabel('Identificador administrativo').fill('SINTETICO-NAVEGADOR');
   await page.getByRole('button', { name: 'Salvar cadastro', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Resultados de pacientes' })).toContainText('Paciente Sintético de Navegador');
+  await expect(page.getByRole('table', { name: 'Resultados de pacientes' })).toContainText('Paciente Sintético de Navegador');
   await page.screenshot({ path: evidence('pacientes'), fullPage: true });
   await page.getByText('Importar pacientes', { exact: true }).click();
   await page.getByRole('form', { name: 'Arquivo de pacientes' }).locator('input[type=file]').setInputFiles({

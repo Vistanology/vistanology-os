@@ -41,3 +41,7 @@ Capturas funcionais E2E em e2e/desktop e e2e/mobile usam fixtures sintéticas do
 36 unitários/integração passaram em 18,62s; 6 E2E em 39,9s; 3 PWA em 12,8s. Lint/typecheck/build/db:check passaram. As 2 novas E2E usam uma resposta autorizada real do PostgreSQL, atrasada para exercitar troca de conversa durante paginação; nenhum conteúdo de mensagem é fabricado pela rede. Depois testam envio e busca em B, ausência de texto de A e posição do compositor, desktop/mobile.
 
 A galeria progressiva agora tem 30 capturas, sendo 22 da Horizonte e 8 de fixtures E2E identificadas. Duas comparações equivalentes da semana; validação Edge em baseline/gallery-check.json. A galeria final de todos os módulos permanece pendente.
+
+## Pacientes Pro — lote inicial
+
+37 unitários/integração em 17,78s e 8 E2E em 44s passaram. Nova integração sem mocks comprova50+11 registros sem duplicar, ordenação global, contato e escopo por organização. Duas novas jornadas testam paginação, ordenação, busca, cadastro/histórico e largura 320 no mobile; CSV/XLSX continua na jornada completa. Galeria progressiva regenerada: 32 capturas e 2 comparações da semana. Detalhe financeiro/retornos/convênio, edição concorrente e filtros adicionais continuam pendentes; não há abas falsas.

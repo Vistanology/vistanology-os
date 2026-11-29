@@ -1,6 +1,9 @@
 # V1.2 Aurora — em implementação (29/11/2026)
 
-Branch release/v1.2-aurora; base 0342cb3 preservada. Checkpoints Aurora: 9b74774 (P0) e f0b88ac (aparências). Estação própria e retorno guiado já implementados; última verificação: 36 unitários/integração, 4 E2E, 3 PWA; lint/typecheck/build/migrations aprovados. Galeria progressiva index.html com 30 capturas, sem pretensão de release final. Primeiro lote implementa shell clínico compacto, seletor pesquisável, saudação, cancelamento de abertura obsoleta, grupos semanais, cronologia mobile, escala/posição diária e diagnóstico real da outbox. Messenger com proteção de respostas tardias também implementado; suíte atual: 36 unitários/integração, 6 E2E, 3 PWA. Consulte docs/V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. V1.2 não concluída; hub artístico, módulos e auditoria aprofundada continuam pendentes.
+Branch release/v1.2-aurora; V1.1 0342cb3 preservada. Checkpoints: 9b74774 (P0), f0b88ac (aparências), 84078fd (operação profissional), 41a2b53 (Messenger). Pacientes Pro com tabela, ordenação e páginas no servidor também implementado no primeiro lote.
+
+Última verificação: 37 unitários/integração, 8 E2E e 3 PWA; lint, typecheck, build e db:check passaram. Galeria progressiva com 32 capturas e duas comparações autênticas; não é galeria final. Diretiva ainda parcial: hub artístico, onboarding dedicado, convênios/espera/financeiro, configurações, público, administração, benchmarks e auditoria profunda pendentes. Detalhes em V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md.
+
 
 ---
 
