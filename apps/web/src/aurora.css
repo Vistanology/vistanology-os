@@ -118,3 +118,9 @@
 .patient-comparison dt { font-weight: 700; }
 .patient-comparison dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
 .patient-detail .organization-list span { overflow-wrap: anywhere; }
+.settings-destinations { list-style: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; padding: 0; }
+.settings-destinations li { min-width: 0; border-bottom: 1px solid var(--line); }
+.settings-destinations button { display: grid; gap: 5px; text-align: left; width: 100%; border: 0; border-radius: 0; padding: 16px 8px; background: transparent; }
+.settings-destinations span { color: var(--text-secondary); font-weight: 400; font-size: .85rem; }
+.settings-center .settings-categories button[data-dirty=true] { border-style: dashed; }
+@media(max-width:760px) { .settings-destinations { grid-template-columns: minmax(0,1fr); } }

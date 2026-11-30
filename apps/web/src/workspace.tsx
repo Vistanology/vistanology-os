@@ -19,6 +19,14 @@ export function Workspace({ user, onLogout, onProfile }: {
   user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
 }) {
   const [switcher, setSwitcher] = useState(false);
+  const [unsaved, setUnsaved] = useState({ dirty: false, busy: false });
+  function confirmLeave() { return !unsaved.busy && (!unsaved.dirty || window.confirm('Há alterações de configurações não salvas. Deseja descartá-las e continuar?')); }
+  useEffect(() => {
+    if (!unsaved.dirty && !unsaved.busy) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
   const environmentHeading = useRef<HTMLHeadingElement>(null);
   const openRequest = useRef<AbortController | null>(null);
   useEffect(() => () => openRequest.current?.abort(), []);
@@ -45,11 +53,11 @@ export function Workspace({ user, onLogout, onProfile }: {
     if (!('serviceWorker' in navigator)) return;
     const openNotices = (event: MessageEvent<unknown>) => {
       const data = event.data;
-      if (typeof data === 'object' && data !== null && 'type' in data && data.type === 'open-notices') setSection('notices');
+      if (typeof data === 'object' && data !== null && 'type' in data && data.type === 'open-notices') central('notices');
     };
     navigator.serviceWorker.addEventListener('message', openNotices);
     return () => navigator.serviceWorker.removeEventListener('message', openNotices);
-  }, []);
+  }, [unsaved]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,11 +76,12 @@ export function Workspace({ user, onLogout, onProfile }: {
     return () => controller.abort();
   }, []);
 
-  async function recordExit() {
-    if (active) await request('/organizations/' + active.id + '/clinic/context', 'POST', { event: 'closed' }).catch(() => {});
+  async function recordExit(signal?: AbortSignal) {
+    if (active) await request('/organizations/' + active.id + '/clinic/context', 'POST', { event: 'closed' }, signal).catch(() => {});
   }
 
   async function open(organization: Organization, destination?: { mode: ClinicMode; resource: string }) {
+    if (!confirmLeave()) return;
     openRequest.current?.abort();
     const controller = new AbortController();
     openRequest.current = controller;
@@ -80,6 +89,8 @@ export function Workspace({ user, onLogout, onProfile }: {
     setLoadError('');
     setBusy(true);
     try {
+      await recordExit(controller.signal);
+      if (controller.signal.aborted) return;
       const clinic = await request<Detail>('/organizations/' + organization.id, 'GET', undefined, controller.signal);
       await request('/organizations/' + organization.id + '/clinic/context', 'POST', { event: 'opened' }, controller.signal);
       if (controller.signal.aborted) return;
@@ -98,6 +109,7 @@ export function Workspace({ user, onLogout, onProfile }: {
   }
 
   async function signOut() {
+    if (!confirmLeave()) return;
     openRequest.current?.abort();
     setBusy(true);
     setLoadError('');
@@ -115,6 +127,7 @@ export function Workspace({ user, onLogout, onProfile }: {
   const available = organizations?.filter(entry => entry.products.includes('vista-saude')) ?? [];
   const inClinic = section === 'organizations' && active !== null && !subscription;
   function central(next: typeof section) {
+    if (!confirmLeave()) return;
     openRequest.current?.abort();
     void recordExit();
     setActive(null); setSubscription(null); setSection(next); setLoadError('');
@@ -131,7 +144,7 @@ export function Workspace({ user, onLogout, onProfile }: {
           <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary aria-label="Menu da conta"><span className="account-avatar">{greetingName(user.name).slice(0, 2).toUpperCase()}</span><span className="account-name">{user.name}</span></summary>
             <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
               <button type="button" onClick={() => central('organizations')}>Central Vistanology OS</button>
-              {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => setSubscription(active.id)}>Assinatura e recuperação</button>}
+              {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => { if (confirmLeave()) setSubscription(active.id); }}>Assinatura e recuperação</button>}
               <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
             </div>
           </details>
@@ -201,7 +214,8 @@ export function Workspace({ user, onLogout, onProfile }: {
         </>}
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <h1 className="visually-hidden">{active.name}</h1>
-          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} canInvite={active.canInvite} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onSettings={(details) => {
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} canInvite={active.canInvite} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onDirtyChange={setUnsaved} confirmLeave={confirmLeave} onAccount={() => central('account')}
+            onSubscription={organizations?.find(entry => entry.id === active.id)?.canManageSubscription ? () => { if (confirmLeave()) setSubscription(active.id); } : undefined} onSettings={(details) => {
             setActive(current => current?.id === details.id ? { ...current, ...details } : current);
             setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);
           }} />
@@ -210,7 +224,7 @@ export function Workspace({ user, onLogout, onProfile }: {
       </main>
       {switcher && organizations && <ClinicSwitcher organizations={organizations} activeId={active?.id ?? ''} busy={busy} onClose={() => setSwitcher(false)} onSelect={target => {
         setSwitcher(false);
-        if (target.id !== active?.id) void recordExit().then(() => open(target));
+        if (target.id !== active?.id) void open(target);
       }} />}
     </div>
   );

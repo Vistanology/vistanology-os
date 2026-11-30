@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import { eq } from 'drizzle-orm';
 import { test,expect,type Page } from '@playwright/test';
 import { appConfig,databaseConfig,localDirectory } from '../../packages/foundation/src/config.js';
@@ -53,11 +54,16 @@ test('separa categorias e preserva rascunho ao recusar sobrescrita entre dois ed
     await second.getByRole('button',{name:'Salvar configurações',exact:true}).click();
     await received;
     await expect(second.getByLabel('Telefone de contato',{exact:true})).toBeDisabled();
+    await second.getByRole('button',{name:'Voltar à central Vistanology OS',exact:true}).click();
+    await expect(second.getByLabel('Telefone de contato',{exact:true})).toBeDisabled();
     releaseSave();await delivered;await second.unroute(savePath);
     await expect(second.getByRole('alert')).toContainText('As configurações foram alteradas');
     await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('11987654321');
     await expect(second.getByRole('button',{name:'Salvar configurações',exact:true})).toBeDisabled();
     await second.screenshot({path:join('reports','v1.2-aurora','e2e',info.project.name,'settings-conflict.png')});
+    await second.getByRole('button',{name:'Consultar configurações atuais sem descartar',exact:true}).click();
+    await expect(second.getByRole('region',{name:'Revisar configurações concorrentes'})).toContainText(name);
+    await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('11987654321');
     await second.getByRole('button',{name:'Recarregar configurações',exact:true}).click();
     await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('');
     await categories.getByRole('button',{name:'Identidade',exact:true}).click();
@@ -81,6 +87,87 @@ test('separa categorias e preserva rascunho ao recusar sobrescrita entre dois ed
     await second.screenshot({path:join('reports','v1.2-aurora','e2e',info.project.name,'settings.png')});
   } finally{
     releaseSave();
+    await second?.close();
+    if(membershipId)await admin.db.update(memberships).set({status:'inactive'}).where(eq(memberships.id,membershipId));
+    await Promise.all([admin.close(),runtime.close()]);
+  }
+});
+
+
+test('revisa novamente conflitos, mantém campos e protege saída para páginas especializadas',async({page,baseURL},info)=>{
+  test.setTimeout(60000);
+  if(!baseURL||new URL(baseURL).hostname!=='127.0.0.1')throw new Error('Use apenas o servidor local.');
+  const admin=connect(databaseConfig('migration',true)),config=appConfig(true),runtime=connect(config.DATABASE_URL);
+  let membershipId='',second:Page|undefined;
+  try{
+    await admin.pool.query("DELETE FROM auth_rate_limit WHERE key LIKE '127.0.0.1|%'");
+    const {password}=await demoCredentials(localDirectory(),true),email='settings-review-'+randomUUID()+'@vista-demo.test';
+    const actor=await fixtureIdentity(admin.db,createAuth(runtime.db,{origin:config.APP_ORIGIN,secret:config.BETTER_AUTH_SECRET,mail:async()=>{}}),{name:'Revisão Aurora Demo',email},password);
+    const clinic=await createClinicFixture(admin.db,actor);membershipId=clinic.membershipId;
+    await admin.db.insert(clinicSettings).values({organizationId:clinic.id,step:7,completedAt:new Date()});
+    await page.goto('/');
+    await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Entrar',exact:true}).click();
+    const open=async(target:Page)=>{
+      await target.getByRole('button',{name:'Abrir '+clinic.name,exact:true}).click();
+      if(info.project.name==='mobile')await target.getByRole('button',{name:'Mais',exact:true}).click();
+      await target.getByRole('button',{name:'Configurações do estabelecimento',exact:true}).click();
+      await expect(target.getByLabel('Nome do estabelecimento',{exact:true})).toHaveValue(clinic.name);
+    };
+    await open(page);second=await page.context().newPage();await second.goto('/');await open(second);
+    const newName='Aurora Revisada '+clinic.id.slice(0,5),address='Rua Sintética, 100';
+    await page.getByLabel('Nome do estabelecimento',{exact:true}).fill(newName);
+    await page.getByRole('button',{name:'Salvar configurações',exact:true}).click();
+    await expect(page.getByText('Configurações salvas.',{exact:true})).toBeVisible();
+    const categories=second.getByRole('navigation',{name:'Categorias de configurações'});
+    await categories.getByRole('button',{name:'Contato',exact:true}).click();
+    await second.getByLabel('Telefone de contato',{exact:true}).fill('11987654321');
+    await expect(categories.getByRole('button',{name:'Contato',exact:true})).toHaveAttribute('data-dirty','true');
+    await second.getByRole('button',{name:'Salvar configurações',exact:true}).click();
+    await expect(second.getByRole('alert')).toContainText('As configurações foram alteradas');
+    await second.getByRole('button',{name:'Consultar configurações atuais sem descartar',exact:true}).click();
+    const review=second.getByRole('region',{name:'Revisar configurações concorrentes'});
+    await expect(review).toContainText(newName);
+    await expect(review).toContainText('Rascunho: 11987654321');
+    await categories.getByRole('button',{name:'Identidade',exact:true}).click();
+    await expect(second.getByLabel('Nome do estabelecimento',{exact:true})).toHaveValue(clinic.name);
+    await second.getByLabel('Nome do estabelecimento',{exact:true}).fill(newName);
+    await categories.getByRole('button',{name:'Contato',exact:true}).click();
+    await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('11987654321');
+    await page.getByRole('navigation',{name:'Categorias de configurações'}).getByRole('button',{name:'Contato',exact:true}).click();
+    await page.getByLabel('Endereço',{exact:true}).fill(address);
+    await page.getByRole('button',{name:'Salvar configurações',exact:true}).click();await expect(page.getByText('Configurações salvas.',{exact:true})).toBeVisible();
+    await second.getByRole('button',{name:'Revisei e quero continuar com meu rascunho',exact:true}).click();
+    await second.getByRole('button',{name:'Salvar configurações',exact:true}).click();
+    await expect(second.getByRole('alert')).toContainText('As configurações foram alteradas');
+    await second.getByRole('button',{name:'Consultar configurações atuais sem descartar',exact:true}).click();await expect(review).toContainText(address);
+    await expect(review).toContainText('Rascunho: 11987654321');
+    await expect(second.getByLabel('Endereço',{exact:true})).toHaveValue('');
+    await second.getByLabel('Endereço',{exact:true}).fill(address);
+    const folder=join('reports','v1.2-aurora-final',info.project.name+'-light');await mkdir(folder,{recursive:true});
+    await second.getByRole('heading',{name:'Configurações do estabelecimento',exact:true}).scrollIntoViewIfNeeded();
+    await second.screenshot({path:join(folder,'settings-review-current.png'),fullPage:true});
+    await second.getByRole('button',{name:'Revisei e quero continuar com meu rascunho',exact:true}).click();
+    await second.getByRole('button',{name:'Salvar configurações',exact:true}).click();await expect(second.getByText('Configurações salvas.',{exact:true})).toBeVisible();
+    const persisted=await second.request.get('/api/organizations/'+clinic.id+'/clinic/settings');
+    expect(await persisted.json()).toMatchObject({name:newName,settings:{contactPhone:'11987654321',address}});
+    await expect(categories.getByRole('button',{name:'Contato',exact:true})).toHaveAttribute('data-dirty','false');
+    await second.getByLabel('Telefone de contato',{exact:true}).fill('11999999999');
+    const hub=second.getByRole('region',{name:'Central de configurações especializadas'});
+    second.once('dialog',dialog=>dialog.dismiss());
+    await hub.getByRole('button',{name:'Segurança da sua conta',exact:false}).click();
+    await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('11999999999');
+    second.once('dialog',dialog=>dialog.dismiss());
+    await hub.getByRole('button',{name:'Agendamento online',exact:false}).click();
+    await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('11999999999');
+    second.once('dialog',dialog=>dialog.dismiss());
+    await second.getByRole('button',{name:'Voltar à central Vistanology OS',exact:true}).click();
+    await expect(second.getByLabel('Telefone de contato',{exact:true})).toHaveValue('11999999999');
+    await second.getByRole('button',{name:'Salvar configurações',exact:true}).click();await expect(second.getByText('Configurações salvas.',{exact:true})).toBeVisible();
+    await second.screenshot({path:join(folder,'settings-complete-center.png'),fullPage:true});
+    await hub.getByRole('button',{name:'Agendamento online',exact:false}).click();
+    await expect(second.getByRole('heading',{name:'Agendamento online',exact:true})).toBeVisible();
+  }finally{
     await second?.close();
     if(membershipId)await admin.db.update(memberships).set({status:'inactive'}).where(eq(memberships.id,membershipId));
     await Promise.all([admin.close(),runtime.close()]);

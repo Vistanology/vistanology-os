@@ -1,3 +1,5 @@
+> Checkpoint30/11/2026: FIN-C implementado/testado localmente;44 unitários/integração,30 E2E,3 PWA,6 regressões finais; lint/types/build/db:check e restore52/63 aprovados. Próximo FIN-D. Aurora permanece parcial e não é RC.
+
 > Checkpoint30/11/2026: FIN-A e FIN-B implementados/testados localmente. Último lote: ficha administrativa e concorrência; 44 unitários/integração,28 E2E,3 PWA, lint/types/build/migrations e restore52/63 passaram. Próxima tarefa FIN-C. Aurora continua parcial, sem RC; ver AI_HANDOFF.md.
 
 # V1.2 Aurora — em implementação (30/11/2026)

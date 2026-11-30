@@ -1,5 +1,7 @@
 # Em desenvolvimento — V1.2 Aurora
 
+- FIN-C: central de configurações por permissão, navegação para módulos canônicos, categorias com rascunho e consulta/revisão concorrente sem descarte automático; guarda de saída e escrita; 30 E2E completos.
+
 - FIN-B: ficha administrativa autorizada e paginada, financeiro por ID de paciente e edição concorrente com rascunho preservado; migration0051; 44 testes unitários/integração,28 E2E e3 PWA.
 
 - Finalization FIN-A: reserva pública em seis etapas, calendário real e gestão por link; recuperação idempotente após perda de resposta/429 e troca segura de token (migration0050).

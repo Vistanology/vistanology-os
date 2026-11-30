@@ -95,7 +95,7 @@ export function updateClinicProfile(db: Database, actor: string, organization: s
     await tx.select({ id: organizations.id }).from(organizations).where(eq(organizations.id, organization)).for('update');
     await tx.select({ id: clinicSettings.organizationId }).from(clinicSettings).where(eq(clinicSettings.organizationId, organization)).for('update');
     const current = await profileSnapshot(tx, organization);
-    if (current.version !== input.expectedVersion) throw new ClinicConflict('As configurações foram alteradas desde a abertura desta edição. Recarregue antes de salvar novamente.', 'stale_clinic_profile');
+    if (current.version !== input.expectedVersion) throw new ClinicConflict('As configurações foram alteradas desde a abertura desta edição. Consulte a versão atual e revise seu rascunho.', 'stale_clinic_profile');
     const { rows: [result] } = await tx.execute<{ saved: boolean }>(sql`
       select vista_private.save_clinic_identity(${organization},${input.name},${input.timeZone},${input.opensAt},${input.closesAt}) as saved`);
     if (!result?.saved) throw new ClinicConflict('Revise os agendamentos futuros antes de mudar o fuso ou reduzir o funcionamento.');

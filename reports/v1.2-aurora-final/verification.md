@@ -18,8 +18,12 @@ requirements-methodology.json leu2242 linhas de origem, não2242 funcionalidades
 
 ## Pendências
 
-FIN-C a FIN-J, avaliação final de FIN-A/FIN-B, segurança independente, benchmarks representativos e acessibilidade ampliada. Homologação e produção não preparadas.
+FIN-D a FIN-J, avaliação final de FIN-A/FIN-B/FIN-C, segurança independente, benchmarks representativos e acessibilidade ampliada. Homologação e produção não preparadas.
 
 ## FIN-B — Pacientes
 
 Ficha real e edição concorrente entregues.44 unitários/integração (44,80s),28 E2E (2,5min),3 PWA (16,0s); lint/typecheck/build/db:check e restore52/63 passaram. Duas contas de recepção com cookies separados, rascunho/revisão, homônimos, permissões e páginas50+5 foram exercitados.8 imagens patients-*.png em desktop-light/mobile-light; fixtures sintéticas de vista_test, escala1, Edge. Inspeção visual encontrou e corrigiu comparação mobile sobreposta. Não é matriz final Light/Night. Log detalhado: docs/development-log/2026-11-30-aurora-final-patients.md.
+
+## FIN-C — Configurações
+
+Central por permissão, destinos canônicos, rascunho por categoria e consulta/revisão sem mesclagem automática.44 unitários/integração (47,70s),30 E2E (3,0min),3 PWA (16,4s);6 E2E focados finais (50,7s) e integração específica repetida (5,68s). Lint/typecheck/build/db:check e restore52/63 passaram.4 capturas settings-*.png Light desktop/mobile; comparação compacta com conferência integral expansível. Log: docs/development-log/2026-11-30-aurora-final-settings.md. Sem novos endpoints/tabelas/privilégios. FIN-D seguinte.

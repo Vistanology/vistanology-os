@@ -9,6 +9,7 @@ import { AuditPanel, ChatPanel, NoticePanel, NoticeToast, ReportsPanel } from '.
 import type { NoticeCategory } from './communication.js';
 import { BookingSettings } from './booking-settings.js';
 import { ClinicSettingsPanel } from './clinic-settings.js';
+import { SettingsCenter, type SettingsDestination } from './settings-center.js';
 import { InsurancePanel } from './insurance.js';
 import { FinancePanel } from './finance.js';
 import { currencyInput, money } from './money.js';
@@ -55,9 +56,10 @@ export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
   finance: 'finance', reports: 'reports', commercial: 'overview',
 };
 
-export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId, canInvite }: {
+export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId, canInvite, onDirtyChange, confirmLeave, onAccount, onSubscription }: {
   organizationId: string; canInvite: boolean; initial?: { mode: ClinicMode; resource: string };
   firstName: string; accountId: string;
+  onDirtyChange: (state: { dirty: boolean; busy: boolean }) => void; confirmLeave: () => boolean; onAccount: () => void; onSubscription?: () => void;
   onSettings: (details: { id: string; name: string; timeZone: string }) => void;
 }) {
   const [clinic, setClinic] = useState<ClinicData | null>(null);
@@ -112,17 +114,32 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
       ...(needsSetup ? [['onboarding', clinic.setup?.step === 1 ? 'Configurar clínica' : 'Retomar configuração', clinicIcons.onboarding]] as NavigationGroup[1] : []),
       ...(clinic.canAccessSchedule ? [['schedule', 'Mudanças de horário', clinicIcons.schedule]] as NavigationGroup[1] : []),
       ...(clinic.canUseAudit ? [['audit', 'Auditoria', clinicIcons.audit]] as NavigationGroup[1] : []),
-      ...(clinic.canManageSettings ? [['settings', 'Configurações do estabelecimento', clinicIcons.settings]] as NavigationGroup[1] : []),
+      ['settings', 'Configurações do estabelecimento', clinicIcons.settings],
       ...(clinic.canEnableOnline ? [['public', 'Agendamento online', clinicIcons.public]] as NavigationGroup[1] : []),
     ]],
   ];
   const destination = groups.flatMap(([, entries]) => entries).find(([id]) => id === mode);
   const screen = destination?.[0] ?? 'overview';
   function navigate(next: ClinicMode) {
+    if (next === mode) return;
+    if (!confirmLeave()) return;
     setPatientFinance(null);
     setResource(undefined);
     setMode(next);
   }
+
+  const settingsDescriptions: Partial<Record<ClinicMode, string>> = {
+    catalog: 'Especialidades, serviços, duração e valores.', schedule: 'Escalas, expediente e revisão de mudanças.',
+    team: 'Profissionais, vínculos, cargos e permissões.', insurance: 'Operadoras, planos e condições aceitas.',
+    finance: 'Formas de pagamento e recebimento antecipado.', public: 'Publicação, prazos e política do link público.',
+    returns: 'Pedidos e agendamento de retornos.', waitlist: 'Preferências, antecipações e ofertas da lista.',
+    chat: 'Conversas internas e participação.', notices: 'Preferências de notificações desta clínica.', audit: 'Histórico autorizado de operações.',
+  };
+  const settingsDestinations: SettingsDestination[] = groups.flatMap(([, entries]) => entries)
+    .filter(([id]) => settingsDescriptions[id]).map(([id, label]) => ({ id, label: id === 'team' ? 'Equipe, cargos e permissões' : label,
+      description: settingsDescriptions[id]!, open: () => navigate(id) }));
+  settingsDestinations.push({ id: 'security', label: 'Segurança da sua conta', description: 'Conta pessoal e revogação das suas sessões.', open: onAccount });
+  if (onSubscription) settingsDestinations.push({ id: 'subscription', label: 'Assinatura e contrato', description: 'Produtos, contrato e recuperação comercial do estabelecimento.', open: onSubscription });
 
   if (screen === 'onboarding' && needsSetup && clinic.setup) return <div className="clinic-panel clinic-setup">
     <header className="setup-intro"><div><p className="eyebrow">Vista Saúde · Primeiro dia</p><h2>Prepare seu estabelecimento.</h2><p>Etapas concluídas ficam salvas para você retomar.</p></div>
@@ -145,10 +162,12 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     {screen === 'doctor' && clinic.canAttend && <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} />}
     {screen === 'onboarding' && needsSetup && clinic.setup &&
       <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}
-    {screen === 'settings' && clinic.canManageSettings && <ClinicSettingsPanel organizationId={organizationId} onSaved={async (details) => {
+    {screen === 'settings' && <SettingsCenter canManageProfile={clinic.canManageSettings} destinations={settingsDestinations}>
+    {clinic.canManageSettings && <ClinicSettingsPanel organizationId={organizationId} onDirtyChange={onDirtyChange} onSaved={async (details) => {
       onSettings(details);
       await refresh();
     }} />}
+    </SettingsCenter>}
     {screen === 'team' && clinic.canManageTeam && <TeamPanel organizationId={organizationId} />}
     {screen === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
     {screen === 'schedule' && <SchedulePanel path={path} organizationId={organizationId} />}

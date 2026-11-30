@@ -72,6 +72,15 @@ test('duas recepções preservam o rascunho, consultam a versão atual e resolve
     await expect(second.getByRole('button', { name: 'Financeiro', exact: true })).toHaveCount(0);
     expect(await second.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await second.screenshot({ path: join(folder, 'patients-administrative-profile.png'), fullPage: true });
+    if(info.project.name==='mobile')await second.getByRole('button',{name:'Mais',exact:true}).click();
+    await second.getByRole('button',{name:'Configurações do estabelecimento',exact:true}).click();
+    const hub=second.getByRole('region',{name:'Central de configurações especializadas'});
+    await expect(hub.getByRole('button',{name:'Segurança da sua conta',exact:false})).toBeVisible();
+    await expect(second.getByRole('form',{name:'Editar configurações do estabelecimento'})).toHaveCount(0);
+    for(const name of ['Convênios','Equipe, cargos e permissões','Financeiro','Assinatura e contrato']){
+      await expect(hub.getByRole('button',{name,exact:false})).toHaveCount(0);
+    }
+
   } finally {
     if (organizationId) await admin.db.update(schema.memberships).set({ status: 'inactive' }).where(eq(schema.memberships.organizationId, organizationId));
     await secondContext.close(); await Promise.all([admin.close(), runtime.close()]);

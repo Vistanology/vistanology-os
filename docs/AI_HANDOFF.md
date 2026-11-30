@@ -1,5 +1,11 @@
 # Handoff — Aurora Finalization
 
+## Atualização vigente — FIN-C concluído localmente
+
+Base funcional anterior eb39cc1. Último commit real em git log -1. Configurações amplas em settings-center.tsx e clinic-settings.tsx: módulos canônicos conforme permissões, quatro categorias preservadas, rascunho por categoria, comparação de diferenças e detalhes completos, consulta/adotar versão sem remontar campos, conflito repetido recusado. Workspace/ClinicPanel guardam navegação com rascunho e bloqueiam saída durante escrita/consulta; confirmação nativa explícita para descartar, beforeunload e notificações respeitados. Troca de clínica só registra saída após aceitar. Backend só mudou mensagem stale_clinic_profile; sem nova migration.
+
+44 testes unitários/integração,30 E2E completos,3 PWA; após ajuste final6 E2E e1 integração específica repetidos. Lint/types/build/db:check/restore52/63 passaram. Log development-log/2026-11-30-aurora-final-settings.md;4 capturas focadas novas, sem galeria final. Abaixo ficam os detalhes do lote anterior. A próxima tarefa FIN-C descrita historicamente abaixo já foi cumprida: continuar FIN-D, Vistanology Control Center independente; ler NEXT_STEPS.md. Não classificar RC ou iniciar outra versão.
+
 30/11/2026. Branch release/v1.2-aurora. Ordem vigente: V1.2_AURORA_FINALIZATION_ORDER.md; diretiva anterior e MASTER preservados. Checkpoints0342cb3,2fffa6e,59798d9 e87ec8d2 preservados. Último commit: consultar git log -1 --oneline. Não iniciar outra versão nem classificar RC.
 
 ## Último lote funcional: FIN-B

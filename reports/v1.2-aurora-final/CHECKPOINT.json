@@ -3,18 +3,18 @@
   "initialFunctionalCommit": "2fffa6efc53f7590a7716f39a79a1aae02d5c069",
   "initialHead": "59798d9",
   "branch": "release/v1.2-aurora",
-  "completed": "FIN-A and FIN-B functional core and focused evidence",
-  "pending": "FIN-A/FIN-B final assessment; FIN-C through FIN-J",
+  "completed": "FIN-A, FIN-B and FIN-C functional core and focused evidence",
+  "pending": "FIN-A/FIN-B/FIN-C final assessment; FIN-D through FIN-J",
   "verification": {
     "unitIntegration": 44,
-    "fullE2E": 28,
-    "focusedAfterReview": 4,
+    "fullE2E": 30,
+    "focusedAfterReview": 6,
     "pwa": 3,
     "migrations": 52,
     "forceRlsTables": 63,
     "restore": "passed"
   },
-  "nextTask": "FIN-C comprehensive settings hub and draft review",
+  "nextTask": "FIN-D independent Vistanology Control Center shell and operational audit",
   "readiness": {
     "localDemo": "partial Aurora",
     "localRC": false,

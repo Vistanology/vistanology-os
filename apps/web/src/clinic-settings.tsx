@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 
@@ -11,6 +11,16 @@ const failureMessage = (failure: unknown) => failure instanceof ApiError ? failu
 
 const settingsCategories = [['identity','Identidade'],['contact','Contato'],['agenda','Agenda'],['rules','Regras de atendimento']] as const;
 type SettingsCategory = typeof settingsCategories[number][0];
+
+function profileValues(profile: Profile) {
+  const settings = profile.settings;
+  return [profile.name, profile.timeZone, settings?.contactEmail ?? '', settings?.contactPhone ?? '', settings?.address ?? '',
+    settings?.accentColor ?? 'Padrão', settings?.opensAt.slice(0, 5) ?? '08:00', settings?.closesAt.slice(0, 5) ?? '17:00',
+    String(settings?.bufferMinutes ?? 0), settings?.careMode ?? 'particular', settings?.approval ?? 'manual', settings?.scheduleChanges ?? 'review'];
+}
+const reviewLabels = ['Estabelecimento', 'Fuso horário', 'E-mail', 'Telefone', 'Endereço', 'Cor', 'Abertura', 'Fechamento', 'Intervalo (minutos)', 'Modalidade', 'Aprovação', 'Mudanças de escala'];
+const reviewFields = ['name', 'timeZone', 'email', 'phone', 'address', 'color', 'opensAt', 'closesAt', 'bufferMinutes', 'careMode', 'approval', 'scheduleChanges'];
+const reviewValue = (value: string) => ({ particular: 'Particular', insurance: 'Convênio', both: 'Particular e convênio', manual: 'Confirmação pela equipe', automatic: 'Confirmação automática', review: 'Exige revisão', immediate: 'Imediata', blocked: 'Bloqueada' })[value] ?? (value || 'Não informado');
 
 async function prepareLogo(file: File) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3_000_000) throw new Error('Use uma imagem JPEG, PNG ou WebP de até 3 MB.');
@@ -29,8 +39,9 @@ async function prepareLogo(file: File) {
   } finally { image.close(); }
 }
 
-export function ClinicSettingsPanel({ organizationId, onSaved }: {
+export function ClinicSettingsPanel({ organizationId, onSaved, onDirtyChange }: {
   organizationId: string; onSaved: (details: { id: string; name: string; timeZone: string }) => Promise<void>;
+  onDirtyChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
   const [data, setData] = useState<Profile | null>(null);
   const [error, setError] = useState('');
@@ -41,6 +52,13 @@ export function ClinicSettingsPanel({ organizationId, onSaved }: {
   const [conflict, setConflict] = useState(false);
   const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const [dirtyCategories, setDirtyCategories] = useState<Set<string>>(new Set());
+  const [latest, setLatest] = useState<Profile | null>(null);
+  const [draft, setDraft] = useState<FormData | null>(null);
+  const [reviewedVersion, setReviewedVersion] = useState<string | null>(null);
+  const formElement = useRef<HTMLFormElement>(null);
+  useEffect(() => { onDirtyChange({ dirty, busy }); }, [dirty, busy, onDirtyChange]);
+  useEffect(() => () => onDirtyChange({ dirty: false, busy: false }), [onDirtyChange]);
   const path = '/organizations/' + organizationId + '/clinic/settings';
   useEffect(() => {
     const control = new AbortController();
@@ -59,33 +77,55 @@ export function ClinicSettingsPanel({ organizationId, onSaved }: {
       requestAnimationFrame(()=>{invalid.focus();invalid.reportValidity();});return;
     }
     const fields = new FormData(event.currentTarget);
+    setDraft(fields);
     const read = (key: string) => String(fields.get(key) ?? '').trim();
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await request<{ organization: { id: string; name: string; timeZone: string }; profile: Profile }>(path, 'PUT', {
-        expectedVersion:data.version,
+        expectedVersion:reviewedVersion ?? data.version,
         name: read('name'), timeZone: read('timeZone'), email: read('email') || null, phone: read('phone') || null,
         address: read('address') || null, accentColor: fields.has('brand') ? read('color') : null, logoImage: logo,
         opensAt: read('opensAt'), closesAt: read('closesAt'), bufferMinutes: Number(read('bufferMinutes')),
         careMode: read('careMode'), approval: read('approval'), scheduleChanges: read('scheduleChanges'),
       });
-      setData(result.profile); setLogo(undefined); setDirty(false);
+      setData(result.profile); setLogo(undefined); setDirty(false); setDirtyCategories(new Set()); setReviewedVersion(null); setLatest(null);
       setNotice('Configurações salvas.');
       try { await onSaved(result.organization); }
       catch { setError('As configurações foram salvas, mas não foi possível atualizar o ambiente. Reabra a clínica.'); }
-    } catch (failure) { if(failure instanceof ApiError && failure.code==='stale_clinic_profile')setConflict(true);setError(failureMessage(failure)); }
+    } catch (failure) { if(failure instanceof ApiError && failure.code==='stale_clinic_profile'){setConflict(true);setLatest(null);}setError(failureMessage(failure)); }
     finally { setBusy(false); }
   }
+
+  async function consultLatest() {
+    if (formElement.current) setDraft(new FormData(formElement.current));
+    setBusy(true);
+    try { setLatest(await request<Profile>(path)); }
+    catch (failure) { setError(failureMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  const comparison = latest ? profileValues(latest).map((current, index) => ({
+    field: reviewFields[index]!, label: reviewLabels[index], current,
+    draft: index === 5 && !draft?.has('brand') ? 'Padrão' : String(draft?.get(reviewFields[index]!) ?? ''),
+  })) : [];
+  const changed = comparison.filter(row => row.draft !== row.current);
+  const compareRow = (row: typeof comparison[number]) => <div key={row.field}><dt>{row.label}</dt><dd>Rascunho: {reviewValue(row.draft)} · Atual: {reviewValue(row.current)}</dd></div>;
 
   return <section className="clinic-section" aria-label="Configurações do estabelecimento">
     <h3>Configurações do estabelecimento</h3>
     {error && <p className="error" role="alert">{error}</p>}
-    {conflict&&<div className="settings-conflict"><p>Seu rascunho foi preservado nesta tela. Recarregar descarta as alterações não salvas e traz a versão atual.</p>
-      <button type="button" className="secondary" disabled={busy} onClick={()=>{setData(null);setLogo(undefined);setDirty(false);setError('');setNotice('');setConflict(false);setReload(value=>value+1);}}>Recarregar configurações</button></div>}
+    {conflict&&<section aria-label="Revisar configurações concorrentes" className="settings-conflict"><p>Seu rascunho foi preservado nesta tela. Consulte a versão atual para revisar, ou recarregue para descartar.</p>
+      <button type="button" className="secondary" disabled={busy} onClick={() => void consultLatest()}>Consultar configurações atuais sem descartar</button>
+      {latest && <><p>{changed.length ? 'Campos diferentes da versão atual:' : 'Os campos do formulário coincidem com a versão consultada.'}</p>
+        <dl className="patient-comparison">{changed.map(compareRow)}</dl>
+        <details><summary>Conferir todos os campos ({comparison.length})</summary><dl className="patient-comparison">{comparison.map(compareRow)}</dl></details>
+        <p>Logotipo atual: {latest.settings?.logoImage ? 'Configurado' : 'Não configurado'}. Seu envio: {logo === undefined ? 'Preservar o logotipo atual no servidor' : logo === null ? 'Remover logotipo' : 'Substituir pela imagem preparada'}.</p>
+        <p>Revise os campos nas quatro categorias antes de salvar. Todos os valores do formulário serão enviados; não há mesclagem automática.</p>
+        <button type="button" className="secondary" disabled={busy} onClick={() => { setReviewedVersion(latest.version); setConflict(false); setLatest(null); setError(''); setNotice('Versão consultada adotada. Revise seu rascunho e salve quando estiver pronto.'); }}>Revisei e quero continuar com meu rascunho</button></>}
+      <button type="button" className="secondary" disabled={busy} onClick={()=>{setData(null);setLogo(undefined);setDirty(false);setDirtyCategories(new Set());setLatest(null);setReviewedVersion(null);setError('');setNotice('');setConflict(false);setReload(value=>value+1);}}>Recarregar configurações</button></section>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {!data&&!error&&<p role="status">Carregando configurações…</p>}
-    {data && <><nav className="settings-categories" aria-label="Categorias de configurações">{settingsCategories.map(([id,label])=><button key={id} type="button" className="secondary" disabled={busy} aria-pressed={category===id} onClick={()=>setCategory(id)}>{label}</button>)}</nav>
-    <form key={data.version} className="clinic-form settings-form" noValidate aria-label="Editar configurações do estabelecimento" onChange={()=>{setDirty(true);setNotice('');}} onSubmit={(event) => void save(event)}>
+    {data && <><nav className="settings-categories" aria-label="Categorias de configurações">{settingsCategories.map(([id,label])=><button key={id} type="button" className="secondary" disabled={busy} aria-label={label} data-dirty={dirtyCategories.has(id)} aria-pressed={category===id} onClick={()=>setCategory(id)}>{label}{dirtyCategories.has(id) && <span aria-hidden="true"> · Rascunho</span>}</button>)}</nav>
+    <form ref={formElement} key={data.version} className="clinic-form settings-form" noValidate aria-label="Editar configurações do estabelecimento" onChange={event=>{setDraft(new FormData(event.currentTarget));setDirty(true);setNotice('');const field=(event.target as HTMLElement).closest<HTMLElement>('fieldset[data-category]')?.dataset['category'];if(field)setDirtyCategories(current=>new Set([...current,field]));}} onSubmit={(event) => void save(event)}>
       <fieldset data-category="identity" disabled={busy} hidden={category!=='identity'}><legend>Identidade</legend><p>Nome e marca exibidos no ambiente e no agendamento público.</p>
       <label>Nome do estabelecimento<input name="name" minLength={2} maxLength={120} defaultValue={data.name} required /></label>
 
@@ -103,7 +143,7 @@ export function ClinicSettingsPanel({ organizationId, onSaved }: {
             setError(failure instanceof Error ? failure.message : 'Não foi possível ler a imagem.');
           }).finally(() => setBusy(false));
         }} /></label>
-        <button type="button" className="secondary" disabled={busy} onClick={() => {setLogo(null);setDirty(true);setNotice('');}}>Remover logotipo</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => {setLogo(null);setDirty(true);setDirtyCategories(current=>new Set([...current,'identity']));setNotice('');}}>Remover logotipo</button>
       </div>
       </fieldset>
       <fieldset data-category="contact" disabled={busy} hidden={category!=='contact'}><legend>Contato</legend><p>Informações administrativas do estabelecimento.</p>
