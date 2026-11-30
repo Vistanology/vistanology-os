@@ -1,13 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
-  createPatient, listPatients, patientCreate, patientFields, readPatient, updatePatient,
+  createPatient, listPatients, patientCreate, patientUpdate, patientRecord, patientRecordSearch, readPatient, updatePatient,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope, organizationRoute } from './guards.js';
 
 const params = organizationRoute.extend({ patientId: z.uuid() });
-const query = z.object({ search: z.string().trim().max(100).default(''), sort: z.enum(['name', 'name-desc', 'recent']).default('name'), page: z.coerce.number().int().min(1).max(200).default(1) });
+const query = z.object({ search: z.string().trim().max(100).default(''), sort: z.enum(['name', 'name-desc', 'recent']).default('name'), page: z.coerce.number().int().min(1).max(100000).default(1) });
 
 export function registerPatients(app: FastifyInstance, db: Database, auth: Auth, origin: string) {
   const base = '/api/organizations/:organizationId/patients';
@@ -27,6 +27,14 @@ export function registerPatients(app: FastifyInstance, db: Database, auth: Auth,
     if (!parsed.success) return reply.code(404).send({ message: 'Paciente indisponível.' });
     return readPatient(db, scope.actorId, scope.organizationId, parsed.data.patientId);
   });
+  app.post(base + '/:patientId/administrative/search', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const route = params.safeParse(req.params);
+    const parsed = patientRecordSearch.safeParse(req.body);
+    if (!route.success || !parsed.success) return reply.code(400).send({ message: 'Revise os filtros da ficha.' });
+    return patientRecord(db, scope.actorId, scope.organizationId, route.data.patientId, parsed.data);
+  });
   app.post(base, async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);
     if (!scope) return;
@@ -39,7 +47,7 @@ export function registerPatients(app: FastifyInstance, db: Database, auth: Auth,
     if (!scope) return;
     const route = params.safeParse(req.params);
     if (!route.success) return reply.code(404).send({ message: 'Paciente indisponível.' });
-    const parsed = patientFields.safeParse(req.body);
+    const parsed = patientUpdate.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ message: 'Revise os dados do paciente.' });
     return updatePatient(db, scope.actorId, scope.organizationId, route.data.patientId, parsed.data, req.id);
   });

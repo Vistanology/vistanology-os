@@ -22,6 +22,7 @@ export const financePolicyInput = z.strictObject({ prepaymentAllowed: z.boolean(
 
 export const financeSearch = z.strictObject({
   page: z.number().int().min(1).max(100000).default(1),
+  patientId: z.uuid().optional(),
   search: z.string().trim().max(100).default(''),
   payer: z.enum(['all', 'direct', 'insurance']).default('all'),
   status: z.enum(['all', 'Pendente', 'Recebido parcialmente', 'Recebido', 'Gratuito', 'Valor a definir']).default('all'),

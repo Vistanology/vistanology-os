@@ -8,6 +8,7 @@ import { runMigrations } from '../packages/foundation/src/migration.js';
 import * as schema from '../packages/foundation/src/schema.js';
 import { demo, demoCredentials, fixtureIdentity, seedDemo } from '../packages/foundation/src/seed.js';
 import { createClinicFixture, nextWeekday } from './clinic-fixture.js';
+import { createPublicFixture } from './public-fixture.js';
 
 const settings = appConfig(true);
 const admin = connect(databaseConfig('migration', true));
@@ -553,7 +554,7 @@ describe('pacientes administrativos', () => {
     })).statusCode).toBe(403);
     const changed = await server.inject({
       method: 'PATCH', url: base + '/' + patientId, headers,
-      payload: { name: payload.name + ' Atualizada', phone: '', email: '', externalCode },
+      payload: { name: payload.name + ' Atualizada', phone: '', email: '', externalCode, expectedVersion: created.json<{ version: string }>().version },
     });
     expect(changed.statusCode, changed.payload).toBe(200);
     expect(changed.json()).toMatchObject({ id: patientId, email: null, phone: null });
@@ -561,6 +562,107 @@ describe('pacientes administrativos', () => {
       method: 'POST', url: base + '/search', headers: receptionistHeaders, payload: { search: externalCode },
     });
     expect(found.json()).toMatchObject({ items: [{ id: patientId }], hasNext: false });
+  });
+
+  it('protege a ficha entre duas recepções, rejeita versões alheias e restringe seções por permissão', async () => {
+    const clinic = await createClinicFixture(admin.db, professional);
+    const [role] = await admin.db.select().from(schema.roles).where(eq(schema.roles.organizationId, clinic.id));
+    if (!role) throw new Error('Fixture sem papel.');
+    await admin.db.delete(schema.rolePermissions).where(eq(schema.rolePermissions.roleId, role.id));
+    await admin.db.insert(schema.rolePermissions).values([
+      organizationPermissions.view, organizationPermissions.patientRead, organizationPermissions.patientWrite,
+    ].map(permission => ({ organizationId: clinic.id, roleId: role.id, permission })));
+    const [second] = await admin.db.insert(schema.memberships).values({ organizationId: clinic.id, userId: receptionist }).returning();
+    if (!second) throw new Error('Fixture sem recepção.');
+    await admin.db.insert(schema.membershipRoles).values({ organizationId: clinic.id, membershipId: second.id, roleId: role.id });
+    const users = await Promise.all([credentials(demo.professional.email), credentials(demo.receptionist.email)]);
+    const base = '/api/organizations/' + clinic.id + '/patients';
+    const fields = { name: 'Paciente Homônimo Sintético', phone: '+5511900000000', email: 'original@demo.test', externalCode: null };
+    const created = await server.inject({ method: 'POST', url: base, headers: users[0], payload: { ...fields, creationKey: randomUUID() } });
+    expect(created.statusCode, created.payload).toBe(200);
+    const patient = created.json<{ id: string; version: string }>();
+    await admin.db.update(schema.patients).set({ whatsappAllowed: true, whatsappPreferenceAt: new Date() }).where(eq(schema.patients.id, patient.id));
+    const url = base + '/' + patient.id;
+    const first = await server.inject({ url, headers: users[0] });
+    const secondRead = await server.inject({ url, headers: users[1] });
+    expect(first.json().version).toBe(secondRead.json().version);
+    const writes = await Promise.all(users.map((headers, index) => server.inject({ method: 'PATCH', url, headers,
+      payload: { ...fields, phone: '+551190000000' + (index + 1), expectedVersion: patient.version } })));
+    expect(writes.map(r => r.statusCode).sort()).toEqual([200, 409]);
+    const conflict = writes.find(r => r.statusCode === 409);
+    expect(conflict?.json()).toMatchObject({ code: 'stale_patient' });
+    const current = await server.inject({ url, headers: users[1] });
+    const fresh = current.json<{ version: string; phone: string }>();
+    expect(fresh.version).not.toBe(patient.version);
+    const merged = await server.inject({ method: 'PATCH', url, headers: users[1], payload: {
+      ...fields, phone: fresh.phone, email: 'revisado@demo.test', expectedVersion: fresh.version,
+    } });
+    expect(merged.statusCode, merged.payload).toBe(200);
+    expect(merged.json()).toMatchObject({ phone: fresh.phone, email: 'revisado@demo.test' });
+    const noop = await server.inject({ method: 'PATCH', url, headers: users[0], payload: {
+      ...fields, phone: fresh.phone, email: 'revisado@demo.test', expectedVersion: merged.json().version,
+    } });
+    expect(noop.json().version).toBe(merged.json().version);
+    expect((await server.inject({ method: 'PATCH', url, headers: users[1], payload: fields })).statusCode).toBe(400);
+    const homonym = await server.inject({ method: 'POST', url: base, headers: users[0], payload: { ...fields, creationKey: randomUUID() } });
+    expect((await server.inject({ method: 'PATCH', url, headers: users[0], payload: {
+      ...fields, expectedVersion: homonym.json().version,
+    } })).statusCode).toBe(409);
+    const profile = await server.inject({ method: 'POST', url: url + '/administrative/search', headers: users[0], payload: {} });
+    expect(profile.statusCode, profile.payload).toBe(200);
+    expect(profile.json()).toMatchObject({ patient: { id: patient.id }, canAgenda: false, canFinance: false, finance: null });
+    for (const section of ['appointments', 'history', 'returns', 'insurance', 'finance']) {
+      expect((await server.inject({ method: 'POST', url: url + '/administrative/search', headers: users[1], payload: { section } })).statusCode).toBe(403);
+    }
+    const outside = await server.inject({ method: 'POST', url: '/api/organizations/' + cali + '/patients/' + patient.id + '/administrative/search', headers: users[1], payload: {} });
+    expect(outside.statusCode).toBe(404);
+    const page201 = await server.inject({ method: 'POST', url: base + '/search', headers: users[1], payload: { page: 201 } });
+    expect(page201.statusCode).toBe(200); expect(page201.json().items).toEqual([]);
+    const [stored] = await admin.db.select().from(schema.patients).where(eq(schema.patients.id, patient.id));
+    expect(stored).toMatchObject({ whatsappAllowed: false, whatsappPreferenceAt: null });
+    const edits = await admin.db.select().from(schema.auditEvents).where(and(eq(schema.auditEvents.organizationId, clinic.id), eq(schema.auditEvents.resourceId, patient.id), eq(schema.auditEvents.action, 'patient.updated')));
+    expect(edits).toHaveLength(2);
+  });
+
+  it('pagina a ficha real e separa financeiro, retornos e convênios de pacientes homônimos', async () => {
+    const email = randomUUID() + '@ficha-demo.test';
+    const recordActor = await fixtureIdentity(admin.db, auth, { name: 'Profissional Ficha Demo', email }, password);
+    const f = await createPublicFixture(admin.db, recordActor, receptionist);
+    const organizationId = f.clinic.id, headers = await credentials(email);
+    const people = await admin.db.insert(schema.patients).values([0, 1].map(() => ({ organizationId, name: 'Homônimo Ficha Demo', creationKey: randomUUID() }))).returning();
+    const patient = people[0]!, other = people[1]!;
+    const appointments = await admin.db.insert(schema.appointments).values(Array.from({ length: 56 }, (_, index) => {
+      const startsAt = new Date(Date.UTC(2030, 0, index + 1, 12));
+      return { organizationId, patientId: index === 55 ? other.id : patient.id, professionalId: f.primary,
+        professionalUserId: recordActor, serviceId: f.service.id, serviceLabel: index === 55 ? 'Homônimo reservado' : 'Consulta Ficha Demo',
+        startsAt, endsAt: new Date(startsAt.getTime() + 1800000), status: 'confirmed' as const, creationKey: randomUUID(),
+        insurancePlanId: f.plan.id, insuranceAmountCents: 12345, insuranceExpectedDays: 30 };
+    })).returning();
+    await admin.db.insert(schema.appointmentHistory).values(appointments.map(a => ({ organizationId, appointmentId: a.id, actorId: recordActor, action: 'booked' as const })));
+    await admin.db.insert(schema.obligations).values(appointments.map(a => ({ organizationId, appointmentId: a.id, payer: 'insurance' as const,
+      expectedCents: a.patientId === patient.id ? 12345 : 999999, amountCents: a.patientId === patient.id ? 12345 : 999999, claimStage: 'unbilled' as const })));
+    const first = appointments[0]!;
+    await admin.db.insert(schema.receptionCheckIns).values({ organizationId, appointmentId: first.id, actorId: recordActor });
+    await admin.db.insert(schema.administrativeEncounters).values({ organizationId, appointmentId: first.id, professionalUserId: recordActor, startedBy: recordActor, completedAt: new Date(Date.now() + 1000), completedBy: recordActor });
+    await admin.db.insert(schema.returnRequests).values({ organizationId, encounterId: first.id, targetDate: '2030-03-01', suggestedMinutes: 30, billing: 'review', examReview: true });
+    const url = '/api/organizations/' + organizationId + '/patients/' + patient.id + '/administrative/search';
+    const call = (section: string, page = 1, period = 'all') => server.inject({ method: 'POST', url, headers, payload: { section, page, period } });
+    for (const section of ['appointments', 'history']) {
+      const page1 = await call(section); expect(page1.statusCode, page1.payload).toBe(200);
+      expect(page1.json().items).toHaveLength(50); expect(page1.json().hasNext).toBe(true);
+      const page2 = await call(section, 2); expect(page2.json().items).toHaveLength(5); expect(page2.json().hasNext).toBe(false);
+      const ids = [...page1.json().items, ...page2.json().items].map((item: { id: string }) => item.id);
+      expect(new Set(ids).size).toBe(55); expect(page1.payload + page2.payload).not.toContain('Homônimo reservado');
+    }
+    expect((await call('appointments', 1, 'past')).json().items).toHaveLength(0);
+    expect((await call('returns')).json().items).toEqual([expect.objectContaining({ label: 'Consulta Ficha Demo', at: '2030-03-01', status: 'A agendar', detail: 'review' })]);
+    expect((await call('insurance')).json().items).toEqual([expect.objectContaining({ label: 'Operadora Horizonte Demo · Plano Aurora Demo', status: '55 agendamento(s)' })]);
+    const finance = await call('finance'); expect(finance.statusCode, finance.payload).toBe(200);
+    expect(finance.json().finance).toMatchObject({ pageInfo: { matched: 55, hasNext: true }, summary: { billedCents: 55 * 12345, balanceCents: 55 * 12345 } });
+    expect(finance.json().finance.items).toHaveLength(50);
+    const finance2 = await call('finance', 2); expect(finance2.json().finance.items).toHaveLength(5);
+    expect(finance2.json().finance.summary).toEqual(finance.json().finance.summary);
+    expect((await server.inject({ method: 'POST', url: '/api/organizations/' + cali + '/patients/' + patient.id + '/administrative/search', headers, payload: { section: 'finance' } })).statusCode).toBe(404);
   });
 
   it('revisa CSV e XLSX, rejeita fórmulas e confirma o lote uma única vez no tenant', async () => {

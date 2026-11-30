@@ -38,7 +38,7 @@ function paymentStatus(item: Obligation) {
   return 'Pendente';
 }
 
-export function FinancePanel({ organizationId }: { organizationId: string }) {
+export function FinancePanel({ organizationId, patientScope, onClearScope }: { organizationId: string; patientScope: { id: string; name: string } | null; onClearScope: () => void }) {
   const base = '/organizations/' + organizationId + '/finance';
   const [data, setData] = useState<Dashboard | null>(null);
   const [page, setPage] = useState(1);
@@ -46,7 +46,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
   const [loading, setLoading] = useState(true);
   const [queryError, setQueryError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const query = { ...applied, page, dueFrom: applied.dueFrom || undefined, dueThrough: applied.dueThrough || undefined };
+  const query = { ...applied, patientId: patientScope?.id, page, dueFrom: applied.dueFrom || undefined, dueThrough: applied.dueThrough || undefined };
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<Action | null>(null);
@@ -63,11 +63,11 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setQueryError(false);
-    request<Dashboard>(base + '/search', 'POST', { ...applied, page, dueFrom: applied.dueFrom || undefined, dueThrough: applied.dueThrough || undefined }, controller.signal)
+    request<Dashboard>(base + '/search', 'POST', { ...applied, patientId: patientScope?.id, page, dueFrom: applied.dueFrom || undefined, dueThrough: applied.dueThrough || undefined }, controller.signal)
       .then(result => { if (!controller.signal.aborted) { setData(result); setLoading(false); } })
       .catch(() => { if (!controller.signal.aborted) { setError('Não foi possível carregar a seleção financeira. Tente novamente.'); setQueryError(true); setLoading(false); } });
     return () => controller.abort();
-  }, [base, page, applied, revision]);
+  }, [base, page, applied, revision, patientScope?.id]);
   useEffect(() => {
     if (!selectedId) return;
     const controller = new AbortController();
@@ -140,6 +140,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
 
   return <section className="clinic-section" aria-label="Financeiro">
     <h3>Financeiro administrativo</h3>
+    {patientScope && <div className="notice"><p>Paciente: {patientScope.name} · Seleção pelo identificador do cadastro.</p><button type="button" className="secondary" disabled={busy} onClick={onClearScope}>Todos os pacientes</button></div>}
     {data && !loading && !queryError && <><div className="metric-grid finance-summary">
       {([['expectedCents', 'Previsto'], ['billedCents', 'Cobrado'], ['grossReceivedCents', 'Recebido bruto'],
         ['refundedCents', 'Estornado'], ['netReceivedCents', 'Recebido líquido'], ['balanceCents', 'Saldo conhecido']] as const).map(([key,label]) => <div className="metric-card" key={key}><strong>{money(data.summary[key])}</strong><span>{label}</span></div>)}

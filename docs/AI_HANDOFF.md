@@ -1,37 +1,27 @@
 # Handoff — Aurora Finalization
 
-30/11/2026. Branch release/v1.2-aurora. Ler AGENTS.md, V1.2_AURORA_FINALIZATION_ORDER.md, V1.2_AURORA_DIRECTIVE.md, V1.2_ACCEPTANCE.md e reports/v1.2-aurora-final/verification.md. Estamos concluindo Aurora; não iniciar outra versão nem classificar RC ainda.
+30/11/2026. Branch release/v1.2-aurora. Ordem vigente: V1.2_AURORA_FINALIZATION_ORDER.md; diretiva anterior e MASTER preservados. Checkpoints0342cb3,2fffa6e,59798d9 e87ec8d2 preservados. Último commit: consultar git log -1 --oneline. Não iniciar outra versão nem classificar RC.
 
-## Base preservada
+## Último lote funcional: FIN-B
 
-0342cb3 (V1.1), checkpoints intermediários e ZIPs preservados. Último checkpoint funcional anterior:2fffa6e; HEAD inicial59798d9 só acrescentava documentação. Histórico completo do handoff anterior salvo em development-log/2026-11-30-handoff-before-finalization.md. Último commit real em git log -1 --oneline.
+Ficha administrativa em patient-record.tsx e patientRecord (patients.ts): cadastro/contatos/contexto/próximo, agendamentos e histórico, retornos e planos usados, financeiro autorizado com totais de todas as páginas. Todas as consultas restringem organização+paciente, com autorização por seção e RLS anterior. Financeiro canônico recebe patientId por UUID (migration0051); filtros, candidatos e resumos mantêm o escopo e não misturam homônimos. Não há prontuário ou comprovação de cobertura/telefone.
 
-## Lote A entregue e verificado
+PATCH exige expectedVersion; hash vincula organização+paciente+campos+updatedAt. SELECT FOR UPDATE antes da comparação. Mudança avança updatedAt no mínimo1ms; no-op preserva versão/eventos. Telefone alterado remove preferência WhatsApp. stale_patient preserva rascunho e exige consulta/revisão explícita; recarregar descartando também existe. Ausência de versão retorna400. Criação/importação preservadas. Respostas abortadas não atualizam lista/ficha; troca de clínica remonta componentes.
 
-public-wizard.tsx/public-ui.tsx/public-calendar.tsx: seis etapas, modalidades/plano/serviço/profissional elegíveis, calendário real, identificação em memória e revisão. Sem sidebar administrativa, conta permanente, preços internos ou alegação de WhatsApp real/verificado.
+## Verificação final do lote
 
-Migration0050: metadados públicos/políticas, dias disponíveis por mês e resumo de gerenciamento. Planos de profissionais/serviços inativos foram retirados do catálogo. Não relaxar EXECUTE/RLS. Esquema agora tem51 migrations e63 tabelas FORCE RLS.
+44 unitários/integração em44,80s,28 E2E em2,5min,3 PWA em16,0s; lint/types/build/db:check passaram. Migration0051 aplicada em ambas as bases:52 migrations/63 FORCE RLS. Restore aprovado, demo principal4 organizações/30 pacientes/206 agendamentos/8 obrigações. Log detalhado e falhas corrigidas: development-log/2026-11-30-aurora-final-patients.md.8 capturas focadas novas, sem galeria/ZIP final. Logs locais .tools/aurora-patients-*.log.
 
-bookPublic recupera gravação pelo token derivado, mesmo após despublicar. Corpo/chave permanecem imutáveis enquanto a resposta é incerta. Uma regressão com429 real falhou e foi corrigida; qualquer erro posterior mantém a tentativa pendente. Gerenciamento remonta por token/hash; resposta de token antigo não se aplica à reserva nova. Escrita ambígua exige atualizar estado, sem afirmar preservação de horário indevidamente.
+Dois testes falharam por conversão acidental de acentos por script; UTF8 corrigido e suíte repetida. Inspeção mobile detectou comparação de campos sobreposta, corrigida e retestada. Estes resultados não equivalem à auditoria independente FIN-I.
 
-## Últimas verificações
+## Próxima tarefa exata — FIN-C
 
-42 unitários/integração em48,14s;24 E2E em2,8min. Após revisão final,8 E2E públicos/clínicos reforçados em2,0min.3 PWA em16,3s; lint/typecheck/build/db:check passaram. Restore51/63 passou, com4 organizações,30 pacientes,206 agendamentos e8 obrigações da demonstração principal intactos. Log detalhado: development-log/2026-11-30-aurora-final-public.md.
+Central abrangente de configurações: clinic-settings.tsx mantém quatro categorias e concurrency, mas só permite descartar/recarregar em conflito. Acrescentar consulta/revisão explícita sem trocar a key do formulário e perder rascunho. Navegação para páginas reais por permissão (catálogo, horários, online, retornos, convênios, espera, equipe/cargos/permissões, comunicação/avisos, conta/sessões e assinatura). Não duplicar formulários. Indicador por categoria e guarda contra descarte nas novas entradas. Testar duas abas, conflito repetido, salvamento explícito e regras de expediente preservadas.
 
-Somente evidências focadas por lote em reports/v1.2-aurora-final. Não regenerar galeria integral agora. Galeria e ZIPs antigos são imutáveis; testes legados ainda geram imagens em reports/phase-10/11/12 e reports/v1.2-aurora; restaurar apenas esses artefatos gerados após a execução.
+Depois FIN-D administração independente, FIN-E Hub, FIN-F/G polimento/acessibilidade, FIN-H benchmark isolado, FIN-I auditoria/rastreabilidade e FIN-J matriz final/RC. Continuar enquanto houver condições. Não parar após primeiro lote. Pendências objetivas na matriz V1.2_ACCEPTANCE.md.
 
-## Próxima tarefa específica — FIN-B
+## Ambiente e comandos
 
-Pacientes: completar ficha administrativa e proteger PATCH contra edição concorrente. Inspecionar packages/foundation/src/patients.ts, apps/api/src/patients.ts, apps/web/src/patients.tsx e patientAppointments em agenda.ts. O PATCH atual sobrescreve sem expectedVersion. Reutilizar padrão de hash vinculado a org+paciente, leitura bloqueada e conflito codificado, preservando rascunho. Testar dois usuários recepcionistas distintos e troca de organização.
+Windows/Node26/npm11/Edge/PostgreSQL18.7 loopback55432. Clusters, segredos, mensagens e backups em %LOCALAPPDATA%/VistanologyOS/dev, fora do OneDrive. Apenas dados sintéticos. Nenhum bloqueio externo atual. Worker de dev pode continuar em22190; testes encerram servidores3001/5173. Não imprimir credenciais.
 
-Ficha precisa cadastro/contato, próximos/histórico, retornos, convênios utilizados e financeiro somente com permissão. Não criar abas vazias fictícias ou prontuário. Dados devem vir de consultas restritas ao paciente+organização, com páginas onde necessário. Fonte financeira completa já existe, mas aceita só busca por nome; eventual navegação deve filtrar por ID para não misturar homônimos. Página atual de pacientes tem limite200; revisar para os volumes de benchmark futuros. Importação não deve ganhar sobrescrita silenciosa.
-
-Depois: FIN-C configurações amplas, FIN-D administração independente, FIN-E Hub, FIN-F/G polimento, FIN-H carga isolada, FIN-I auditoria e FIN-J galeria/RC. Tudo continua obrigatório. Verificação de posse do telefone por provedor não existia na integração anterior: avisos são simulados, e a interface informa isso. Não marcar contato como verificado.
-
-## Metodologia e ambiente
-
-requirements-methodology.json separa2035 linhas MP e207 ORD; contagem antiga era sóMP. Linhas incluem títulos/instruções/futuro, não funcionalidades independentes.134 grupos de descrições repetidas são candidatos, não exclusões automáticas. Nenhum estado histórico foi alterado.
-
-Windows/Node26/npm11/Edge/PostgreSQL18.7 loopback55432. Segredos, cluster e backups fora do OneDrive em %LOCALAPPDATA%/VistanologyOS/dev. Somente dados sintéticos; sem deploy, push ou mensagens reais. Sem bloqueio externo atual.
-
-Comandos: npm run db:local; npm run db:migrate; npm test; npm run test:e2e; npm run test:pwa; npm run lint; npm run typecheck; npm run build; npm run db:check. Testes vista_test/3001/5173 em série. Não editar frontend durante testes Vite/HMR. API/worker/web de demonstração usam vista_dev; serviços de teste são encerrados pelo Playwright. Não imprimir credenciais nem incluir tokens nos artefatos.
+npm run db:local; npm run db:migrate; npm test; npm run test:e2e; npm run test:pwa; npm run lint; npm run typecheck; npm run build; npm run db:check; npm run db:verify-restore. Testes de vista_test/portas em série. Não editar frontend durante E2E/PWA/HMR. Depois restaurar somente artefatos antigos gerados pelos testes em reports/phase-10,phase-11,phase-12,v1.2-aurora; evidências novas ficam v1.2-aurora-final. Galeria/ZIP integrais só no fechamento. Backups/ZIPs anteriores imutáveis.

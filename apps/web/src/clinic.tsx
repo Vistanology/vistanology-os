@@ -63,6 +63,7 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
   const [clinic, setClinic] = useState<ClinicData | null>(null);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<ClinicMode>(initial?.mode ?? 'overview');
+  const [patientFinance, setPatientFinance] = useState<{ id: string; name: string } | null>(null);
   const [resource, setResource] = useState(initial?.resource);
   const [retries, setRetries] = useState(0);
   const preference = 'vista.nav.collapsed.' + accountId;
@@ -118,6 +119,7 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
   const destination = groups.flatMap(([, entries]) => entries).find(([id]) => id === mode);
   const screen = destination?.[0] ?? 'overview';
   function navigate(next: ClinicMode) {
+    setPatientFinance(null);
     setResource(undefined);
     setMode(next);
   }
@@ -151,13 +153,13 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     {screen === 'catalog' && <Catalog clinic={clinic} path={path} onSaved={refresh} />}
     {screen === 'schedule' && <SchedulePanel path={path} organizationId={organizationId} />}
     {screen === 'patients' && <PatientsPanel organizationId={organizationId} canViewHistory={clinic.canUseAgenda}
-      timeZone={clinic.organization.timeZone} />}
+      timeZone={clinic.organization.timeZone} onFinance={patient => { setPatientFinance(patient); setResource(undefined); setMode('finance'); }} />}
     {screen === 'agenda' && <AgendaPanel organizationId={organizationId} timeZone={clinic.organization.timeZone} specialties={clinic.specialties} />}
     {screen === 'insurance' && <InsurancePanel organizationId={organizationId} />}
     {screen === 'public' && <BookingSettings organizationId={organizationId} />}
     {screen === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
     {(screen === 'reception' || screen === 'returns') && <ReceptionPanel key={screen} initialTab={screen === 'returns' ? 'returns' : 'queue'} organizationId={organizationId} canBookReturns={clinic.canUseAgenda} services={clinic.services} />}
-    {screen === 'finance' && <FinancePanel organizationId={organizationId} />}
+    {screen === 'finance' && <FinancePanel key={patientFinance?.id ?? 'all'} organizationId={organizationId} patientScope={patientFinance} onClearScope={() => setPatientFinance(null)} />}
     {screen === 'invitations' && canInvite && <section className="clinic-section" aria-label="Convites do estabelecimento">
       <h3>Convidar pessoas</h3><p>O convite vincula uma conta verificada a este estabelecimento com o cargo escolhido.</p>
       <CreateInvitation organizationId={organizationId} expanded />

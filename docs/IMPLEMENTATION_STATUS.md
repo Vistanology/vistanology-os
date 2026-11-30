@@ -1,3 +1,5 @@
+> Checkpoint30/11/2026: FIN-A e FIN-B implementados/testados localmente. Último lote: ficha administrativa e concorrência; 44 unitários/integração,28 E2E,3 PWA, lint/types/build/migrations e restore52/63 passaram. Próxima tarefa FIN-C. Aurora continua parcial, sem RC; ver AI_HANDOFF.md.
+
 # V1.2 Aurora — em implementação (30/11/2026)
 
 Ordem vigente: V1.2_AURORA_FINALIZATION_ORDER.md. FIN-A possui jornada pública em seis etapas, gestão segura e novas regressões; próximo FIN-B (ficha de pacientes/concorrência). Ver reports/v1.2-aurora-final/verification.md:42 unitários/integração,24 E2E completos,8 reforçados,3 PWA; build/lint/typecheck/db:check e restauração51 migrations/63 FORCE RLS aprovados. Ainda não é RC. Os números abaixo registram checkpoints anteriores preservados.

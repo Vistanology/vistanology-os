@@ -113,3 +113,8 @@
 
 .settings-categories { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 24px; }.settings-categories button[aria-pressed=true] { background:var(--surface-tint); border-color:var(--action-text); color:var(--action-text); }.settings-form { max-width:800px; }.settings-form fieldset { display:grid; gap:16px; min-width:0; border:0; margin:0; padding:0; }.settings-form [hidden] { display:none!important; }.settings-form legend { font-size:1.1rem; font-weight:650; padding:0; margin-bottom:12px; }.settings-form fieldset>p { margin:0; color:var(--text-secondary); font-size:.85rem; }.settings-conflict { border:1px solid var(--warning-text); background:var(--warning-bg); color:var(--warning-text); padding:16px; margin:16px 0; border-radius:8px; }.settings-conflict p { margin:0 0 12px; }
 @media(max-width:760px) { .settings-categories { display:grid; grid-template-columns:1fr 1fr; }.settings-categories button { font-size:.85rem; padding:10px; min-height:44px; }.settings-form .agenda-heading { align-items:stretch; }.settings-form .agenda-heading>label { min-width:0; max-width:100%; } }
+.patient-comparison { display: grid; gap: 1rem; margin: 1rem 0; }
+.patient-comparison > div { min-width: 0; }
+.patient-comparison dt { font-weight: 700; }
+.patient-comparison dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.patient-detail .organization-list span { overflow-wrap: anywhere; }
