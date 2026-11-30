@@ -146,6 +146,7 @@ export function renameOrganization(
   db: Database, actorId: string, organizationId: string, name: string, correlationId: string,
 ) {
   return withOrganization(db, actorId, organizationId, organizationPermissions.rename, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'agenda:' + organizationId},0))`);
     const [updated] = await tx.update(organizations).set({ name })
       .where(and(eq(organizations.id, organizationId), sql`${organizations.name} IS DISTINCT FROM ${name}`))
       .returning(organizationSummary);

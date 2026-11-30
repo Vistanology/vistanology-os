@@ -1418,7 +1418,8 @@ describe('consolidação da agenda e da equipe', () => {
       serviceId: required(service?.id), publicEnabled: true });
     const profile = { name: 'Horários Sintéticos', timeZone: 'America/Sao_Paulo', email: null, phone: null, address: null, accentColor: '#006877',
       opensAt: '09:00', closesAt: '17:00', bufferMinutes: 15, careMode: 'particular', approval: 'automatic', scheduleChanges: 'review' };
-    const changed = await server.inject({ method: 'PUT', url: root + '/clinic/settings', headers, payload: profile });
+    const profileVersion = (await server.inject({ url: root + '/clinic/settings', headers })).json<{ version: string }>().version;
+    const changed = await server.inject({ method: 'PUT', url: root + '/clinic/settings', headers, payload: { ...profile, expectedVersion: profileVersion } });
     expect(changed.statusCode, changed.payload).toBe(200);
     const monday = nextWeekday(1);
     const tuesday = nextWeekday(2);

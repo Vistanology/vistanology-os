@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { and, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { ClinicConflict } from './clinic.js';
-import type { Database } from './database.js';
-import { auditEvents, clinicSettings, professionalProfiles, scheduleWindows } from './schema.js';
+import type { Database, Transaction } from './database.js';
+import { auditEvents, clinicSettings, organizations, professionalProfiles, scheduleWindows } from './schema.js';
 
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 const zone = z.string().min(1).max(64).refine((name) => {
@@ -43,6 +44,7 @@ function validLogo(value: string) {
 }
 
 export const clinicProfileInput = z.strictObject({
+  expectedVersion: z.string().regex(/^[a-f0-9]{64}$/),
   name: z.string().trim().min(2).max(120),
   timeZone: zone,
   email: z.email().max(254).nullable(),
@@ -69,11 +71,18 @@ export const scheduleWindowInput = z.strictObject({
 }).refine((value) => (value.day === null) !== (value.weekday === null) && value.beginsAt < value.endsAt
   && (value.type === 'block' || (value.day !== null && value.professionalId !== null)));
 
+async function profileSnapshot(tx: Transaction, organization: string) {
+  const [profile] = await tx.select({ name: organizations.name, timeZone: organizations.timeZone, category: organizations.category, settings: clinicSettings })
+    .from(organizations).leftJoin(clinicSettings, eq(clinicSettings.organizationId, organizations.id)).where(eq(organizations.id, organization));
+  if (!profile) throw new AccessError('unavailable');
+  const version = createHash('sha256').update(JSON.stringify({ organization, ...profile })).digest('hex');
+  return { ...profile, version };
+}
+
 export function clinicProfile(db: Database, actor: string, organization: string) {
-  return withOrganization(db, actor, organization, organizationPermissions.configureClinic, async (tx, org, grants) => {
+  return withOrganization(db, actor, organization, organizationPermissions.configureClinic, async (tx, _org, grants) => {
     if (!grants.has(organizationPermissions.rename)) throw new AccessError('missing-permission');
-    const [settings] = await tx.select().from(clinicSettings).where(eq(clinicSettings.organizationId, organization));
-    return { name: org.name, timeZone: org.timeZone, category: org.category, settings: settings ?? null };
+    return profileSnapshot(tx, organization);
   });
 }
 
@@ -83,6 +92,10 @@ export function updateClinicProfile(db: Database, actor: string, organization: s
   return withOrganization(db, actor, organization, organizationPermissions.configureClinic, async (tx, _org, grants) => {
     if (!grants.has(organizationPermissions.rename)) throw new AccessError('missing-permission');
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'agenda:' + organization},0))`);
+    await tx.select({ id: organizations.id }).from(organizations).where(eq(organizations.id, organization)).for('update');
+    await tx.select({ id: clinicSettings.organizationId }).from(clinicSettings).where(eq(clinicSettings.organizationId, organization)).for('update');
+    const current = await profileSnapshot(tx, organization);
+    if (current.version !== input.expectedVersion) throw new ClinicConflict('As configurações foram alteradas desde a abertura desta edição. Recarregue antes de salvar novamente.', 'stale_clinic_profile');
     const { rows: [result] } = await tx.execute<{ saved: boolean }>(sql`
       select vista_private.save_clinic_identity(${organization},${input.name},${input.timeZone},${input.opensAt},${input.closesAt}) as saved`);
     if (!result?.saved) throw new ClinicConflict('Revise os agendamentos futuros antes de mudar o fuso ou reduzir o funcionamento.');
@@ -98,7 +111,7 @@ export function updateClinicProfile(db: Database, actor: string, organization: s
     await tx.insert(auditEvents).values({
       organizationId: organization, actorId: actor, action: 'clinic.settings.updated', resourceId: organization, correlationId,
     });
-    return { saved: true, organization: { id: organization, name: input.name, timeZone: input.timeZone } };
+    return { saved: true, organization: { id: organization, name: input.name, timeZone: input.timeZone }, profile: await profileSnapshot(tx, organization) };
   });
 }
 

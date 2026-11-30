@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 
-type Profile = { name: string; timeZone: string; category: string; settings: {
+type Profile = { name: string; timeZone: string; category: string; version: string; settings: {
   contactEmail: string | null; contactPhone: string | null; address: string | null; accentColor: string | null; logoImage: string | null;
   opensAt: string; closesAt: string; bufferMinutes: number; careMode: string; approval: string; scheduleChanges: string;
 } | null };
 
 const failureMessage = (failure: unknown) => failure instanceof ApiError ? failure.message : 'Não foi possível salvar. Confira a conexão.';
+
+const settingsCategories = [['identity','Identidade'],['contact','Contato'],['agenda','Agenda'],['rules','Regras de atendimento']] as const;
+type SettingsCategory = typeof settingsCategories[number][0];
 
 async function prepareLogo(file: File) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3_000_000) throw new Error('Use uma imagem JPEG, PNG ou WebP de até 3 MB.');
@@ -34,42 +37,58 @@ export function ClinicSettingsPanel({ organizationId, onSaved }: {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [logo, setLogo] = useState<string | null>();
+  const [category, setCategory] = useState<SettingsCategory>('identity');
+  const [conflict, setConflict] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [dirty, setDirty] = useState(false);
   const path = '/organizations/' + organizationId + '/clinic/settings';
   useEffect(() => {
     const control = new AbortController();
-    void request<Profile>(path, 'GET', undefined, control.signal).then(setData)
+    void request<Profile>(path, 'GET', undefined, control.signal).then(result=>{if(!control.signal.aborted)setData(result);})
       .catch((failure) => { if (!control.signal.aborted) setError(failureMessage(failure)); });
     return () => control.abort();
-  }, [path]);
+  }, [path,reload]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(!data || conflict) return;
+    const invalid=event.currentTarget.querySelector<HTMLInputElement|HTMLSelectElement>('input:invalid, select:invalid');
+    if(invalid){
+      const group=invalid.closest<HTMLFieldSetElement>('fieldset[data-category]');
+      if(group)setCategory(group.dataset['category'] as SettingsCategory);
+      requestAnimationFrame(()=>{invalid.focus();invalid.reportValidity();});return;
+    }
     const fields = new FormData(event.currentTarget);
     const read = (key: string) => String(fields.get(key) ?? '').trim();
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await request<{ organization: { id: string; name: string; timeZone: string } }>(path, 'PUT', {
+      const result = await request<{ organization: { id: string; name: string; timeZone: string }; profile: Profile }>(path, 'PUT', {
+        expectedVersion:data.version,
         name: read('name'), timeZone: read('timeZone'), email: read('email') || null, phone: read('phone') || null,
         address: read('address') || null, accentColor: fields.has('brand') ? read('color') : null, logoImage: logo,
         opensAt: read('opensAt'), closesAt: read('closesAt'), bufferMinutes: Number(read('bufferMinutes')),
         careMode: read('careMode'), approval: read('approval'), scheduleChanges: read('scheduleChanges'),
       });
-      await onSaved(result.organization);
+      setData(result.profile); setLogo(undefined); setDirty(false);
       setNotice('Configurações salvas.');
-    } catch (failure) { setError(failureMessage(failure)); }
+      try { await onSaved(result.organization); }
+      catch { setError('As configurações foram salvas, mas não foi possível atualizar o ambiente. Reabra a clínica.'); }
+    } catch (failure) { if(failure instanceof ApiError && failure.code==='stale_clinic_profile')setConflict(true);setError(failureMessage(failure)); }
     finally { setBusy(false); }
   }
 
   return <section className="clinic-section" aria-label="Configurações do estabelecimento">
     <h3>Configurações do estabelecimento</h3>
     {error && <p className="error" role="alert">{error}</p>}
+    {conflict&&<div className="settings-conflict"><p>Seu rascunho foi preservado nesta tela. Recarregar descarta as alterações não salvas e traz a versão atual.</p>
+      <button type="button" className="secondary" disabled={busy} onClick={()=>{setData(null);setLogo(undefined);setDirty(false);setError('');setNotice('');setConflict(false);setReload(value=>value+1);}}>Recarregar configurações</button></div>}
     {notice && <p className="notice" role="status">{notice}</p>}
-    {data && <form className="clinic-form" onSubmit={(event) => void save(event)}>
+    {!data&&!error&&<p role="status">Carregando configurações…</p>}
+    {data && <><nav className="settings-categories" aria-label="Categorias de configurações">{settingsCategories.map(([id,label])=><button key={id} type="button" className="secondary" disabled={busy} aria-pressed={category===id} onClick={()=>setCategory(id)}>{label}</button>)}</nav>
+    <form key={data.version} className="clinic-form settings-form" noValidate aria-label="Editar configurações do estabelecimento" onChange={()=>{setDirty(true);setNotice('');}} onSubmit={(event) => void save(event)}>
+      <fieldset data-category="identity" disabled={busy} hidden={category!=='identity'}><legend>Identidade</legend><p>Nome e marca exibidos no ambiente e no agendamento público.</p>
       <label>Nome do estabelecimento<input name="name" minLength={2} maxLength={120} defaultValue={data.name} required /></label>
-      <label>Fuso horário do estabelecimento<input name="timeZone" defaultValue={data.timeZone} maxLength={64} required /></label>
-      <label>Endereço<input name="address" defaultValue={data.settings?.address ?? ''} maxLength={250} /></label>
-      <label>E-mail de contato<input name="email" type="email" defaultValue={data.settings?.contactEmail ?? ''} maxLength={254} /></label>
-      <label>Telefone de contato<input name="phone" type="tel" defaultValue={data.settings?.contactPhone ?? ''} maxLength={24} /></label>
+
       <div className="agenda-heading">
         <label><input type="checkbox" name="brand" defaultChecked={Boolean(data.settings?.accentColor)} /> Usar cor personalizada</label>
         <label>Cor do estabelecimento<input name="color" type="color" defaultValue={data.settings?.accentColor ?? '#066773'} /></label>
@@ -84,14 +103,23 @@ export function ClinicSettingsPanel({ organizationId, onSaved }: {
             setError(failure instanceof Error ? failure.message : 'Não foi possível ler a imagem.');
           }).finally(() => setBusy(false));
         }} /></label>
-        <button type="button" className="secondary" disabled={busy} onClick={() => setLogo(null)}>Remover logotipo</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => {setLogo(null);setDirty(true);setNotice('');}}>Remover logotipo</button>
       </div>
-      <h4>Atendimento e agenda</h4>
+      </fieldset>
+      <fieldset data-category="contact" disabled={busy} hidden={category!=='contact'}><legend>Contato</legend><p>Informações administrativas do estabelecimento.</p>
+      <label>Endereço<input name="address" defaultValue={data.settings?.address ?? ''} minLength={3} maxLength={250} /></label>
+      <label>E-mail de contato<input name="email" type="email" defaultValue={data.settings?.contactEmail ?? ''} maxLength={254} /></label>
+      <label>Telefone de contato<input name="phone" type="tel" defaultValue={data.settings?.contactPhone ?? ''} minLength={8} maxLength={24} /></label>
+      </fieldset>
+      <fieldset data-category="agenda" disabled={busy} hidden={category!=='agenda'}><legend>Agenda</legend><p>O fuso e o funcionamento respeitam os atendimentos já confirmados.</p>
+      <label>Fuso horário do estabelecimento<input name="timeZone" defaultValue={data.timeZone} maxLength={64} required /></label>
       <div className="agenda-heading">
         <label>Abertura<input name="opensAt" type="time" defaultValue={data.settings?.opensAt.slice(0, 5) ?? '08:00'} required /></label>
         <label>Fechamento<input name="closesAt" type="time" defaultValue={data.settings?.closesAt.slice(0, 5) ?? '17:00'} required /></label>
         <label>Intervalo após atendimento (minutos)<input name="bufferMinutes" type="number" min={0} max={120} defaultValue={data.settings?.bufferMinutes ?? 0} required /></label>
       </div>
+      </fieldset>
+      <fieldset data-category="rules" disabled={busy} hidden={category!=='rules'}><legend>Regras de atendimento</legend><p>Defina a modalidade e como a equipe aprova reservas e mudanças de escala.</p>
       <label>Modalidade do atendimento<select name="careMode" defaultValue={data.settings?.careMode ?? 'particular'}>
         <option value="particular">Particular</option><option value="insurance">Convênio</option><option value="both">Particular e convênio</option>
       </select></label>
@@ -101,8 +129,11 @@ export function ClinicSettingsPanel({ organizationId, onSaved }: {
       <label>Mudanças na escala profissional<select name="scheduleChanges" defaultValue={data.settings?.scheduleChanges ?? 'review'}>
         <option value="review">Exigem revisão</option><option value="immediate">Aplicadas imediatamente</option><option value="blocked">Bloqueadas</option>
       </select></label>
-      <button type="submit" disabled={busy}>Salvar configurações</button>
-    </form>}
+      </fieldset>
+      <p className="result-count">Salvar aplica as alterações das quatro categorias.</p>
+      {dirty&&<p role="status" className="settings-dirty">Alterações ainda não salvas.</p>}
+      <button type="submit" disabled={busy||conflict}>Salvar configurações</button>
+    </form></>}
   </section>;
 }
 

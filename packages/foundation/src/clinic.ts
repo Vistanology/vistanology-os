@@ -7,7 +7,9 @@ import { auditEvents, clinicSettings, memberships, outbox, professionalProfiles,
 
 export const clinicEvents = ['clinic.onboarding.updated', 'clinic.specialty.created', 'clinic.service.saved'] as const;
 type ClinicEvent = typeof clinicEvents[number];
-export class ClinicConflict extends Error {}
+export class ClinicConflict extends Error {
+  constructor(message: string, readonly code?: string) { super(message); }
+}
 
 function normalized(name: string) {
   return name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
@@ -94,6 +96,7 @@ export function saveOnboarding(
   db: Database, actorId: string, organizationId: string, input: z.infer<typeof onboardingStep>, correlationId: string,
 ) {
   return withOrganization(db, actorId, organizationId, organizationPermissions.configureClinic, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'agenda:' + organizationId},0))`);
     await tx.insert(clinicSettings).values({ organizationId }).onConflictDoNothing();
     const [settings] = await tx.select().from(clinicSettings).where(eq(clinicSettings.organizationId, organizationId)).for('update');
     if (!settings) throw new Error('A configuração inicial não foi encontrada.');

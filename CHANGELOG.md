@@ -2,6 +2,7 @@
 
 - Financeiro paginado no PostgreSQL, totais da seleção completa, filtros aplicados em conjunto e preparo acessível após a primeira página (migration 0049).
 - Espera com busca/paginação, horários confirmado/desejado, oferta com prazo do servidor e histórico; convites em destino próprio autorizado, sem rodapé operacional.
+- Perfil de configurações em quatro categorias, rascunho visível e controle de edição concorrente com versão esperada e bloqueios transacionais.
 - Shell clínico compacto, troca pesquisável de estabelecimento e menu da conta.
 - Saudação com nome pessoal; cancelamento de requisição obsoleta ao abrir organização.
 - Semana por grupos de sobreposição; mobile cronológico; escala e navegação temporal diária.

@@ -7,7 +7,7 @@ const encode = (value: string) => value.replace(/[&<>"']/g, character => ({ '&':
 const media = async (path: string) => 'data:image/png;base64,' + (await readFile(path)).toString('base64');
 const titles: Record<string, string> = {
  '01-login.png': 'Login', '02-central.png': 'Central OS · Aurora', '02-central-recentes.png': 'Central · Acessos recentes', '20-onboarding.png': 'Onboarding · Especialidades', '03-seletor.png': 'Seletor pesquisável',
- '05-agenda-diaria.png': 'Agenda diária', '06-agenda-semanal.png': 'Agenda semanal', '06-grupo-simultaneo.png': 'Grupo simultâneo', '15-financeiro.png': 'Financeiro · seleção completa', '13-lista-espera.png': 'Lista de espera · consulta garantida',
+ '05-agenda-diaria.png': 'Agenda diária', '06-agenda-semanal.png': 'Agenda semanal', '06-grupo-simultaneo.png': 'Grupo simultâneo', '15-financeiro.png': 'Financeiro · seleção completa', '13-lista-espera.png': 'Lista de espera · consulta garantida', '17-configuracoes.png': 'Configurações · Identidade',
 };
 let items = '';
 let count = 0;
@@ -25,7 +25,7 @@ for (const device of ['desktop', 'mobile']) {
   const files = await readdir(join(root, directory)).catch(() => [] as string[]);
   for (const file of files.filter(file => file.endsWith('.png')).sort()) {
     const data = await media(join(root, directory, file));
-    const functionalTitles: Record<string, string> = { 'waitlist.png': 'Lista de espera · oferta e validade', 'finance.png': 'Financeiro · busca e recebimento', 'doctor.png': 'Estação do profissional', 'messenger.png': 'Vista Messenger', 'patients.png': 'Pacientes', 'insurance.png': 'Convênios', 'conclusao-prazo.png': 'Finalização · Prazo', 'conclusao-revisao.png': 'Finalização · Revisão' };
+    const functionalTitles: Record<string, string> = { 'settings.png': 'Configurações · categorias', 'settings-conflict.png': 'Configurações · edição concorrente', 'waitlist.png': 'Lista de espera · oferta e validade', 'finance.png': 'Financeiro · busca e recebimento', 'doctor.png': 'Estação do profissional', 'messenger.png': 'Vista Messenger', 'patients.png': 'Pacientes', 'insurance.png': 'Convênios', 'conclusao-prazo.png': 'Finalização · Prazo', 'conclusao-revisao.png': 'Finalização · Revisão' };
     const caption = device + ' · Jornada funcional · ' + (functionalTitles[file] ?? file.replace('.png', '')) + ' · fixture de teste, escala 1';
     items += `<figure data-device="${device}" data-appearance="${file === 'messenger.png' ? 'dark' : 'light'}"><button class="preview" aria-label="Ampliar ${encode(caption)}"><img src="${data}" alt="${encode(caption)}" loading="lazy"></button><figcaption>${encode(caption)} <a download="e2e-${device}-${file}" href="${data}">PNG individual</a></figcaption></figure>`;
     count++;

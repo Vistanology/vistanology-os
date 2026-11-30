@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-11-30T03:51:32.862Z",
+  "capturedAt": "2026-11-30T04:05:26.141Z",
   "environment": "Windows / Edge / Vite development / vista_dev",
   "scope": "Single Horizonte scenario, four independent contexts. Includes login, navigation, calendar, switches and setup. Not a load or SQL benchmark.",
   "limitations": [
@@ -12,46 +12,46 @@
     {
       "device": "desktop",
       "appearance": "light",
-      "domContentLoadedMilliseconds": 477.59999999403954,
-      "browserJSHeapBytes": 24184670,
-      "switchMilliseconds": 116,
-      "requestCount": 98,
-      "apiRequestCount": 37,
+      "domContentLoadedMilliseconds": 480.2000000178814,
+      "browserJSHeapBytes": 26212150,
+      "switchMilliseconds": 126,
+      "requestCount": 99,
+      "apiRequestCount": 38,
       "apiObservedCount": 27,
-      "apiResponseP95Milliseconds": 105.12400000000001
+      "apiResponseP95Milliseconds": 102.07199999999999
     },
     {
       "device": "desktop",
       "appearance": "night",
-      "domContentLoadedMilliseconds": 70.19999998807907,
-      "browserJSHeapBytes": 20059894,
-      "switchMilliseconds": 119,
+      "domContentLoadedMilliseconds": 67.30000001192093,
+      "browserJSHeapBytes": 20220903,
+      "switchMilliseconds": 127,
       "requestCount": 158,
       "apiRequestCount": 38,
-      "apiObservedCount": 27,
-      "apiResponseP95Milliseconds": 30.122
+      "apiObservedCount": 32,
+      "apiResponseP95Milliseconds": 34.485
     },
     {
       "device": "mobile",
       "appearance": "light",
-      "domContentLoadedMilliseconds": 70.2999999821186,
-      "browserJSHeapBytes": 21466752,
-      "switchMilliseconds": 121,
-      "requestCount": 157,
-      "apiRequestCount": 37,
-      "apiObservedCount": 31,
-      "apiResponseP95Milliseconds": 43.68899999999999
+      "domContentLoadedMilliseconds": 64.2999999821186,
+      "browserJSHeapBytes": 31996172,
+      "switchMilliseconds": 140,
+      "requestCount": 161,
+      "apiRequestCount": 39,
+      "apiObservedCount": 32,
+      "apiResponseP95Milliseconds": 27.686
     },
     {
       "device": "mobile",
       "appearance": "night",
-      "domContentLoadedMilliseconds": 66.2000000178814,
-      "browserJSHeapBytes": 25006420,
-      "switchMilliseconds": 154,
-      "requestCount": 157,
-      "apiRequestCount": 37,
-      "apiObservedCount": 31,
-      "apiResponseP95Milliseconds": 40.593
+      "domContentLoadedMilliseconds": 67.5,
+      "browserJSHeapBytes": 31158415,
+      "switchMilliseconds": 160,
+      "requestCount": 161,
+      "apiRequestCount": 39,
+      "apiObservedCount": 32,
+      "apiResponseP95Milliseconds": 32.135999999999996
     }
   ]
 }

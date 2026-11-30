@@ -1,0 +1,61 @@
+import { randomUUID } from 'node:crypto';
+import { expect,it } from 'vitest';
+import { createServer } from '../apps/api/src/server.js';
+import { appConfig,databaseConfig,localDirectory } from '../packages/foundation/src/config.js';
+import { connect } from '../packages/foundation/src/database.js';
+import { createAuth } from '../packages/foundation/src/auth.js';
+import { renameOrganization } from '../packages/foundation/src/access.js';
+import { runMigrations } from '../packages/foundation/src/migration.js';
+import { demoCredentials,fixtureIdentity } from '../packages/foundation/src/seed.js';
+import { createClinicFixture,nextWeekday } from './clinic-fixture.js';
+import * as schema from '../packages/foundation/src/schema.js';
+
+it('recusa edição obsoleta de configurações inclusive em concorrência e após renomear por outro comando',async()=>{
+  const admin=connect(databaseConfig('migration',true)),config=appConfig(true),runtime=connect(config.DATABASE_URL);
+  const auth=createAuth(runtime.db,{origin:config.APP_ORIGIN,secret:config.BETTER_AUTH_SECRET,mail:async()=>{}});
+  const server=createServer({db:runtime.db,auth,origin:config.APP_ORIGIN,publicSecret:config.BETTER_AUTH_SECRET});
+  try{
+    await runMigrations(admin.db);
+    const {password}=await demoCredentials(localDirectory(),true),email='settings-'+randomUUID()+'@vista-demo.test';
+    const actor=await fixtureIdentity(admin.db,auth,{name:'Configurações Aurora Demo',email},password);
+    const clinic=await createClinicFixture(admin.db,actor),other=await createClinicFixture(admin.db,actor);
+    const login=await server.inject({method:'POST',url:'/api/auth/sign-in/email',remoteAddress:'198.18.55.39',headers:{origin:config.APP_ORIGIN},payload:{email,password}});
+    expect(login.statusCode).toBe(200);
+    const headers={origin:config.APP_ORIGIN,cookie:login.cookies.map(cookie=>cookie.name+'='+cookie.value).join('; ')};
+    const path='/api/organizations/'+clinic.id+'/clinic/settings';
+    const read=async()=>{const response=await server.inject({url:path,headers});expect(response.statusCode,response.payload).toBe(200);return response.json<{version:string;name:string;settings:{contactPhone:string|null}|null}>();};
+    const initial=await read();expect(initial.settings).toBeNull();
+    const body={timeZone:'America/Sao_Paulo',email:null,phone:null,address:null,accentColor:null,opensAt:'08:00',closesAt:'17:00',bufferMinutes:0,careMode:'particular',approval:'manual',scheduleChanges:'review',expectedVersion:initial.version};
+    const proposals=['Aurora Alfa','Aurora Beta'].map(name=>({...body,name}));
+    const responses=await Promise.all(proposals.map(payload=>server.inject({method:'PUT',url:path,headers,payload})));
+    expect(responses.map(response=>response.statusCode).sort()).toEqual([200,409]);
+    const winner=responses.findIndex(response=>response.statusCode===200),saved=await read();
+    expect(saved.name).toBe(proposals[winner]?.name);expect(saved.version).not.toBe(initial.version);
+    const stale=await server.inject({method:'PUT',url:path,headers,payload:{...body,name:'Obsoleto',phone:'11987654321'}});
+    expect(stale.statusCode).toBe(409);expect(stale.json<{code:string}>().code).toBe('stale_clinic_profile');expect((await read()).settings?.contactPhone).toBeNull();
+    const missing=await server.inject({method:'PUT',url:path,headers,payload:{...body,expectedVersion:undefined,name:'Sem versão'}});
+    expect(missing.statusCode).toBe(400);
+    const wrongTenant=await server.inject({method:'PUT',url:'/api/organizations/'+other.id+'/clinic/settings',headers,payload:{...body,name:'Outra clínica'}});
+    expect(wrongTenant.statusCode).toBe(409);
+    await renameOrganization(runtime.db,actor,clinic.id,'Renomeado por outro comando',randomUUID());
+    const renamed=await read();expect(renamed.version).not.toBe(saved.version);
+    const afterRename=await server.inject({method:'PUT',url:path,headers,payload:{...body,expectedVersion:saved.version,name:'Versão anterior'}});
+    expect(afterRename.statusCode).toBe(409);expect((await read()).name).toBe('Renomeado por outro comando');
+    const fresh=await server.inject({method:'PUT',url:path,headers,payload:{...body,expectedVersion:renamed.version,name:renamed.name,phone:'11987654321'}});
+    expect(fresh.statusCode,fresh.payload).toBe(200);expect((await read()).settings?.contactPhone).toBe('11987654321');
+    await admin.db.insert(schema.professionalProfiles).values({organizationId:clinic.id,membershipId:clinic.membershipId});
+    const [specialty]=await admin.db.insert(schema.specialties).values({organizationId:clinic.id,key:'teste',name:'Especialidade demonstrativa'}).returning();
+    if(!specialty)throw new Error('Fixture incompleta.');
+    const [service]=await admin.db.insert(schema.services).values({organizationId:clinic.id,specialtyId:specialty.id,key:'teste',name:'Consulta demonstrativa',durationMinutes:30}).returning();
+    const [patient]=await admin.db.insert(schema.patients).values({organizationId:clinic.id,name:'Paciente Configurações Demo',creationKey:randomUUID()}).returning();
+    if(!service||!patient)throw new Error('Fixture incompleta.');
+    await admin.db.insert(schema.professionalServices).values({organizationId:clinic.id,professionalId:clinic.membershipId,serviceId:service.id});
+    const startsAt=new Date(nextWeekday(1)+'T12:00:00Z');
+    await admin.db.insert(schema.appointments).values({organizationId:clinic.id,patientId:patient.id,professionalId:clinic.membershipId,professionalUserId:actor,
+      serviceId:service.id,serviceLabel:service.name,startsAt,endsAt:new Date(startsAt.getTime()+1800000),creationKey:randomUUID()});
+    const beforeHours=await read();
+    const blocked=await server.inject({method:'PUT',url:path,headers,payload:{...body,expectedVersion:beforeHours.version,name:beforeHours.name,closesAt:'08:30'}});
+    expect(blocked.statusCode).toBe(409);expect(blocked.json<{code?:string}>().code).toBeUndefined();
+    expect((await read()).version).toBe(beforeHours.version);
+  } finally {await server.close();await Promise.all([admin.close(),runtime.close()]);}
+});

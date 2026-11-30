@@ -69,3 +69,9 @@ Galeria revalidada em Edge: 48 capturas, incluindo financeiro Light/Night em des
 ## Espera e convite — 30/11/2026
 
 39 unitários/integração (27,82s), 16 E2E (1,1m), duas regressões reforçadas de registro (25,7s) e 3 PWA (13,8s) passaram. Lint/typecheck/build/db:check passaram. Convites saíram do rodapé, mantendo papel sem team.manage e recusando servidor após revogação. Espera tem páginas de 50, busca, horários distintos, profissional autorizado e oferta/histórico com classificação de expiração feita no PostgreSQL. O contador é apenas uma estimativa ancorada no relógio do servidor. Tests transacionais originais mantidos. Detalhes em docs/development-log/2026-11-30-aurora-reservations.md. Nenhuma migration nova neste lote.
+
+## Configurações e proteção concorrente — 30/11/2026
+
+40 unitários/integração passaram em 32,15s; 18 E2E em 1,3m; duas regressões reforçadas em 19,2s; integração reforçada de configurações em 3,91s; 3 PWA em 13,5s. Lint/typecheck/build/db:check aprovados. npm audit atual retornou zero vulnerabilidades. Perfil em quatro categorias, expectedVersion obrigatória, bloqueios de agenda/linhas, conflito codificado e rascunho preservado. Alterar funcionamento sobre consulta futura continua sendo409 de negócio, sem perda de dados. Detalhes em docs/development-log/2026-11-30-aurora-settings.md.
+
+Galeria revalidada em Edge: 62 capturas, duas comparações autênticas, modal/filtro funcionais. Capturas Light/Night atualizadas com dados persistidos; a amostra de performance continua exploratória, sem carga representativa. MASTER_PROMPT, diretiva e ZIP V1.1 conferidos por SHA256 em baseline/preservation-check.json. V1.2 permanece parcial.

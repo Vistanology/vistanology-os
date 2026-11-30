@@ -114,6 +114,11 @@ try {
     await expect(page.locator('.waitlist-policy')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: join(root, directory, '13-lista-espera.png') });
+    await navigate('Configurações do estabelecimento');
+    await expect(page.getByRole('form', { name: 'Editar configurações do estabelecimento' })).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0 }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: join(root, directory, '17-configuracoes.png') });
     await page.getByRole('button', { name: 'Voltar à central Vistanology OS' }).click();
     await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
     await page.screenshot({ path: join(root, directory, '02-central-recentes.png') });

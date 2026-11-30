@@ -13,7 +13,8 @@ Data: 30/11/2026. Branch: release/v1.2-aurora. A diretiva integral está em V1.2
 - a01d82a: hub OS, onboarding e revisão de corrida do envio.
 - f68ff0d: convênios hierárquicos.
 - 6137d5c: financeiro completo por seleção.
-- Último lote lista de espera/convites: consultar git log -1 --oneline. Não confundir com release V1.2 concluída.
+- 5ca500d: lista de espera e convites.
+- Último lote configurações: consultar git log -1 --oneline e reports/v1.2-aurora/CHECKPOINT.json, quando presente. Não confundir com release V1.2 concluída.
 
 ## Implementado nesta atualização
 
@@ -25,20 +26,22 @@ Messenger extraído para messenger.tsx: histórico com scroll próprio, composit
 
 ## Verificação mais recente
 
-- 39 testes unitários/integração: 36 PostgreSQL + 3 unitários; 27,82s. Financeiro com 253 obrigações e espera com 61 entradas/111 agendamentos; paginação, filtros, histórico e isolamento.
-- 16 E2E em Edge: 1,1m; financeiro com 61 obrigações, recebimento após busca, totais completos e preparo na página 2. Mantidas jornadas de convênios, pacientes, Messenger, operação clínica e plataforma. Novas jornadas de convite-only com revogação e lista de espera; duas regressões reforçadas de registro real passaram em 25,7s.
-- 3 PWA: 13,8s; tema/persistência/contraste, SW e 9 larguras.
+- 40 testes unitários/integração: 37 PostgreSQL + 3 unitários; 32,15s. Financeiro com 253 obrigações e espera com 61 entradas/111 agendamentos; paginação, filtros, histórico e isolamento.
+- 18 E2E em Edge: 1,3m; financeiro com 61 obrigações, recebimento após busca, totais completos e preparo na página 2. Mantidas jornadas de convênios, pacientes, Messenger, operação clínica e plataforma. Novas jornadas de convite-only com revogação e lista de espera; duas regressões reforçadas de registro real passaram em 25,7s. Configurações usam dois editores, preservam o rascunho e validam categoria oculta/largura320; duas regressões reforçadas com resposta real retida passaram em 19,2s. Integração reforçada de configurações passou em 3,91s.
+- 3 PWA: 13,5s; tema/persistência/contraste, SW e 9 larguras.
 - Lint, typecheck, build e db:check passaram.
 - Restauração já passou com 50 migrations, 63 tabelas FORCE RLS, 4 organizações, 30 pacientes, 206 agendamentos, 8 obrigações; migration 0049 incluída.
 - npm audit: zero vulnerabilidades reportadas nesta consulta, sem alegação de segurança completa.
 
-Galeria progressiva: reports/v1.2-aurora/index.html, 54 capturas, duas comparações reais e modal/filtro verificados em Edge. 38 capturas de Horizonte/Aurora usam 1440/390 CSS px e escala 2; 16 capturas E2E usam fixtures novas, escala 1. Não representam todas as 20 interfaces finais. Comparação tipográfica/ licença em accessibility/. Os ZIPs e a galeria V1.1 anteriores continuam untracked e devem ser preservados.
+Galeria progressiva: reports/v1.2-aurora/index.html, 62 capturas, duas comparações reais e modal/filtro verificados em Edge. 42 capturas de Horizonte/Aurora usam 1440/390 CSS px e escala 2; 20 capturas E2E usam fixtures novas, escala 1. Não representam todas as 20 interfaces finais. Comparação tipográfica/ licença em accessibility/. Os ZIPs e a galeria V1.1 anteriores continuam untracked e devem ser preservados.
 
 ## Próxima tarefa específica
 
-Pacientes Pro tem primeiro lote testado: tabela responsiva, páginas de 50, ordenação global no servidor, busca por contato e detalhe de cadastro/agendamentos. Convênio/retornos/financeiro do detalhe permanecem pendentes, sem abas vazias. Hub OS e onboarding dedicado também implementados no primeiro lote, com seleção customizada persistida. Convênios agora têm hierarquia operadora/plano/condições, busca, edição e prova de persistência. Financeiro agora tem paginação de 50, filtros e agregações completas no servidor, com migration 0049 e testes de mais de 200 registros. Convites agora têm destino autorizado independente de gestão de equipe. Espera tem páginas/busca no servidor, horários distintos, profissional autorizado, oferta e histórico/validade. Próximo: configurações por categorias com proteção contra edição concorrente. Pendências dos demais lotes: refinamento artístico integral, configurações com proteção contra edição concorrente, jornada pública, administração separada, benchmarks reais, auditoria aprofundada e galeria/ZIP finais. Ver o aceite por lote; nada foi removido do escopo.
+Pacientes Pro tem primeiro lote testado: tabela responsiva, páginas de 50, ordenação global no servidor, busca por contato e detalhe de cadastro/agendamentos. Convênio/retornos/financeiro do detalhe permanecem pendentes, sem abas vazias. Hub OS e onboarding dedicado também implementados no primeiro lote, com seleção customizada persistida. Convênios agora têm hierarquia operadora/plano/condições, busca, edição e prova de persistência. Financeiro agora tem paginação de 50, filtros e agregações completas no servidor, com migration 0049 e testes de mais de 200 registros. Convites agora têm destino autorizado independente de gestão de equipe. Espera tem páginas/busca no servidor, horários distintos, profissional autorizado, oferta e histórico/validade. Configurações agora têm quatro categorias de perfil e versão esperada obrigatória; conflito preserva o rascunho até recarga explícita. Próximo: jornada pública guiada. Pendências dos demais lotes: refinamento artístico integral, central ampla de configurações e proteção de outros cadastros, jornada pública, administração separada, benchmarks reais, auditoria aprofundada e galeria/ZIP finais. Ver o aceite por lote; nada foi removido do escopo.
 
 CreateInvitation saiu do rodapé. Novas jornadas comprovam convite por papel sem team.manage e recusa após revogação. Na espera, offers mantém somente ofertas ativas; offerHistory traz encerradas sem token. O contador é estimativo, ancorado em serverNow; o PostgreSQL decide validade. Candidatos ao registro são os próximos 100 confirmados com indicador explícito de excedente. A agregação financeira filtra vencimento, não data de recebimento. A amostra exploratória é somente Horizonte/Vite local, sem benchmark de carga.
+
+Configurações: GET devolve version; PUT exige expectedVersion. Versão é SHA256 do conteúdo autorizado e da organização, não autenticação. updateClinicProfile bloqueia agenda/linhas e compara antes de mutar; renameOrganization e saveOnboarding compartilham o bloqueio de agenda. Somente code stale_clinic_profile aciona recarga; outros409 mantêm seu motivo. Clientes antigos devem recarregar o frontend. Sem nova migration depois de 0049.
 
 ## Ambiente e retomada
 

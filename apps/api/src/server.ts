@@ -49,7 +49,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
         message: missing ? 'Você não tem permissão para esta ação.' : 'O estabelecimento está indisponível.',
       });
     }
-    if (error instanceof ClinicConflict) return reply.code(409).send({ message: error.message });
+    if (error instanceof ClinicConflict) return reply.code(409).send({ message: error.message, code: error.code });
     if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23P01') {
       return reply.code(409).send({ message: 'Este horário está indisponível. Escolha outro horário.' });
     }

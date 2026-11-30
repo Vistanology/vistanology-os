@@ -2,6 +2,8 @@
 
 O Vista Saúde é o primeiro produto da Vistanology OS. Ele conecta agenda, pacientes, recepção, retornos, convênios, financeiro administrativo e comunicação em estabelecimentos isolados.
 
+A V1.2 Aurora está em desenvolvimento. Consulte o [checkpoint](docs/AI_HANDOFF.md), o [aceite progressivo](docs/V1.2_ACCEPTANCE.md) e a [galeria atual](reports/v1.2-aurora/index.html). O checkpoint V1.1 0342cb3 continua preservado.
+
 ## Ambiente local Windows
 
 Requisitos de desenvolvimento incluem Node.js 26 LTS, npm 11 e Edge para os testes de navegador.

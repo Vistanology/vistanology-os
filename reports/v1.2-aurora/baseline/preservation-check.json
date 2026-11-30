@@ -1,0 +1,21 @@
+{
+  "verifiedAt": "2026-11-30T04:06:15.4567611Z",
+  "checks": [
+    {
+      "preserved": true,
+      "file": "docs/MASTER_PROMPT.md",
+      "sha256": "FC6CA811ECE7D4D82C57D900C178616A5BA322B223036B9F3D9CE23763E86F66"
+    },
+    {
+      "preserved": true,
+      "file": "docs/V1.2_AURORA_DIRECTIVE.md",
+      "sha256": "3365A10FD217FE3E8A2EAB6870BB43CF7C2CCF429B3083B2C20F0065F51BAFEF"
+    },
+    {
+      "preserved": true,
+      "file": "reports/Vistanology-V1.1-0342cb3-capturas.zip",
+      "sha256": "266C5607E76D2848FB6FA669B6D0F2406D432DDA227059C06AAF32E54D8E9C08"
+    }
+  ],
+  "baselineTag": "0342cb3c9ba447ec0ea11071b033054e53ea0712"
+}
