@@ -10,6 +10,7 @@ import { auditEvents, clinicSettings, professionalServices, publicBookingSetting
 
 export const clinicSlug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100);
 export const publicAvailability = availabilityInput.omit({ appointmentId: true });
+export const publicMonthAvailability = publicAvailability.omit({ day: true }).extend({ month: z.iso.date().refine(value => value.endsWith('-01')) });
 export const publicBookingInput = appointmentInput.omit({
   patientId: true, eligibilityVerified: true, authorizationRef: true,
 }).extend({
@@ -60,18 +61,29 @@ export async function slotsForPublic(db: Database, slug: string, input: z.infer<
     .map((slot) => ({ startsAt: slot.starts_at, endsAt: slot.ends_at }));
 }
 
+export async function daysForPublic(db: Database, slug: string, input: z.infer<typeof publicMonthAvailability>) {
+  const { rows } = await db.execute(sql`select * from vista_private.public_availability_days(
+    ${slug}, ${input.professionalId}, ${input.serviceId}, ${input.month}, ${input.insurancePlanId ?? null})`);
+  return z.array(z.object({ day: z.iso.date(), available: z.boolean() })).parse(rows);
+}
+
 export async function bookPublic(db: Database, slug: string, input: Booking, secret: string, correlation: string) {
   const identity = [
     'vistanology-public-booking-v1', slug, input.creationKey, input.serviceId, input.professionalId, input.insurancePlanId,
     input.day, input.startsAt, input.name, input.phone, input.email,
   ];
   const token = createHmac('sha256', secret).update(JSON.stringify(identity)).digest('base64url');
+  // A replay can recover the committed reservation even if public booking was subsequently disabled.
+  const { rows: [prior] } = await db.execute(sql`select vista_private.public_reservation(${tokenHash(token)}) as booking`);
+  if (prior?.booking) return { ...response.parse(prior.booking), manageToken: token };
   const { rows } = await db.execute(sql`select vista_private.book_public(
     ${slug}, ${input.professionalId}, ${input.serviceId}, ${input.day}, ${input.startsAt}, ${input.insurancePlanId ?? null},
     ${input.name}, ${input.phone}, ${input.email}, ${input.creationKey}, ${tokenHash(token)}, ${correlation}
   ) as booked`);
   if (!rows[0]?.booked) throw new ClinicConflict('Este horário está indisponível. Consulte a agenda novamente.');
-  return { ...response.parse(rows[0].booked), manageToken: token };
+  const { rows: [current] } = await db.execute(sql`select vista_private.public_reservation(${tokenHash(token)}) as booking`);
+  if (!current?.booking) throw new ClinicConflict('O resultado desta reserva não está disponível. Consulte a clínica antes de tentar outra reserva.', 'reservation_result_unavailable');
+  return { ...response.parse(current.booking), manageToken: token };
 }
 
 export async function viewPublicReservation(db: Database, token: string) {

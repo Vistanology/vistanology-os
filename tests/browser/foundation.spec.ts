@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { selectPublicDay } from '../public-browser-helpers.js';
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { and, eq, sql } from 'drizzle-orm';
@@ -205,12 +206,18 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (!address) throw new Error('Link público ausente.');
     await visitor.goto(new URL(address, page.url()).href);
     await expect(visitor.getByRole('heading', { name: clinic.name })).toBeVisible();
-    await visitor.getByRole('combobox', { name: 'Serviço', exact: true }).selectOption({ label: 'Avaliação inicial' });
-    await visitor.getByRole('combobox', { name: 'Profissional', exact: true }).selectOption({ label: demo.professional.name });
-    await visitor.getByLabel('Data do atendimento', { exact: true }).fill(agendaDay);
-    await visitor.getByRole('combobox', { name: 'Horário', exact: true }).selectOption({ label: '10:00' });
+    await visitor.getByRole('button', { name: 'Particular', exact: true }).click();
+    await visitor.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await visitor.getByRole('button', { name: 'Particular · Avaliação inicial', exact: true }).click();
+    await visitor.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await visitor.getByRole('button', { name: 'Profissional · ' + demo.professional.name, exact: true }).click();
+    await visitor.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await selectPublicDay(visitor, agendaDay);
+    await visitor.getByRole('group', { name: 'Horários disponíveis', exact: true }).getByRole('button', { name: '10:00', exact: true }).click();
+    await visitor.getByRole('button', { name: 'Continuar', exact: true }).click();
     await visitor.getByLabel('Nome', { exact: true }).fill('Visitante Sintético de Navegador');
     await visitor.getByLabel('Telefone', { exact: true }).fill('(00) 90000-0000');
+    await visitor.getByRole('button', { name: 'Revisar reserva', exact: true }).click();
     await visitor.screenshot({ path: evidence('reserva-publica'), fullPage: true });
     await visitor.getByRole('button', { name: 'Reservar horário', exact: true }).click();
     await expect(visitor.getByRole('heading', { name: 'Aguardando aprovação', exact: true })).toBeVisible();

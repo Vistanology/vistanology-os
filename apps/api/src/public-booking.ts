@@ -4,7 +4,7 @@ import {
   bookingSettingsInput, bookPublic, cancelPublicReservation, catalogForPublic, clinicSlug, limitPublicBooking,
   confirmPublicAttendance, listSimulatedMessages, moveInput, movePublicReservation, publicAvailability, publicBookingInput, publicToken,
   readBookingSettings, saveBookingSettings, savePublicWhatsapp,
-  slotsForManagedReservation, slotsForPublic, viewPublicReservation,
+  slotsForManagedReservation, slotsForPublic, viewPublicReservation, daysForPublic, publicMonthAvailability,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope } from './guards.js';
@@ -38,6 +38,12 @@ export function registerPublicBooking(app: FastifyInstance, db: Database, auth: 
     const query = publicAvailability.safeParse(req.query);
     if (!params.success || !query.success) return reply.code(400).send({ message: 'Confira o serviço, o profissional e a data.' });
     return slotsForPublic(db, params.data.slug, query.data);
+  });
+  app.post(publicBase + '/availability', async (req, reply) => {
+    if (!await allowed(req, reply)) return;
+    const params = slugParams.safeParse(req.params), body = publicMonthAvailability.safeParse(req.body);
+    if (!params.success || !body.success) return reply.code(400).send({ message: 'Confira o atendimento e o mês.' });
+    return daysForPublic(db, params.data.slug, body.data);
   });
   app.post(publicBase + '/appointments', async (req, reply) => {
     if (!await allowed(req, reply, 'write')) return;

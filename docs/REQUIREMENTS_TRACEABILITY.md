@@ -2,6 +2,8 @@
 
 A V1.2 possui [aceite progressivo](V1.2_ACCEPTANCE.md) e [matriz Aurora](V1.2_REQUIREMENTS_TRACEABILITY.md); a diretiva integral permanece em V1.2_AURORA_DIRECTIVE.md. Estados históricos de cobertura agrupada não substituem aceite individual.
 
+Auditoria metodológica da finalização: [relatório](../reports/v1.2-aurora-final/requirements-methodology.json). As2242 linhas incluem2035 MP e207 ORD; o baseline anterior contava somenteMP. São referências de origem, incluindo títulos, instruções e futuro, não2242 funcionalidades independentes. As134 descrições repetidas são candidatas a conciliação, sem exclusão automática. Estados históricos foram preservados; o aceite FIN-A–J exige evidência específica.
+
 A transformação visual possui matriz complementar em [V1.1_REQUIREMENTS_TRACEABILITY.md](V1.1_REQUIREMENTS_TRACEABILITY.md), com ordem integral, implementação e evidências próprias. Nenhum requisito comercial foi removido.
 
 Os IDs usam a seção e a linha do documento preservado. Cobertura agrupada vincula a implementação de referência e o conjunto de evidências do módulo. O aceite detalha as condições executadas e o estado distingue implementação, simulação e dependências externas. As decisões comerciais e evoluções futuras conservam seus registros originais.

@@ -1,0 +1,24 @@
+{
+  "status": "partial; not Release Candidate",
+  "initialFunctionalCommit": "2fffa6efc53f7590a7716f39a79a1aae02d5c069",
+  "initialHead": "59798d9",
+  "branch": "release/v1.2-aurora",
+  "completed": "FIN-A functional core and focused regression evidence",
+  "pending": "FIN-A final assessment; FIN-B through FIN-J",
+  "verification": {
+    "unitIntegration": 42,
+    "fullE2E": 24,
+    "focusedAfterReview": 8,
+    "pwa": 3,
+    "migrations": 51,
+    "forceRlsTables": 63,
+    "restore": "passed"
+  },
+  "nextTask": "FIN-B patient administrative record and concurrent editing",
+  "readiness": {
+    "localDemo": "partial Aurora",
+    "localRC": false,
+    "homologation": false,
+    "production": false
+  }
+}

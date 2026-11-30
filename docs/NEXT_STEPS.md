@@ -1,13 +1,11 @@
-# Próxima tarefa — Aurora
+# Próxima tarefa — FIN-B
 
-Próximo: jornada de agendamento público guiada em apps/web/src/public-booking.tsx/public-experience.css. Substituir a sequência permanentemente exposta de selects por etapas reais de serviço/profissional, data/horário, dados e revisão, preservando catálogo/slots autorizados, publicação opt-in, limites, idempotência, aprovação, seguro contra reserva dupla e gestão por token. Não criar disponibilidade, sucesso ou aprovação fictícios. Cobrir mudança rápida de seleção, recusa de horário ocupado, mobile e ambas as aparências.
+Implementar ficha administrativa completa de pacientes e controle concorrente do PATCH. Começar por patients.ts (domínio), API patients.ts e patients.tsx. Preservar busca/ordenação global/importação. Testar dois usuários de recepção distintos, conflito com rascunho preservado, autorização por seção e homônimos em clínicas diferentes.
 
-Último lote: configurações do perfil por Identidade, Contato, Agenda e Regras. GET fornece version; PUT exige expectedVersion. Bloqueios e comparação no servidor impedem edição obsoleta. Rascunho preservado até recarga explícita. Clientes antigos devem recarregar o aplicativo. Detalhes em development-log/2026-11-30-aurora-settings.md.
+O lote público FIN-A foi implementado/testado, com migration0050 e51 migrations totais. Evidências e falhas em development-log/2026-11-30-aurora-final-public.md e reports/v1.2-aurora-final/verification.md. Fonte vigente: V1.2_AURORA_FINALIZATION_ORDER.md; diretiva anterior integralmente válida.
 
-Já testados nesta continuação: financeiro com páginas e totais completos; espera com páginas/busca/ofertas/histórico e consulta original protegida; convites em destino autorizado independente de team.manage.
+Depois seguir FIN-C a FIN-J na ordem, sem encerrar após o primeiro lote. Não classificar RC com requisitos obrigatórios pendentes. Ver matriz V1.2_ACCEPTANCE.md. Galeria definitiva só no fechamento; por lote produzir evidências focadas.
 
-Continuam na diretiva: detalhe ampliado de pacientes/edição concorrente, central ampla de configurações com demais categorias autorizadas, shell global, refinamentos de agenda/recepção/retornos/convênios/financeiro, identidade artística integral, benchmarks reais em quatro volumes, auditoria profunda e matriz visual/ZIP finais. Leia V1.2_ACCEPTANCE.md; não declarar Aurora concluída.
+Últimos resultados:42 unitários/integração,24 E2E completos,8 regressões públicas/clínicas reforçadas,3 PWA; lint/typecheck/build/db:check e restauração51/63 passaram. Esses números não equivalem a cobertura total.
 
-Últimas verificações: 40 unitários/integração, 18 E2E e duas regressões reforçadas de configurações, 3 PWA; lint/typecheck/build/db:check passaram. npm audit atual com zero vulnerabilidades. Sem nova migration após 0049; restauração do mesmo esquema passou com 50 migrations e 63 tabelas FORCE RLS. Galeria progressiva: 62 capturas e duas comparações reais; não cobre ainda todas as 20 interfaces finais. Checkpoint funcional/empacotamento em reports/v1.2-aurora/CHECKPOINT.json quando presente; HEAD real em git log -1 --oneline.
-
-Para continuar: npm run db:local e npm run db:migrate. API/Vite de demonstração ficam em 3001/5173 usando vista_dev; interromper apenas esses processos do projeto antes de testes. Execute suítes de vista_test/3001/5173 em série. Não alterar frontend durante testes/capturas Vite/HMR. Bancos/segredos fora de OneDrive. Sem deploy/push público.
+Comandos em AI_HANDOFF.md. Suítes de vista_test e portas3001/5173 em série; frontend congelado durante navegador/HMR. Preservar relatórios/ZIPs antigos; restaurar suas imagens geradas automaticamente por testes legados. Próximo agente consulta git log -1 e continua a partir de FIN-B. Sem deploy, novas versões, dados reais ou mensagens externas.

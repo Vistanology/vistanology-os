@@ -1,5 +1,7 @@
 # V1.2 Aurora — em implementação (30/11/2026)
 
+Ordem vigente: V1.2_AURORA_FINALIZATION_ORDER.md. FIN-A possui jornada pública em seis etapas, gestão segura e novas regressões; próximo FIN-B (ficha de pacientes/concorrência). Ver reports/v1.2-aurora-final/verification.md:42 unitários/integração,24 E2E completos,8 reforçados,3 PWA; build/lint/typecheck/db:check e restauração51 migrations/63 FORCE RLS aprovados. Ainda não é RC. Os números abaixo registram checkpoints anteriores preservados.
+
 Branch release/v1.2-aurora; V1.1 0342cb3 preservada. Checkpoints: 9b74774 (P0), f0b88ac (aparências), 84078fd (operação profissional), 41a2b53 (Messenger). Pacientes Pro com tabela, ordenação e páginas no servidor também implementado no primeiro lote. Hub com lançador/recents, símbolo original e onboarding dedicado com especialidades persistidas também verificados.
 
 Última verificação: 40 unitários/integração, 18 E2E e 3 PWA; lint, typecheck, build e db:check passaram. Galeria progressiva com 62 capturas e duas comparações autênticas; não é galeria final. Diretiva ainda parcial: refinamento artístico integral, refinamentos de convênios/financeiro/espera, central ampla de configurações, público, administração, benchmarks e auditoria profunda pendentes. Detalhes em V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md.

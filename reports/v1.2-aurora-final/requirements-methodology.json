@@ -1,0 +1,1404 @@
+{
+  "createdAt": "2026-11-30T11:49:40.388Z",
+  "initialHead": "59798d9",
+  "functionalBaseline": "2fffa6e",
+  "historicalRows": 2242,
+  "wellFormedRows": 2242,
+  "bySource": {
+    "MP": {
+      "rows": 2035,
+      "states": {
+        "Planejado": 387,
+        "Cobertura agrupada": 1506,
+        "Testado na fundação": 8,
+        "Testado": 8,
+        "Simulado localmente": 32,
+        "Núcleo implementado": 94
+      }
+    },
+    "ORD": {
+      "rows": 207,
+      "states": {
+        "Planejado": 201,
+        "Testado na fundação": 6
+      }
+    }
+  },
+  "baselineSubset": "aurora-baseline.ts counts MP rows only; ORD rows explain the difference in totals",
+  "malformedRows": [],
+  "states": {
+    "Planejado": 588,
+    "Cobertura agrupada": 1506,
+    "Testado na fundação": 14,
+    "Testado": 8,
+    "Simulado localmente": 32,
+    "Núcleo implementado": 94
+  },
+  "duplicateDescriptionGroups": [
+    {
+      "description": "Autenticação.",
+      "ids": [
+        "MP-03-0142",
+        "MP-48-2647",
+        "MP-50-2820",
+        "ORD-04-0193"
+      ]
+    },
+    {
+      "description": "Controle de acesso.",
+      "ids": [
+        "MP-03-0146",
+        "MP-40-2106"
+      ]
+    },
+    {
+      "description": "Assinaturas.",
+      "ids": [
+        "MP-03-0147",
+        "MP-44-2384"
+      ]
+    },
+    {
+      "description": "Central de aplicativos.",
+      "ids": [
+        "MP-03-0149",
+        "MP-44-2333",
+        "MP-50-2834"
+      ]
+    },
+    {
+      "description": "Notificações.",
+      "ids": [
+        "MP-03-0150",
+        "MP-11-0564",
+        "MP-15-0803",
+        "MP-30-1553",
+        "MP-34-1791",
+        "MP-37-1999",
+        "MP-44-2337",
+        "MP-44-2373",
+        "MP-48-2657",
+        "MP-50-2908"
+      ]
+    },
+    {
+      "description": "Exemplos:",
+      "ids": [
+        "MP-04-0228",
+        "MP-11-0560",
+        "MP-13-0696",
+        "MP-14-0739",
+        "MP-24-1234",
+        "MP-42-2240"
+      ]
+    },
+    {
+      "description": "Proprietário.",
+      "ids": [
+        "MP-05-0262",
+        "MP-13-0683"
+      ]
+    },
+    {
+      "description": "PostgreSQL.",
+      "ids": [
+        "MP-08-0380",
+        "ORD-01-0098"
+      ]
+    },
+    {
+      "description": "Organizations.",
+      "ids": [
+        "MP-08-0402",
+        "MP-41-2157"
+      ]
+    },
+    {
+      "description": "Memberships.",
+      "ids": [
+        "MP-08-0403",
+        "MP-50-2823",
+        "ORD-04-0195"
+      ]
+    },
+    {
+      "description": "Patients.",
+      "ids": [
+        "MP-08-0409",
+        "MP-41-2176"
+      ]
+    },
+    {
+      "description": "Notifications.",
+      "ids": [
+        "MP-08-0413",
+        "MP-41-2197"
+      ]
+    },
+    {
+      "description": "Exemplo:",
+      "ids": [
+        "MP-09-0446",
+        "MP-10-0511",
+        "MP-12-0634",
+        "MP-18-0941",
+        "MP-21-1047",
+        "MP-22-1142",
+        "MP-25-1312",
+        "MP-39-2082"
+      ]
+    },
+    {
+      "description": "Miss Fortune Saúde.",
+      "ids": [
+        "MP-09-0451",
+        "MP-43-2303"
+      ]
+    },
+    {
+      "description": "Login.",
+      "ids": [
+        "MP-09-0459",
+        "MP-44-2327"
+      ]
+    },
+    {
+      "description": "Recuperação de acesso.",
+      "ids": [
+        "MP-09-0461",
+        "MP-44-2330"
+      ]
+    },
+    {
+      "description": "Gerenciamento de sessões.",
+      "ids": [
+        "MP-09-0463",
+        "MP-40-2112"
+      ]
+    },
+    {
+      "description": "Produto contratado.",
+      "ids": [
+        "MP-10-0503",
+        "MP-34-1804"
+      ]
+    },
+    {
+      "description": "Mensagens.",
+      "ids": [
+        "MP-11-0565",
+        "MP-30-1550",
+        "MP-43-2297"
+      ]
+    },
+    {
+      "description": "Convites pendentes.",
+      "ids": [
+        "MP-11-0566",
+        "MP-29-1513"
+      ]
+    },
+    {
+      "description": "Endereço.",
+      "ids": [
+        "MP-12-0600",
+        "MP-34-1739"
+      ]
+    },
+    {
+      "description": "Fuso horário.",
+      "ids": [
+        "MP-12-0601",
+        "MP-34-1741"
+      ]
+    },
+    {
+      "description": "Recepcionistas.",
+      "ids": [
+        "MP-12-0620",
+        "MP-43-2289"
+      ]
+    },
+    {
+      "description": "Médicos.",
+      "ids": [
+        "MP-12-0621",
+        "MP-43-2286"
+      ]
+    },
+    {
+      "description": "Particular.",
+      "ids": [
+        "MP-12-0648",
+        "MP-45-2441"
+      ]
+    },
+    {
+      "description": "Convênio.",
+      "ids": [
+        "MP-12-0649",
+        "MP-28-1477",
+        "MP-45-2440"
+      ]
+    },
+    {
+      "description": "Ambos.",
+      "ids": [
+        "MP-12-0650",
+        "MP-45-2442"
+      ]
+    },
+    {
+      "description": "Intervalos.",
+      "ids": [
+        "MP-12-0658",
+        "MP-14-0746",
+        "MP-34-1756"
+      ]
+    },
+    {
+      "description": "Disponibilidade.",
+      "ids": [
+        "MP-12-0659",
+        "MP-14-0745",
+        "MP-29-1514",
+        "MP-45-2443",
+        "MP-50-2858"
+      ]
+    },
+    {
+      "description": "Gerente.",
+      "ids": [
+        "MP-13-0685",
+        "MP-43-2290"
+      ]
+    },
+    {
+      "description": "Férias.",
+      "ids": [
+        "MP-14-0747",
+        "MP-16-0848"
+      ]
+    },
+    {
+      "description": "Histórico.",
+      "ids": [
+        "MP-14-0768",
+        "MP-30-1551",
+        "MP-41-2219"
+      ]
+    },
+    {
+      "description": "Pacientes aguardando.",
+      "ids": [
+        "MP-15-0797",
+        "MP-22-1131",
+        "MP-23-1182"
+      ]
+    },
+    {
+      "description": "Atendimentos em andamento.",
+      "ids": [
+        "MP-15-0798",
+        "MP-22-1132"
+      ]
+    },
+    {
+      "description": "Bloqueios.",
+      "ids": [
+        "MP-16-0847",
+        "MP-34-1757",
+        "ORD-08-0320"
+      ]
+    },
+    {
+      "description": "Data e horário.",
+      "ids": [
+        "MP-19-0980",
+        "MP-30-1554",
+        "MP-33-1707"
+      ]
+    },
+    {
+      "description": "Idempotência.",
+      "ids": [
+        "MP-20-1026",
+        "MP-42-2260"
+      ]
+    },
+    {
+      "description": "Limites.",
+      "ids": [
+        "MP-20-1028",
+        "MP-34-1806",
+        "MP-44-2387",
+        "MP-50-2923"
+      ]
+    },
+    {
+      "description": "Atendimentos concluídos.",
+      "ids": [
+        "MP-22-1133",
+        "MP-25-1332",
+        "MP-29-1516"
+      ]
+    },
+    {
+      "description": "Atrasos.",
+      "ids": [
+        "MP-22-1134",
+        "MP-23-1186"
+      ]
+    },
+    {
+      "description": "Cancelamentos.",
+      "ids": [
+        "MP-22-1135",
+        "MP-25-1334",
+        "MP-29-1517",
+        "MP-32-1648",
+        "MP-33-1693",
+        "MP-34-1761",
+        "MP-43-2295",
+        "MP-48-2635",
+        "MP-50-2860"
+      ]
+    },
+    {
+      "description": "Faltas.",
+      "ids": [
+        "MP-22-1136",
+        "MP-25-1335",
+        "MP-32-1649"
+      ]
+    },
+    {
+      "description": "O sistema deverá:",
+      "ids": [
+        "MP-22-1150",
+        "MP-23-1194"
+      ]
+    },
+    {
+      "description": "Visualizar:",
+      "ids": [
+        "MP-23-1180",
+        "MP-29-1508"
+      ]
+    },
+    {
+      "description": "Nome.",
+      "ids": [
+        "MP-25-1300",
+        "MP-26-1368",
+        "MP-34-1736"
+      ]
+    },
+    {
+      "description": "Telefone.",
+      "ids": [
+        "MP-25-1301",
+        "MP-26-1369"
+      ]
+    },
+    {
+      "description": "Agendamentos.",
+      "ids": [
+        "MP-25-1331",
+        "MP-29-1515",
+        "MP-43-2293",
+        "MP-50-2859"
+      ]
+    },
+    {
+      "description": "Retornos.",
+      "ids": [
+        "MP-25-1333",
+        "MP-32-1651",
+        "MP-34-1750",
+        "MP-43-2294",
+        "MP-44-2355",
+        "MP-48-2636",
+        "MP-50-2892"
+      ]
+    },
+    {
+      "description": "Pendências.",
+      "ids": [
+        "MP-25-1337",
+        "MP-32-1658",
+        "MP-43-2296",
+        "MP-44-2369",
+        "MP-47-2591",
+        "MP-50-2899"
+      ]
+    },
+    {
+      "description": "Operadoras.",
+      "ids": [
+        "MP-27-1394",
+        "MP-34-1773"
+      ]
+    },
+    {
+      "description": "Funcionários.",
+      "ids": [
+        "MP-29-1511",
+        "MP-34-1782",
+        "MP-50-2847"
+      ]
+    },
+    {
+      "description": "Cargos.",
+      "ids": [
+        "MP-29-1512",
+        "MP-34-1784",
+        "MP-44-2362",
+        "ORD-04-0196"
+      ]
+    },
+    {
+      "description": "Push.",
+      "ids": [
+        "MP-31-1586",
+        "MP-50-2888"
+      ]
+    },
+    {
+      "description": "WhatsApp.",
+      "ids": [
+        "MP-31-1587",
+        "MP-34-1790"
+      ]
+    },
+    {
+      "description": "Novo agendamento.",
+      "ids": [
+        "MP-31-1593",
+        "MP-44-2347"
+      ]
+    },
+    {
+      "description": "Anos bissextos.",
+      "ids": [
+        "MP-32-1640",
+        "MP-48-2642"
+      ]
+    },
+    {
+      "description": "Convites.",
+      "ids": [
+        "MP-33-1695",
+        "MP-44-2338",
+        "MP-44-2364",
+        "MP-48-2649",
+        "MP-50-2836"
+      ]
+    },
+    {
+      "description": "Aprovações.",
+      "ids": [
+        "MP-33-1696",
+        "MP-34-1786",
+        "MP-44-2374",
+        "MP-50-2850"
+      ]
+    },
+    {
+      "description": "Importações.",
+      "ids": [
+        "MP-33-1698",
+        "MP-42-2247"
+      ]
+    },
+    {
+      "description": "Exportações.",
+      "ids": [
+        "MP-33-1699",
+        "MP-50-2911"
+      ]
+    },
+    {
+      "description": "Organização.",
+      "ids": [
+        "MP-33-1706",
+        "MP-36-1900",
+        "ORD-06-0252"
+      ]
+    },
+    {
+      "description": "Cores.",
+      "ids": [
+        "MP-34-1738",
+        "MP-36-1947"
+      ]
+    },
+    {
+      "description": "Especialidades.",
+      "ids": [
+        "MP-34-1746",
+        "MP-44-2365",
+        "MP-50-2845"
+      ]
+    },
+    {
+      "description": "Serviços.",
+      "ids": [
+        "MP-34-1747",
+        "MP-50-2848"
+      ]
+    },
+    {
+      "description": "Procedimentos.",
+      "ids": [
+        "MP-34-1748",
+        "MP-34-1776",
+        "MP-44-2366"
+      ]
+    },
+    {
+      "description": "Feriados manuais.",
+      "ids": [
+        "MP-34-1758",
+        "MP-48-2634"
+      ]
+    },
+    {
+      "description": "Reagendamentos.",
+      "ids": [
+        "MP-34-1762",
+        "MP-50-2861"
+      ]
+    },
+    {
+      "description": "Profissionais.",
+      "ids": [
+        "MP-34-1775",
+        "MP-34-1783",
+        "MP-44-2360",
+        "MP-50-2846"
+      ]
+    },
+    {
+      "description": "Permissões.",
+      "ids": [
+        "MP-34-1785",
+        "MP-44-2363",
+        "MP-48-2639",
+        "MP-50-2824",
+        "ORD-04-0197"
+      ]
+    },
+    {
+      "description": "Preferências.",
+      "ids": [
+        "MP-34-1793",
+        "MP-44-2335"
+      ]
+    },
+    {
+      "description": "Sessões.",
+      "ids": [
+        "MP-34-1797",
+        "MP-44-2336",
+        "MP-50-2837"
+      ]
+    },
+    {
+      "description": "Auditoria.",
+      "ids": [
+        "MP-34-1799",
+        "MP-40-2113",
+        "MP-44-2375",
+        "MP-48-2655",
+        "MP-50-2909",
+        "ORD-04-0199"
+      ]
+    },
+    {
+      "description": "Recursos habilitados.",
+      "ids": [
+        "MP-34-1805",
+        "MP-44-2386"
+      ]
+    },
+    {
+      "description": "Direção artística:",
+      "ids": [
+        "MP-36-1871",
+        "MP-36-1890"
+      ]
+    },
+    {
+      "description": "Azul cristalino.",
+      "ids": [
+        "MP-36-1873",
+        "ORD-06-0242"
+      ]
+    },
+    {
+      "description": "Verde natural.",
+      "ids": [
+        "MP-36-1874",
+        "ORD-06-0243"
+      ]
+    },
+    {
+      "description": "Vidro.",
+      "ids": [
+        "MP-36-1875",
+        "ORD-06-0240"
+      ]
+    },
+    {
+      "description": "Água.",
+      "ids": [
+        "MP-36-1876",
+        "ORD-06-0239"
+      ]
+    },
+    {
+      "description": "Luz.",
+      "ids": [
+        "MP-36-1877",
+        "ORD-06-0241"
+      ]
+    },
+    {
+      "description": "Profundidade.",
+      "ids": [
+        "MP-36-1878",
+        "ORD-06-0245"
+      ]
+    },
+    {
+      "description": "Branco.",
+      "ids": [
+        "MP-36-1893",
+        "MP-36-1909"
+      ]
+    },
+    {
+      "description": "Acolhimento.",
+      "ids": [
+        "MP-36-1901",
+        "ORD-06-0253"
+      ]
+    },
+    {
+      "description": "Profissionalismo.",
+      "ids": [
+        "MP-36-1902",
+        "ORD-06-0254"
+      ]
+    },
+    {
+      "description": "Toasts.",
+      "ids": [
+        "MP-36-1931",
+        "MP-50-2889"
+      ]
+    },
+    {
+      "description": "Tabelas.",
+      "ids": [
+        "MP-36-1933",
+        "MP-37-1984"
+      ]
+    },
+    {
+      "description": "Estados vazios.",
+      "ids": [
+        "MP-36-1939",
+        "MP-49-2781"
+      ]
+    },
+    {
+      "description": "Espaçamento.",
+      "ids": [
+        "MP-36-1949",
+        "MP-49-2775"
+      ]
+    },
+    {
+      "description": "Priorizar:",
+      "ids": [
+        "MP-37-1980",
+        "MP-37-1993"
+      ]
+    },
+    {
+      "description": "Fila do profissional.",
+      "ids": [
+        "MP-37-1998",
+        "MP-44-2352"
+      ]
+    },
+    {
+      "description": "Instalação.",
+      "ids": [
+        "MP-38-2036",
+        "MP-50-2931"
+      ]
+    },
+    {
+      "description": "Service worker.",
+      "ids": [
+        "MP-38-2037",
+        "MP-50-2932"
+      ]
+    },
+    {
+      "description": "Migrations.",
+      "ids": [
+        "MP-41-2220",
+        "MP-47-2585",
+        "MP-50-2819",
+        "ORD-04-0192"
+      ]
+    },
+    {
+      "description": "Expiração de ofertas.",
+      "ids": [
+        "MP-42-2244",
+        "MP-48-2640"
+      ]
+    },
+    {
+      "description": "Relatórios.",
+      "ids": [
+        "MP-43-2298",
+        "MP-44-2371"
+      ]
+    },
+    {
+      "description": "Lista de espera.",
+      "ids": [
+        "MP-43-2299",
+        "MP-44-2349",
+        "MP-48-2653"
+      ]
+    },
+    {
+      "description": "Central pessoal.",
+      "ids": [
+        "MP-44-2331",
+        "MP-50-2832"
+      ]
+    },
+    {
+      "description": "Perfil.",
+      "ids": [
+        "MP-44-2334",
+        "MP-50-2835"
+      ]
+    },
+    {
+      "description": "Onboarding.",
+      "ids": [
+        "MP-44-2342",
+        "MP-50-2843"
+      ]
+    },
+    {
+      "description": "Dashboard.",
+      "ids": [
+        "MP-44-2343",
+        "MP-50-2844"
+      ]
+    },
+    {
+      "description": "Atendimento em andamento.",
+      "ids": [
+        "MP-44-2353",
+        "MP-50-2890"
+      ]
+    },
+    {
+      "description": "Histórico administrativo.",
+      "ids": [
+        "MP-44-2358",
+        "MP-50-2855"
+      ]
+    },
+    {
+      "description": "Importação.",
+      "ids": [
+        "MP-44-2359",
+        "MP-50-2856"
+      ]
+    },
+    {
+      "description": "Convênios.",
+      "ids": [
+        "MP-44-2367",
+        "MP-48-2637",
+        "MP-50-2862",
+        "MP-50-2900"
+      ]
+    },
+    {
+      "description": "Recebimentos.",
+      "ids": [
+        "MP-44-2368",
+        "MP-50-2897"
+      ]
+    },
+    {
+      "description": "Chat.",
+      "ids": [
+        "MP-44-2372",
+        "MP-50-2907"
+      ]
+    },
+    {
+      "description": "Configurações.",
+      "ids": [
+        "MP-44-2376",
+        "MP-50-2849"
+      ]
+    },
+    {
+      "description": "Organizações.",
+      "ids": [
+        "MP-44-2381",
+        "MP-50-2822",
+        "MP-50-2917",
+        "ORD-04-0194"
+      ]
+    },
+    {
+      "description": "Contratos.",
+      "ids": [
+        "MP-44-2383",
+        "MP-50-2920"
+      ]
+    },
+    {
+      "description": "Produtos.",
+      "ids": [
+        "MP-44-2385",
+        "MP-50-2918"
+      ]
+    },
+    {
+      "description": "Confirmação.",
+      "ids": [
+        "MP-44-2398",
+        "MP-50-2869"
+      ]
+    },
+    {
+      "description": "Gerenciamento seguro de reserva.",
+      "ids": [
+        "MP-44-2399",
+        "MP-50-2870"
+      ]
+    },
+    {
+      "description": "Não implementar nesta versão.",
+      "ids": [
+        "MP-45-2484",
+        "MP-45-2488"
+      ]
+    },
+    {
+      "description": "`README.md`",
+      "ids": [
+        "MP-46-2512",
+        "ORD-03-0158"
+      ]
+    },
+    {
+      "description": "`AGENTS.md`",
+      "ids": [
+        "MP-46-2513",
+        "ORD-03-0157"
+      ]
+    },
+    {
+      "description": "`CHANGELOG.md`",
+      "ids": [
+        "MP-46-2514",
+        "ORD-03-0159"
+      ]
+    },
+    {
+      "description": "`SECURITY.md`",
+      "ids": [
+        "MP-46-2515",
+        "ORD-03-0160"
+      ]
+    },
+    {
+      "description": "`docs/FOUNDER_DECISIONS.md`",
+      "ids": [
+        "MP-46-2519",
+        "ORD-03-0151"
+      ]
+    },
+    {
+      "description": "`docs/V1_SCOPE.md`",
+      "ids": [
+        "MP-46-2521",
+        "ORD-03-0152"
+      ]
+    },
+    {
+      "description": "`docs/IMPLEMENTATION_STATUS.md`",
+      "ids": [
+        "MP-46-2542",
+        "ORD-03-0154"
+      ]
+    },
+    {
+      "description": "`docs/NEXT_STEPS.md`",
+      "ids": [
+        "MP-46-2543",
+        "ORD-03-0156"
+      ]
+    },
+    {
+      "description": "`docs/AI_HANDOFF.md`",
+      "ids": [
+        "MP-46-2544",
+        "ORD-03-0155"
+      ]
+    },
+    {
+      "description": "Arquitetura.",
+      "ids": [
+        "MP-46-2555",
+        "MP-50-2807"
+      ]
+    },
+    {
+      "description": "Arquivos relevantes.",
+      "ids": [
+        "MP-47-2583",
+        "MP-53-3057"
+      ]
+    },
+    {
+      "description": "Dependências externas.",
+      "ids": [
+        "MP-47-2590",
+        "MP-54-3092"
+      ]
+    },
+    {
+      "description": "Banco de dados.",
+      "ids": [
+        "MP-48-2646",
+        "MP-50-2818"
+      ]
+    },
+    {
+      "description": "Revisão de segurança.",
+      "ids": [
+        "MP-48-2751",
+        "MP-50-2944"
+      ]
+    },
+    {
+      "description": "Plano de testes.",
+      "ids": [
+        "MP-50-2810",
+        "MP-54-3089"
+      ]
+    },
+    {
+      "description": "Mapa de telas.",
+      "ids": [
+        "MP-50-2812",
+        "MP-54-3087"
+      ]
+    },
+    {
+      "description": "Entitlements.",
+      "ids": [
+        "MP-50-2825",
+        "MP-50-2919",
+        "ORD-04-0198"
+      ]
+    },
+    {
+      "description": "Seeds.",
+      "ids": [
+        "MP-50-2826",
+        "ORD-04-0202"
+      ]
+    },
+    {
+      "description": "Testes de isolamento.",
+      "ids": [
+        "MP-50-2828",
+        "ORD-04-0203"
+      ]
+    },
+    {
+      "description": "Estado atual.",
+      "ids": [
+        "MP-53-3053",
+        "ORD-03-0174",
+        "ORD-08-0314"
+      ]
+    },
+    {
+      "description": "Comandos necessários para continuar.",
+      "ids": [
+        "MP-53-3059",
+        "ORD-08-0322"
+      ]
+    },
+    {
+      "description": "Transactional Outbox.",
+      "ids": [
+        "ORD-01-0104",
+        "ORD-04-0201"
+      ]
+    }
+  ],
+  "explicitlyFutureSection45": [
+    {
+      "id": "MP-45-2408",
+      "description": "45. FUNCIONALIDADES EXPLICITAMENTE FUTURAS",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2410",
+      "description": "Não implementar completamente nesta V1:",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2414",
+      "description": "Portal gratuito com:",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2416",
+      "description": "Conta pessoal.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2417",
+      "description": "Login Google.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2418",
+      "description": "Autenticação por WhatsApp.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2419",
+      "description": "Histórico autorizado de agendamentos em diferentes clínicas.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2420",
+      "description": "Documentos disponibilizados por profissionais.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2421",
+      "description": "Download seguro de atestados.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2422",
+      "description": "Download de pedidos de exames.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2423",
+      "description": "Área pessoal de saúde.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2427",
+      "description": "Dependentes.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2428",
+      "description": "Filhos menores.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2429",
+      "description": "Representação legal.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2430",
+      "description": "Autorização de familiares adultos.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2431",
+      "description": "Permissões específicas.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2432",
+      "description": "Revogação de acesso.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2436",
+      "description": "Busca pública de profissionais por:",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2438",
+      "description": "Cidade.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2439",
+      "description": "Especialidade.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2440",
+      "description": "Convênio.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2441",
+      "description": "Particular.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2442",
+      "description": "Ambos.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2443",
+      "description": "Disponibilidade.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2445",
+      "description": "O profissional poderá escolher futuramente:",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2447",
+      "description": "Aparecer publicamente.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2448",
+      "description": "Utilizar somente o link próprio de agendamento.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2449",
+      "description": "Desativar agendamentos online.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2451",
+      "description": "A publicação de profissionais deverá considerar verificação de registros e normas aplicáveis.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2455",
+      "description": "Somente pacientes que efetivamente realizaram atendimentos.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2457",
+      "description": "Com moderação, privacidade, possibilidade de contestação e respeito às normas profissionais.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2461",
+      "description": "Adicional opcional.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2463",
+      "description": "Horários configuráveis:",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2465",
+      "description": "24 horas por dia.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2466",
+      "description": "Somente fora do expediente.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2467",
+      "description": "Horários específicos.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2468",
+      "description": "Desativada.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2470",
+      "description": "Transferência para atendimento humano.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2472",
+      "description": "Foco administrativo.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2474",
+      "description": "Não fornecer diagnóstico ou aconselhamento clínico.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2478",
+      "description": "Inicialmente, preparar a possibilidade arquitetural de modalidade remota.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2480",
+      "description": "Não implementar infraestrutura própria de vídeo.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2484",
+      "description": "Não implementar nesta versão.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2488",
+      "description": "Não implementar nesta versão.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2492",
+      "description": "Não implementar transmissão real nesta versão.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2496",
+      "description": "Requisitos ainda não completamente definidos pelo fundador.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2498",
+      "description": "Não expandir automaticamente a V1 para esses domínios sem justificativa e aprovação.",
+      "state": "Planejado"
+    },
+    {
+      "id": "MP-45-2500",
+      "description": "Documentar as expansões futuras sem criar interfaces falsas.",
+      "state": "Planejado"
+    }
+  ],
+  "governanceQualityCandidates": 498,
+  "methodology": [
+    "Rows identify nonempty source lines, including headings, competencies, roadmap and business decisions.",
+    "Repeated descriptions are candidates for reconciliation, not proof of interchangeable requirements.",
+    "Section45 explicitly lists future scope. Existing states are preserved.",
+    "Grouped module coverage is not individual acceptance. FIN-A through FIN-J and regression evidence govern Aurora closure.",
+    "Markdown #L anchors are source references; they do not guarantee line navigation in every renderer."
+  ],
+  "countsAreIndependentFeatures": false,
+  "historicalStateChanges": 0,
+  "documents": [
+    {
+      "file": "MASTER_PROMPT.md",
+      "sha256": "fc6ca811ece7d4d82c57d900c178616a5ba322b223036b9f3d9ce23763e86f66",
+      "bytes": 86953
+    },
+    {
+      "file": "APPROVED_ENGINEERING_PLAN.md",
+      "sha256": "21b0bde2002286b12395caf23def20576b56559d00f420cd91d7d8921d0827da",
+      "bytes": 26976
+    },
+    {
+      "file": "V1.2_AURORA_DIRECTIVE.md",
+      "sha256": "3365a10fd217fe3e8a2eab6870bb43cf7c2ccf429b3083b2c20f0065f51bafef",
+      "bytes": 62613
+    },
+    {
+      "file": "V1.2_AURORA_FINALIZATION_ORDER.md",
+      "sha256": "cd2ce62cc4402aa04a13371774f79669e5b58e7833f45fe15c5b8027f7fe794e",
+      "bytes": 46327
+    },
+    {
+      "file": "FOUNDER_DECISIONS.md",
+      "sha256": "cc412e494b547f4b98002e31c79072c456a0f9857311ecf30835e91bd0258295",
+      "bytes": 2016
+    },
+    {
+      "file": "V1_SCOPE.md",
+      "sha256": "ed045bb5a1baced6e68ef7423ed5ead01b9b3a60291da4f9669475a0ba9e81cb",
+      "bytes": 1184
+    },
+    {
+      "file": "AI_HANDOFF.md",
+      "sha256": "bc94b3579414f2c8381103068996ac98f0a1524417060019c769618564a9ed56",
+      "bytes": 7693
+    },
+    {
+      "file": "NEXT_STEPS.md",
+      "sha256": "444fd7b77632929f210397360d0f8396de3b784dd53789652be0737c3b83a0d1",
+      "bytes": 2437
+    },
+    {
+      "file": "IMPLEMENTATION_STATUS.md",
+      "sha256": "b6af065ea64d5886f122fd840ab38aa4b43577a0eb921fc7ccc85e0f434c938b",
+      "bytes": 4303
+    },
+    {
+      "file": "REQUIREMENTS_TRACEABILITY.md",
+      "sha256": "f54d585b611159b5f3b37524b166d641e2a95070ba53a8daaa02adb7200fa8c6",
+      "bytes": 599694
+    }
+  ],
+  "developmentLogs": [
+    {
+      "file": "2026-11-29-aurora-clinical.md",
+      "bytes": 2466
+    },
+    {
+      "file": "2026-11-29-aurora-hub-onboarding.md",
+      "bytes": 2692
+    },
+    {
+      "file": "2026-11-29-aurora-insurance.md",
+      "bytes": 1470
+    },
+    {
+      "file": "2026-11-29-aurora-messenger.md",
+      "bytes": 1385
+    },
+    {
+      "file": "2026-11-29-aurora-p0.md",
+      "bytes": 1349
+    },
+    {
+      "file": "2026-11-29-aurora-patients.md",
+      "bytes": 1706
+    },
+    {
+      "file": "2026-11-30-aurora-finance.md",
+      "bytes": 2871
+    },
+    {
+      "file": "2026-11-30-aurora-reservations.md",
+      "bytes": 2539
+    },
+    {
+      "file": "2026-11-30-aurora-settings.md",
+      "bytes": 3528
+    }
+  ]
+}

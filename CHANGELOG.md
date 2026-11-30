@@ -1,5 +1,7 @@
 # Em desenvolvimento — V1.2 Aurora
 
+- Finalization FIN-A: reserva pública em seis etapas, calendário real e gestão por link; recuperação idempotente após perda de resposta/429 e troca segura de token (migration0050).
+
 - Financeiro paginado no PostgreSQL, totais da seleção completa, filtros aplicados em conjunto e preparo acessível após a primeira página (migration 0049).
 - Espera com busca/paginação, horários confirmado/desejado, oferta com prazo do servidor e histórico; convites em destino próprio autorizado, sem rodapé operacional.
 - Perfil de configurações em quatro categorias, rascunho visível e controle de edição concorrente com versão esperada e bloqueios transacionais.
