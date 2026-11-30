@@ -6,7 +6,7 @@ import { ClinicPanel, noticeDestination } from './clinic.js';
 import type { ClinicMode } from './clinic.js';
 import { NoticePanel, PersonalAgenda } from './communication.js';
 import { PlatformPanel, SubscriptionPanel } from './platform.js';
-import { CreateInvitation, Inbox } from './invitations.js';
+import { Inbox } from './invitations.js';
 import { ClinicSwitcher } from './clinic-switcher.js';
 import { greetingName } from './greeting.js';
 import { AppearancePreference } from './appearance.js';
@@ -201,11 +201,10 @@ export function Workspace({ user, onLogout, onProfile }: {
         </>}
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <h1 className="visually-hidden">{active.name}</h1>
-          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onSettings={(details) => {
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} canInvite={active.canInvite} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onSettings={(details) => {
             setActive(current => current?.id === details.id ? { ...current, ...details } : current);
             setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);
           }} />
-          {active.canInvite && <CreateInvitation key={'invite-' + active.id} organizationId={active.id} />}
         </section>}
         {loadError && <p role="alert" className="error">{loadError}</p>}
       </main>

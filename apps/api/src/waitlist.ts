@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   addGuestWaitlist, addStaffWaitlist, confirmWaitlistOffer, limitPublicBooking, offerToken, publicToken, readWaitlist,
-  saveWaitlistSettings, viewGuestWaitlist, viewWaitlistOffer, waitlistRequest, waitlistSettingsInput,
+  saveWaitlistSettings, viewGuestWaitlist, viewWaitlistOffer, waitlistRequest, waitlistSettingsInput, waitlistSearch,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope } from './guards.js';
@@ -24,6 +24,13 @@ export function registerWaitlist(app: FastifyInstance, db: Database, auth: Auth,
   app.get(base, async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);
     if (scope) return readWaitlist(db, scope.actorId, scope.organizationId, secret);
+  });
+  app.post(base + '/search', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const body = waitlistSearch.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ message: 'Confira a busca e a página da lista de espera.' });
+    return readWaitlist(db, scope.actorId, scope.organizationId, secret, body.data);
   });
   app.put(base + '/settings', async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);

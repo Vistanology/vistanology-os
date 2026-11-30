@@ -109,6 +109,11 @@ try {
     await expect(page.locator('.finance-summary')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: join(root, directory, '15-financeiro.png') });
+    await navigate('Lista de espera');
+    await expect(page.getByText('Carregando lista de espera…', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.waitlist-policy')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: join(root, directory, '13-lista-espera.png') });
     await page.getByRole('button', { name: 'Voltar à central Vistanology OS' }).click();
     await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
     await page.screenshot({ path: join(root, directory, '02-central-recentes.png') });

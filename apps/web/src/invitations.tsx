@@ -51,7 +51,7 @@ export function Inbox({ onAccepted, compact = false }: { onAccepted: () => void;
   </div>;
 }
 
-export function CreateInvitation({ organizationId }: { organizationId: string }) {
+export function CreateInvitation({ organizationId, expanded = false }: { organizationId: string; expanded?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -76,7 +76,7 @@ export function CreateInvitation({ organizationId }: { organizationId: string })
     }
   }
 
-  return <details className="invitation-form"><summary>Convidar para o estabelecimento</summary>
+  return <details className="invitation-form" open={expanded || undefined}><summary>Convidar para o estabelecimento</summary>
     <form onSubmit={send}>
       <label>E-mail do destinatário<input name="email" type="email" required maxLength={254} /></label>
       <label>Cargo<select name="role"><option value="professional">Profissional de saúde</option><option value="reception">Recepcionista</option></select></label>

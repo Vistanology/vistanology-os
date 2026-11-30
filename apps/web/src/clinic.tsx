@@ -18,6 +18,7 @@ import { ReceptionPanel } from './reception.js';
 import { SchedulePanel } from './schedules.js';
 import { TeamPanel } from './team.js';
 import { WaitlistPanel } from './waitlist.js';
+import { CreateInvitation } from './invitations.js';
 
 type Specialty = { id: string; name: string };
 type Service = { id: string; name: string; specialtyId: string; durationMinutes: number; active: boolean; priceCents: number | null };
@@ -48,14 +49,14 @@ type ClinicData = {
 };
 
 export type ClinicMode = 'overview' | 'onboarding' | 'catalog' | 'schedule' | 'patients' | 'agenda' | 'insurance' | 'public'
-  | 'doctor' | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team' | 'returns';
+  | 'doctor' | 'waitlist' | 'reception' | 'finance' | 'chat' | 'notices' | 'reports' | 'audit' | 'settings' | 'team' | 'returns' | 'invitations';
 export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
   reception: 'reception', agenda: 'agenda', schedule: 'schedule', chat: 'chat',
   finance: 'finance', reports: 'reports', commercial: 'overview',
 };
 
-export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId }: {
-  organizationId: string; initial?: { mode: ClinicMode; resource: string };
+export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId, canInvite }: {
+  organizationId: string; canInvite: boolean; initial?: { mode: ClinicMode; resource: string };
   firstName: string; accountId: string;
   onSettings: (details: { id: string; name: string; timeZone: string }) => void;
 }) {
@@ -97,6 +98,7 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     ['Gestão', [
       ['catalog', 'Catálogo de atendimento', clinicIcons.catalog],
       ...(clinic.canManageTeam ? [['team', 'Equipe e cargos', clinicIcons.team]] as NavigationGroup[1] : []),
+      ...(canInvite ? [['invitations', 'Convidar pessoas', clinicIcons.invitations]] as NavigationGroup[1] : []),
       ...(clinic.canConfigure ? [['insurance', 'Convênios', clinicIcons.insurance]] as NavigationGroup[1] : []),
       ...(clinic.canUseFinance ? [['finance', 'Financeiro', clinicIcons.finance]] as NavigationGroup[1] : []),
       ...(clinic.canUseReports ? [['reports', 'Relatórios mensais', clinicIcons.reports]] as NavigationGroup[1] : []),
@@ -156,6 +158,10 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     {screen === 'waitlist' && <WaitlistPanel organizationId={organizationId} />}
     {(screen === 'reception' || screen === 'returns') && <ReceptionPanel key={screen} initialTab={screen === 'returns' ? 'returns' : 'queue'} organizationId={organizationId} canBookReturns={clinic.canUseAgenda} services={clinic.services} />}
     {screen === 'finance' && <FinancePanel organizationId={organizationId} />}
+    {screen === 'invitations' && canInvite && <section className="clinic-section" aria-label="Convites do estabelecimento">
+      <h3>Convidar pessoas</h3><p>O convite vincula uma conta verificada a este estabelecimento com o cargo escolhido.</p>
+      <CreateInvitation organizationId={organizationId} expanded />
+    </section>}
     {screen === 'notices' && <NoticePanel organizationId={organizationId} onOpen={(category, id) => {
       setResource(id); setMode(noticeDestination[category]);
     }} />}

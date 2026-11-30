@@ -1,0 +1,62 @@
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { and,eq } from 'drizzle-orm';
+import { test,expect } from '@playwright/test';
+import { appConfig,databaseConfig,localDirectory } from '../../packages/foundation/src/config.js';
+import { connect } from '../../packages/foundation/src/database.js';
+import { createAuth } from '../../packages/foundation/src/auth.js';
+import { demoCredentials,fixtureIdentity } from '../../packages/foundation/src/seed.js';
+import { appointments,memberships,waitlistEntries } from '../../packages/foundation/src/schema.js';
+import { createWaitlistFixture } from '../waitlist-fixture.js';
+
+test('pagina antecipações e explica horário confirmado, desejado e prazo da oferta real',async({page,baseURL},info)=>{
+  if(!baseURL||new URL(baseURL).hostname!=='127.0.0.1')throw new Error('Use apenas o servidor local.');
+  const admin=connect(databaseConfig('migration',true)),config=appConfig(true),runtime=connect(config.DATABASE_URL);
+  let membershipId='';
+  try {
+    await admin.pool.query("DELETE FROM auth_rate_limit WHERE key LIKE '127.0.0.1|%'");
+    const {password}=await demoCredentials(localDirectory(),true),email='espera-ui-'+randomUUID()+'@vista-demo.test';
+    const actor=await fixtureIdentity(admin.db,createAuth(runtime.db,{origin:config.APP_ORIGIN,secret:config.BETTER_AUTH_SECRET,mail:async()=>{}}),{name:'Espera Aurora Demo',email},password);
+    const {clinic,bookings}=await createWaitlistFixture(admin.db,actor);membershipId=clinic.membershipId;
+    await page.emulateMedia({colorScheme:'light'});await page.goto('/');
+    await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.getByRole('button',{name:'Abrir '+clinic.name,exact:true}).click();
+    if(info.project.name==='mobile')await page.getByRole('button',{name:'Mais',exact:true}).click();
+    await page.getByRole('button',{name:'Lista de espera',exact:true}).click();
+    const entries=page.getByRole('list',{name:'Entradas da lista de espera'}).locator(':scope>li');
+    await expect(entries).toHaveCount(50);
+    await page.getByRole('button',{name:'Próxima página',exact:true}).click();await expect(entries).toHaveCount(11);
+    await page.getByLabel('Buscar paciente na lista',{exact:true}).fill('Pessoa B');
+    await page.getByRole('button',{name:'Aplicar busca',exact:true}).click();await expect(entries).toHaveCount(1);
+    await expect(entries).toContainText('Horário confirmado');await expect(entries).toContainText('Horário desejado');
+    await expect(entries).toContainText('Resposta até');await expect(entries).toContainText('min para responder');
+    await expect(entries.getByRole('link',{name:'Abrir link da oferta'})).toHaveAttribute('href',/^\/oferta#/);
+    await expect(page.getByText('O horário confirmado fica reservado até uma oferta ser aceita e validada. Entrar na lista não cancela a consulta.',{exact:true})).toBeVisible();
+    await expect(page.getByText('Convidar para o estabelecimento',{exact:true})).toHaveCount(0);
+    await page.getByRole('button',{name:'Registrar horário desejado',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Registrar horário desejado'});await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('combobox',{name:'Agendamento confirmado'}).locator('option')).toHaveCount(2);
+    await dialog.getByRole('button',{name:'Voltar à lista',exact:true}).click();
+    await page.evaluate(()=>window.scrollTo({top:0}));
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.screenshot({path:join('reports','v1.2-aurora','e2e',info.project.name,'waitlist.png')});
+    await page.getByLabel('Buscar paciente na lista',{exact:true}).fill('Pessoa A');
+    await page.getByRole('button',{name:'Aplicar busca',exact:true}).click();await expect(entries).toHaveCount(50);
+    await page.getByRole('button',{name:'Registrar horário desejado',exact:true}).click();
+    const target=bookings[61]!, desired=new Date(target.startsAt.getTime()-7*86400000);
+    await dialog.getByRole('combobox',{name:'Agendamento confirmado'}).selectOption(target.id);
+    await dialog.getByLabel('Data desejada',{exact:true}).fill(desired.toISOString().slice(0,10));
+    await dialog.getByLabel('Horário desejado',{exact:true}).fill(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(desired));
+    await dialog.getByRole('button',{name:'Entrar na lista de espera',exact:true}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Horário desejado registrado. O agendamento original foi mantido.',{exact:true})).toBeVisible();
+    await expect(page.getByText('Carregando lista de espera…',{exact:true})).toHaveCount(0);
+    const [saved]=await admin.db.select().from(waitlistEntries).where(and(eq(waitlistEntries.organizationId,clinic.id),eq(waitlistEntries.appointmentId,target.id)));
+    expect(saved?.desiredStart.toISOString()).toBe(desired.toISOString());
+    const [unchanged]=await admin.db.select().from(appointments).where(eq(appointments.id,target.id));
+    expect(unchanged?.startsAt.toISOString()).toBe(target.startsAt.toISOString());
+  } finally {
+    if(membershipId)await admin.db.update(memberships).set({status:'inactive'}).where(eq(memberships.id,membershipId));
+    await Promise.all([admin.close(),runtime.close()]);
+  }
+});

@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { ClinicConflict } from './clinic.js';
@@ -13,6 +13,11 @@ export const waitlistSettingsInput = z.strictObject({
 });
 export const offerToken = z.string().regex(/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/);
 export const waitlistEvent = 'waitlist.offered';
+export const waitlistSearch = z.strictObject({
+  page: z.number().int().min(1).max(100000).default(1),
+  search: z.string().trim().max(100).default(''),
+  status: z.enum(['all', 'waiting', 'accepted', 'cancelled']).default('all'),
+});
 type Desired = z.infer<typeof waitlistRequest>;
 
 function signature(secret: string, id: string) {
@@ -34,32 +39,49 @@ function hashReservation(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function readWaitlist(db: Database, actorId: string, organizationId: string, secret: string) {
+export function readWaitlist(db: Database, actorId: string, organizationId: string, secret: string, filters = waitlistSearch.parse({})) {
+  const query = waitlistSearch.parse(filters);
   return withOrganization(db, actorId, organizationId, organizationPermissions.agendaManage, async (tx, org, grants) => {
     const [settings] = await tx.select().from(waitlistSettings).where(eq(waitlistSettings.organizationId, organizationId));
     const bookings = await tx.select({ id: appointments.id, startsAt: appointments.startsAt, service: appointments.serviceLabel, patient: patients.name })
       .from(appointments).leftJoin(patients, and(eq(patients.organizationId, appointments.organizationId), eq(patients.id, appointments.patientId)))
       .where(and(eq(appointments.organizationId, organizationId), eq(appointments.status, 'confirmed'),
-        gt(appointments.startsAt, sql`statement_timestamp()`))).orderBy(appointments.startsAt).limit(100);
+        gt(appointments.startsAt, sql`statement_timestamp()`), sql`strpos(lower(coalesce(${patients.name}, '')), lower(${query.search})) > 0`))
+      .orderBy(appointments.startsAt, appointments.id).limit(101);
     const entries = await tx.select({
       id: waitlistEntries.id, appointmentId: waitlistEntries.appointmentId, desiredStart: waitlistEntries.desiredStart,
-      status: waitlistEntries.status, patient: patients.name, original: appointments.startsAt,
+      status: waitlistEntries.status, patient: patients.name, original: appointments.startsAt, service: appointments.serviceLabel, createdAt: waitlistEntries.createdAt, professionalId: appointments.professionalId,
     }).from(waitlistEntries).innerJoin(appointments, and(eq(appointments.organizationId, waitlistEntries.organizationId),
       eq(appointments.id, waitlistEntries.appointmentId)))
       .leftJoin(patients, and(eq(patients.organizationId, appointments.organizationId), eq(patients.id, appointments.patientId)))
-      .where(eq(waitlistEntries.organizationId, organizationId)).orderBy(sql`${waitlistEntries.createdAt} DESC`).limit(100);
+      .where(and(eq(waitlistEntries.organizationId, organizationId),
+        query.status === 'all' ? undefined : eq(waitlistEntries.status, query.status),
+        sql`strpos(lower(coalesce(${patients.name}, '')), lower(${query.search})) > 0`))
+      .orderBy(sql`${waitlistEntries.createdAt} DESC`, waitlistEntries.id).limit(51).offset((query.page - 1) * 50);
+    const page = entries.slice(0, 50);
     const offers = await tx.select({
-      id: waitlistOffers.id, entryId: waitlistOffers.entryId, status: waitlistOffers.status,
+      id: waitlistOffers.id, entryId: waitlistOffers.entryId,
+      status: sql<'pending' | 'accepted' | 'expired' | 'closed'>`CASE
+        WHEN ${waitlistOffers.status} = 'pending' AND ${waitlistOffers.expiresAt} <= statement_timestamp() THEN 'expired'
+        WHEN ${waitlistOffers.status} = 'pending' AND (${waitlistEntries.status} <> 'waiting' OR ${waitlistOpportunities.status} <> 'open') THEN 'closed'
+        ELSE ${waitlistOffers.status} END`,
       startsAt: waitlistOpportunities.startsAt, expiresAt: waitlistOffers.expiresAt,
     }).from(waitlistOffers).innerJoin(waitlistOpportunities, and(eq(waitlistOpportunities.organizationId, waitlistOffers.organizationId),
       eq(waitlistOpportunities.id, waitlistOffers.opportunityId)))
       .innerJoin(waitlistEntries, and(eq(waitlistEntries.organizationId, waitlistOffers.organizationId), eq(waitlistEntries.id, waitlistOffers.entryId)))
-      .where(and(eq(waitlistOffers.organizationId, organizationId), eq(waitlistOffers.status, 'pending'),
-        eq(waitlistEntries.status, 'waiting'), eq(waitlistOpportunities.status, 'open'),
-        gt(waitlistOffers.expiresAt, sql`statement_timestamp()`)));
+      .where(and(eq(waitlistOffers.organizationId, organizationId), inArray(waitlistOffers.entryId, page.map(entry => entry.id))))
+      .orderBy(waitlistOffers.createdAt, waitlistOffers.id);
+    const staff = await tx.execute(sql`select * from vista_private.clinic_professionals(${organizationId})`);
+    const names = new Map(z.array(z.object({ id: z.uuid(), name: z.string() })).parse(staff.rows).map(person => [person.id, person.name]));
+    const { rows: [clock] } = await tx.execute<{ now: Date }>(sql`select clock_timestamp() as now`);
     return {
       settings: settings ?? { active: false, strategy: 'chronological', responseMinutes: 30, minimumNoticeMinutes: 120 },
-      bookings, entries, offers: offers.map((offer) => ({ ...offer, token: offerKey(secret, offer.id) })),
+      bookings: bookings.slice(0, 100), bookingHasMore: bookings.length > 100,
+      entries: page.map(({ professionalId, ...entry }) => ({ ...entry, professionalName: names.get(professionalId) ?? null })),
+      pageInfo: { page: query.page, pageSize: 50, hasNext: entries.length > 50 },
+      offers: offers.filter(offer => offer.status === 'pending').map(offer => ({ ...offer, token: offerKey(secret, offer.id) })),
+      offerHistory: offers.filter(offer => offer.status !== 'pending').map(offer => ({ ...offer, token: null })),
+      serverNow: z.coerce.date().parse(clock?.now).toISOString(),
       timeZone: org.timeZone, canConfigure: grants.has(organizationPermissions.configureClinic),
     };
   });

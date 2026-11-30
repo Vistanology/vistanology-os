@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   Activity, Bell, CalendarDays, ClipboardCheck, Cross, FileBarChart, HeartPulse, History, House, ListRestart,
-  Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings, Stethoscope, Users, Wallet, X,
+  Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings, Stethoscope, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ClinicMode } from './clinic.js';
@@ -13,7 +13,7 @@ export const clinicIcons = {
   doctor: Stethoscope, overview: House, onboarding: Cross, catalog: Stethoscope, schedule: ClipboardCheck, patients: Users,
   agenda: CalendarDays, insurance: HeartPulse, public: CalendarDays, waitlist: ListRestart, reception: Activity,
   returns: ListRestart, finance: Wallet, chat: MessageCircle, notices: Bell, reports: FileBarChart, audit: History,
-  settings: Settings, team: Users,
+  settings: Settings, team: Users, invitations: UserPlus,
 } satisfies Record<ClinicMode, LucideIcon>;
 
 const short: Partial<Record<ClinicMode, string>> = { overview: 'Início', notices: 'Avisos' };

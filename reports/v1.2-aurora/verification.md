@@ -65,3 +65,7 @@ Preservação verificada: MASTER_PROMPT SHA256 FC6CA811ECE7D4D82C57D900C178616A5
 38 testes unitários/integração em 25,08s, 12 E2E em 56,0s e 3 PWA em 13,3s passaram. Lint/typecheck/build/db:check aprovados. Migration 0049 aplicada nos bancos; restauração aprovada com 50 migrations e 63 tabelas FORCE RLS. Integração financeira usa 253 obrigações e valores acima de 2^31. E2E usa 61 obrigações, recebe após busca e prepara nova obrigação na página 2. Sem afrouxar FKs ou autorização. Detalhes em docs/development-log/2026-11-30-aurora-finance.md.
 
 Galeria revalidada em Edge: 48 capturas, incluindo financeiro Light/Night em desktop/mobile. Amostra exploratória atualizada continua restrita a Horizonte/Vite, sem representar carga de clínica média/grande. Diretiva ainda parcial.
+
+## Espera e convite — 30/11/2026
+
+39 unitários/integração (27,82s), 16 E2E (1,1m), duas regressões reforçadas de registro (25,7s) e 3 PWA (13,8s) passaram. Lint/typecheck/build/db:check passaram. Convites saíram do rodapé, mantendo papel sem team.manage e recusando servidor após revogação. Espera tem páginas de 50, busca, horários distintos, profissional autorizado e oferta/histórico com classificação de expiração feita no PostgreSQL. O contador é apenas uma estimativa ancorada no relógio do servidor. Tests transacionais originais mantidos. Detalhes em docs/development-log/2026-11-30-aurora-reservations.md. Nenhuma migration nova neste lote.
