@@ -59,3 +59,9 @@ Preservação verificada: MASTER_PROMPT SHA256 FC6CA811ECE7D4D82C57D900C178616A5
 ## Convênios hierárquicos
 
 10 E2E passaram em 45,1s, com criação/edição de operadora, plano e condição real. Resposta do backend confirma 17500 centavos após editar, autorização exigida e um único plano. Duas regressões finais passaram em 14,6s após fechar formulários persistidos. 3 PWA em 11,8s e lint/typecheck/build/db:check passaram; sem nova migration. Galeria progressiva: 42 capturas, incluindo 2 provas funcionais adicionais. Não há elegibilidade externa ou TISS real.
+
+## Financeiro completo por seleção — 30/11/2026
+
+38 testes unitários/integração em 25,08s, 12 E2E em 56,0s e 3 PWA em 13,3s passaram. Lint/typecheck/build/db:check aprovados. Migration 0049 aplicada nos bancos; restauração aprovada com 50 migrations e 63 tabelas FORCE RLS. Integração financeira usa 253 obrigações e valores acima de 2^31. E2E usa 61 obrigações, recebe após busca e prepara nova obrigação na página 2. Sem afrouxar FKs ou autorização. Detalhes em docs/development-log/2026-11-30-aurora-finance.md.
+
+Galeria revalidada em Edge: 48 capturas, incluindo financeiro Light/Night em desktop/mobile. Amostra exploratória atualizada continua restrita a Horizonte/Vite, sem representar carga de clínica média/grande. Diretiva ainda parcial.

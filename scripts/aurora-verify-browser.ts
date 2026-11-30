@@ -104,6 +104,11 @@ try {
       results.push({ width, mobile, appearance, ...metrics });
     }
     await page.setViewportSize({ width: mobile ? 390 : 1440, height: mobile ? 844 : 900 });
+    await navigate('Financeiro');
+    await expect(page.getByText('Carregando seleção financeira…', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.finance-summary')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: join(root, directory, '15-financeiro.png') });
     await page.getByRole('button', { name: 'Voltar à central Vistanology OS' }).click();
     await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
     await page.screenshot({ path: join(root, directory, '02-central-recentes.png') });

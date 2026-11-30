@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
-  adjustPrice, changeClaim, claimInput, financialDashboard, financialHistory, financePolicyInput, methodInput,
+  adjustPrice, changeClaim, claimInput, financialDashboard, financialHistory, financePolicyInput, financeSearch, methodInput,
   paymentInput, preparePrepayment, priceAdjustmentInput, recordPayment, recordRefund, refundInput, saveFinancialPolicy, savePaymentMethod,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
@@ -14,6 +14,13 @@ export function registerFinance(app: FastifyInstance, db: Database, auth: Auth, 
   app.get(base, async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);
     if (scope) return financialDashboard(db, scope.actorId, scope.organizationId);
+  });
+  app.post(base + '/search', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const input = financeSearch.safeParse(req.body);
+    if (!input.success) return reply.code(400).send({ message: 'Confira os filtros e o período de vencimento.' });
+    return financialDashboard(db, scope.actorId, scope.organizationId, input.data);
   });
   app.get(base + '/:id', async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);

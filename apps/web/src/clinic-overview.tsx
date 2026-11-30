@@ -45,8 +45,8 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
         request<{ entries: { status: string }[] }>(base + '/clinic/availability-changes', 'GET', undefined, control.signal),
       ]).then(([{ changes }, { entries }]) => setPendingChanges([...changes, ...entries].filter((row) => row.status === 'pending').length)).catch(() => {});
     }
-    if (finance) void request<{ items: { balanceCents: number | null }[] }>(base + '/finance', 'GET', undefined, control.signal)
-      .then(({ items }) => setBalance(items.reduce((sum, entry) => sum + (entry.balanceCents ?? 0), 0))).catch(() => {});
+    if (finance) void request<{ summary: { balanceCents: number } }>(base + '/finance', 'GET', undefined, control.signal)
+      .then(({ summary }) => setBalance(summary.balanceCents)).catch(() => {});
     return () => control.abort();
   }, [base, finance, returns, schedule]);
 

@@ -1,6 +1,6 @@
 # Handoff — V1.2 Aurora em implementação
 
-Data: 29/11/2026. Branch: release/v1.2-aurora. A diretiva integral está em V1.2_AURORA_DIRECTIVE.md e não substitui MASTER_PROMPT.md/APPROVED_ENGINEERING_PLAN.md. Leia V1.2_ACCEPTANCE.md, KNOWN_ISSUES.md e reports/v1.2-aurora/verification.md.
+Data: 30/11/2026. Branch: release/v1.2-aurora. A diretiva integral está em V1.2_AURORA_DIRECTIVE.md e não substitui MASTER_PROMPT.md/APPROVED_ENGINEERING_PLAN.md. Leia V1.2_ACCEPTANCE.md, KNOWN_ISSUES.md e reports/v1.2-aurora/verification.md.
 
 ## Checkpoints
 
@@ -11,7 +11,8 @@ Data: 29/11/2026. Branch: release/v1.2-aurora. A diretiva integral está em V1.2
 - 41a2b53: Vista Messenger.
 - e883a2d: Pacientes Pro.
 - a01d82a: hub OS, onboarding e revisão de corrida do envio.
-- Último lote convênios: consultar git log -1 --oneline. Não confundir com release V1.2 concluída.
+- f68ff0d: convênios hierárquicos.
+- Último lote financeiro: consultar git log -1 --oneline. Não confundir com release V1.2 concluída.
 
 ## Implementado nesta atualização
 
@@ -23,20 +24,20 @@ Messenger extraído para messenger.tsx: histórico com scroll próprio, composit
 
 ## Verificação mais recente
 
-- 37 testes unitários/integração: 34 PostgreSQL + 3 unitários; 17,78s (último lote pacientes).
-- 10 E2E em Edge: 45,1s; duas novas jornadas criam/editam convênio e conferem centavos no PostgreSQL; duas novas jornadas de pacientes com 61 registros; outras 2 jornadas atrasam uma resposta PostgreSQL real durante troca A→B, testam busca e envio em B, desktop/mobile.
-- 3 PWA: 11,8s; tema/persistência/contraste, SW e 9 larguras.
+- 38 testes unitários/integração: 35 PostgreSQL + 3 unitários; 25,08s. Financeiro com 253 obrigações, seis páginas, totais acima de 2^31, filtros e isolamento.
+- 12 E2E em Edge: 56,0s; financeiro com 61 obrigações, recebimento após busca, totais completos e preparo na página 2. Mantidas jornadas de convênios, pacientes, Messenger, operação clínica e plataforma.
+- 3 PWA: 13,3s; tema/persistência/contraste, SW e 9 larguras.
 - Lint, typecheck, build e db:check passaram.
-- Restauração já passou com 49 migrations, 63 tabelas FORCE RLS, 4 organizações, 30 pacientes, 206 agendamentos, 8 obrigações; sem novas migrations depois disso.
+- Restauração já passou com 50 migrations, 63 tabelas FORCE RLS, 4 organizações, 30 pacientes, 206 agendamentos, 8 obrigações; migration 0049 incluída.
 - npm audit: zero vulnerabilidades reportadas nesta consulta, sem alegação de segurança completa.
 
-Galeria progressiva: reports/v1.2-aurora/index.html, 42 capturas, duas comparações reais e modal/filtro verificados em Edge. 30 capturas de Horizonte/Aurora usam 1440/390 CSS px e escala 2; 12 capturas E2E usam fixtures novas, escala 1. Não representam todas as 20 interfaces finais. Comparação tipográfica/ licença em accessibility/. Os ZIPs e a galeria V1.1 anteriores continuam untracked e devem ser preservados.
+Galeria progressiva: reports/v1.2-aurora/index.html, 48 capturas, duas comparações reais e modal/filtro verificados em Edge. 34 capturas de Horizonte/Aurora usam 1440/390 CSS px e escala 2; 14 capturas E2E usam fixtures novas, escala 1. Não representam todas as 20 interfaces finais. Comparação tipográfica/ licença em accessibility/. Os ZIPs e a galeria V1.1 anteriores continuam untracked e devem ser preservados.
 
 ## Próxima tarefa específica
 
-Pacientes Pro tem primeiro lote testado: tabela responsiva, páginas de 50, ordenação global no servidor, busca por contato e detalhe de cadastro/agendamentos. Convênio/retornos/financeiro do detalhe permanecem pendentes, sem abas vazias. Hub OS e onboarding dedicado também implementados no primeiro lote, com seleção customizada persistida. Convênios agora têm hierarquia operadora/plano/condições, busca, edição e prova de persistência. Próximo: paginação e agregações financeiras; o limite 200 ainda precisa ser corrigido com teste de mais de 200 obrigações. Depois completar hierarquia de convênios, espera e escopo/agregação financeira. Pendências dos demais lotes: refinamento artístico integral, configurações com proteção contra edição concorrente, jornada pública, administração separada, benchmarks reais, auditoria aprofundada e galeria/ZIP finais. Ver o aceite por lote; nada foi removido do escopo.
+Pacientes Pro tem primeiro lote testado: tabela responsiva, páginas de 50, ordenação global no servidor, busca por contato e detalhe de cadastro/agendamentos. Convênio/retornos/financeiro do detalhe permanecem pendentes, sem abas vazias. Hub OS e onboarding dedicado também implementados no primeiro lote, com seleção customizada persistida. Convênios agora têm hierarquia operadora/plano/condições, busca, edição e prova de persistência. Financeiro agora tem paginação de 50, filtros e agregações completas no servidor, com migration 0049 e testes de mais de 200 registros. Próximo: retirar convite do rodapé operacional sem excluir papel invite-only e refinar lista de espera. Pendências dos demais lotes: refinamento artístico integral, configurações com proteção contra edição concorrente, jornada pública, administração separada, benchmarks reais, auditoria aprofundada e galeria/ZIP finais. Ver o aceite por lote; nada foi removido do escopo.
 
-Achado para próxima revisão: financialDashboard limita 200 obrigações sem paginação; a interface soma apenas registros exibidos, mas precisa paginação e escopo explícito para agregações. Criar testes com mais de 200. CreateInvitation ainda aparece no rodapé de todos os módulos; mover para navegação autorizada sem perder acesso de papel que convide mas não administre equipe.
+CreateInvitation ainda aparece no rodapé de todos os módulos; mover para navegação autorizada sem perder acesso de papel que convide mas não administre equipe. A agregação financeira filtra vencimento, não data de recebimento. A amostra exploratória é somente Horizonte/Vite local, sem benchmark de carga.
 
 ## Ambiente e retomada
 

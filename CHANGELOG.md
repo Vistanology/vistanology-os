@@ -1,5 +1,6 @@
 # Em desenvolvimento — V1.2 Aurora
 
+- Financeiro paginado no PostgreSQL, totais da seleção completa, filtros aplicados em conjunto e preparo acessível após a primeira página (migration 0049).
 - Shell clínico compacto, troca pesquisável de estabelecimento e menu da conta.
 - Saudação com nome pessoal; cancelamento de requisição obsoleta ao abrir organização.
 - Semana por grupos de sobreposição; mobile cronológico; escala e navegação temporal diária.

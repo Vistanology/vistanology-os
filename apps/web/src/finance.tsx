@@ -9,7 +9,10 @@ type Obligation = {
   dueDate: string | null; receivedCents: number; balanceCents: number | null; claimStage: ClaimStage | null; claimRef: string | null;
 };
 type Booking = { id: string; patient: string; service: string; obligation_id: string | null; review_required: boolean };
+type FinanceFilters = { search: string; payer: string; status: string; dueFrom: string; dueThrough: string };
 type Dashboard = {
+  pageInfo: { page: number; pageSize: number; matched: number; hasNext: boolean };
+  summary: { expectedCents: number; billedCents: number; grossReceivedCents: number; refundedCents: number; netReceivedCents: number; balanceCents: number; unknownAmountCount: number };
   items: Obligation[]; reservations: Booking[]; today: string; methods: string[];
   custom: { name: string; active: boolean }[]; prepaymentAllowed: boolean; canReceive: boolean; canAdjust: boolean;
 };
@@ -38,6 +41,12 @@ function paymentStatus(item: Obligation) {
 export function FinancePanel({ organizationId }: { organizationId: string }) {
   const base = '/organizations/' + organizationId + '/finance';
   const [data, setData] = useState<Dashboard | null>(null);
+  const [page, setPage] = useState(1);
+  const [applied, setApplied] = useState<FinanceFilters>({ search: '', payer: 'all', status: 'all', dueFrom: '', dueThrough: '' });
+  const [loading, setLoading] = useState(true);
+  const [queryError, setQueryError] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const query = { ...applied, page, dueFrom: applied.dueFrom || undefined, dueThrough: applied.dueThrough || undefined };
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<Action | null>(null);
@@ -53,14 +62,16 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    request<Dashboard>(base, 'GET', undefined, controller.signal).then(setData)
-      .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar o financeiro.'); });
+    setLoading(true); setQueryError(false);
+    request<Dashboard>(base + '/search', 'POST', { ...applied, page, dueFrom: applied.dueFrom || undefined, dueThrough: applied.dueThrough || undefined }, controller.signal)
+      .then(result => { if (!controller.signal.aborted) { setData(result); setLoading(false); } })
+      .catch(() => { if (!controller.signal.aborted) { setError('Não foi possível carregar a seleção financeira. Tente novamente.'); setQueryError(true); setLoading(false); } });
     return () => controller.abort();
-  }, [base]);
+  }, [base, page, applied, revision]);
   useEffect(() => {
     if (!selectedId) return;
     const controller = new AbortController();
-    request<Ledger>(base + '/' + selectedId, 'GET', undefined, controller.signal).then(setLedger)
+    request<Ledger>(base + '/' + selectedId, 'GET', undefined, controller.signal).then(result => { if (!controller.signal.aborted) setLedger(result); })
       .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar o histórico financeiro.'); });
     return () => controller.abort();
   }, [base, selectedId]);
@@ -71,7 +82,7 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
     setNotice('');
     try {
       await operation();
-      setData(await request<Dashboard>(base));
+      setData(await request<Dashboard>(base + '/search', 'POST', query));
       if (ledgerId) setLedger(await request<Ledger>(base + '/' + ledgerId));
       setMode(null);
       setNotice(success);
@@ -87,6 +98,17 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
     setLedger(null);
     setMode(null);
     setError('');
+  }
+
+  async function prepare(appointmentId: FormDataEntryValue | null) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await request<{ id: string }>(base + '/prepare', 'POST', { appointmentId });
+      setPage(1); setSearch(''); setFilter('all'); setStatus('all'); setDueFrom(''); setDueThrough('');
+      setApplied({ search: '', payer: 'all', status: 'all', dueFrom: '', dueThrough: '' });
+      select(result.id); setNotice('Obrigação preparada. A seleção foi reiniciada para exibir o novo registro.');
+    } catch { setError('Não foi possível preparar a obrigação. Atualize a lista e confira o agendamento.'); }
+    finally { setBusy(false); }
   }
 
   function begin(action: Action) {
@@ -112,24 +134,21 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
 
   const item = data?.items.find((entry) => entry.id === selectedId);
   const appointment = data?.reservations.find((entry) => entry.id === item?.appointmentId);
-  const visible = data?.items.filter((entry) => (filter === 'all' || filter === entry.payer)
-    && (status === 'all' || status === paymentStatus(entry))
-    && (!dueFrom || !!entry.dueDate && entry.dueDate >= dueFrom)
-    && (!dueThrough || !!entry.dueDate && entry.dueDate <= dueThrough)
-    && (data.reservations.find((booking) => booking.id === entry.appointmentId)?.patient ?? '').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR').trim())) ?? [];
+  const visible = !loading && !queryError ? data?.items ?? [] : [];
   const canPrep = data?.prepaymentAllowed && data.canReceive;
   const pending = data?.reservations.filter((entry) => !entry.obligation_id) ?? [];
 
   return <section className="clinic-section" aria-label="Financeiro">
     <h3>Financeiro administrativo</h3>
-    {data && <div className="metric-grid finance-summary">
-      <div className="metric-card"><strong>{money(visible.reduce((sum, row) => sum + (row.amountCents ?? 0), 0))}</strong><span>Valor cobrado · registros exibidos</span></div>
-      <div className="metric-card"><strong>{money(visible.reduce((sum, row) => sum + row.receivedCents, 0))}</strong><span>Recebido líquido</span></div>
-      <div className="metric-card"><strong>{money(visible.reduce((sum, row) => sum + (row.balanceCents ?? 0), 0))}</strong><span>Saldo a receber</span></div>
-    </div>}
+    {data && !loading && !queryError && <><div className="metric-grid finance-summary">
+      {([['expectedCents', 'Previsto'], ['billedCents', 'Cobrado'], ['grossReceivedCents', 'Recebido bruto'],
+        ['refundedCents', 'Estornado'], ['netReceivedCents', 'Recebido líquido'], ['balanceCents', 'Saldo conhecido']] as const).map(([key,label]) => <div className="metric-card" key={key}><strong>{money(data.summary[key])}</strong><span>{label}</span></div>)}
+    </div><p className="result-count">Totais da seleção completa, em todas as páginas. Datas filtram o vencimento da obrigação; recebimentos incluem todo o seu histórico.</p>
+      {data.summary.unknownAmountCount > 0 && <p className="result-count">{data.summary.unknownAmountCount} obrigações com valor a definir ficam fora do total cobrado e do saldo.</p>}</>}
     {error && !item && <p role="alert" className="error">{error}</p>}
     {notice && !item && <p role="status" className="notice">{notice}</p>}
-    {!data && !error && <p role="status">Carregando financeiro…</p>}
+    {loading && <p role="status">Carregando seleção financeira…</p>}
+    {queryError && <button type="button" className="secondary" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</button>}
     {data && <>
       {item && <dialog className="finance-detail" aria-label="Detalhes da obrigação" ref={(node) => { if (node && !node.open) node.showModal(); }}
         onCancel={(event) => { event.preventDefault(); if (!busy) select(''); }} >
@@ -178,7 +197,13 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
             <span>{change.reason}</span></div></li>)}</ul>}
       </dialog>}
       <>
-        <div className="finance-filters"><label>Buscar paciente no financeiro<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do paciente" /></label>
+        <details className="finance-filter-panel"><summary>Filtros financeiros</summary><form onSubmit={event => {
+          event.preventDefault();
+          if (dueFrom && dueThrough && dueFrom > dueThrough) { setError('Confira o período de vencimento.'); return; }
+          setPage(1); setSelectedId(''); setNotice(''); setError('');
+          setApplied({ search, payer: filter, status, dueFrom, dueThrough });
+          const disclosure = event.currentTarget.closest('details'); if (disclosure) { disclosure.open = false; disclosure.querySelector('summary')?.focus(); }
+        }}><div className="finance-filters"><label>Buscar paciente no financeiro<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do paciente" /></label>
         <label>Modalidade financeira<select value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="all">Todas</option><option value="direct">Particular</option><option value="insurance">Convênio</option>
         </select></label>
@@ -187,8 +212,9 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
         </select></label>
         <label>Vencimento a partir de<input type="date" value={dueFrom} max={dueThrough || undefined} onChange={(event) => setDueFrom(event.target.value)} /></label>
         <label>Vencimento até<input type="date" value={dueThrough} min={dueFrom || undefined} onChange={(event) => setDueThrough(event.target.value)} /></label></div>
-        <p className="result-count">{visible.length} obrigações nesta seleção</p>
-        {visible.length === 0 && <p>Nenhuma obrigação encontrada. Revise os filtros.</p>}
+        <button type="submit" className="secondary" disabled={loading || busy}>Aplicar filtros</button></form></details>
+        {!loading && !queryError && <p className="result-count">Página {data.pageInfo.page} · {visible.length} de {data.pageInfo.matched} obrigações nesta seleção</p>}
+        {!loading && !queryError && visible.length === 0 && <p>Nenhuma obrigação encontrada. Revise os filtros.</p>}
         {!!visible.length && <div className="data-table-scroll"><table className="finance-table" aria-label="Obrigações financeiras">
           <thead><tr><th>Paciente / serviço</th><th>Modalidade</th><th>Vencimento</th><th>Cobrado</th><th>Recebido</th><th>Saldo</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
           <tbody>{visible.map((entry) => {
@@ -199,14 +225,17 @@ export function FinancePanel({ organizationId }: { organizationId: string }) {
               <td data-label="Cobrado" className="money-cell">{money(entry.amountCents)}</td><td data-label="Recebido" className="money-cell">{money(entry.receivedCents)}</td>
               <td data-label="Saldo" className="money-cell">{money(entry.balanceCents)}</td><td data-label="Situação"><span className={'payment-pill' + (entry.balanceCents === 0 ? ' payment-settled' : '')}>{paymentStatus(entry)}</span>
                 {entry.claimStage && <span>{claimLabels[entry.claimStage]}</span>}</td>
-              <td><button type="button" className="text-button" onClick={() => select(entry.id)}>Detalhes financeiros</button></td></tr>;
+              <td><button type="button" className="text-button" disabled={busy} onClick={() => select(entry.id)}>Detalhes financeiros</button></td></tr>;
           })}</tbody></table></div>}
-        {canPrep && !!pending.length && <details className="invitation-form"><summary>Preparar recebimento antecipado</summary>
+        {!loading && !queryError && (page > 1 || data.pageInfo.hasNext) && <div className="clinic-actions finance-pagination">
+          <button type="button" className="secondary" disabled={busy || page === 1} onClick={() => { setSelectedId(''); setPage(value => value - 1); window.scrollTo({ top: 0 }); }}>Página anterior</button>
+          <button type="button" className="secondary" disabled={busy || !data.pageInfo.hasNext} onClick={() => { setSelectedId(''); setPage(value => value + 1); window.scrollTo({ top: 0 }); }}>Próxima página</button>
+        </div>}
+        {!loading && !queryError && canPrep && !!pending.length && <details className="invitation-form"><summary>Preparar recebimento antecipado</summary><p className="result-count">Próximos 50 confirmados sem obrigação. A busca de paciente aplicada também localiza esses agendamentos.</p>
           <form onSubmit={(event) => {
             event.preventDefault();
             const appointmentId = new FormData(event.currentTarget).get('appointmentId');
-            void perform(async () => { const result = await request<{ id: string }>(base + '/prepare', 'POST', { appointmentId }); select(result.id); },
-              'Obrigação preparada.');
+            void prepare(appointmentId);
           }}>
             <label>Agendamento para pagamento antecipado<select name="appointmentId">{pending.map((entry) =>
               <option key={entry.id} value={entry.id}>{entry.patient} · {entry.service}</option>)}</select></label>

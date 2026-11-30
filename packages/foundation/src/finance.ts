@@ -20,6 +20,27 @@ export const claimInput = z.strictObject({ stage: z.enum(claimStages), reference
 export const methodInput = z.strictObject({ name: z.string().trim().min(2).max(80), active: z.boolean().default(true) });
 export const financePolicyInput = z.strictObject({ prepaymentAllowed: z.boolean() });
 
+export const financeSearch = z.strictObject({
+  page: z.number().int().min(1).max(100000).default(1),
+  search: z.string().trim().max(100).default(''),
+  payer: z.enum(['all', 'direct', 'insurance']).default('all'),
+  status: z.enum(['all', 'Pendente', 'Recebido parcialmente', 'Recebido', 'Gratuito', 'Valor a definir']).default('all'),
+  dueFrom: z.iso.date().optional(), dueThrough: z.iso.date().optional(),
+}).refine(input => !input.dueFrom || !input.dueThrough || input.dueFrom <= input.dueThrough);
+const safeAmount = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const pageResult = z.object({
+  pageInfo: z.object({ page: z.number().int(), pageSize: z.literal(50), matched: safeAmount, hasNext: z.boolean() }),
+  summary: z.object({ expectedCents: safeAmount, billedCents: safeAmount, grossReceivedCents: safeAmount, refundedCents: safeAmount,
+    netReceivedCents: safeAmount, balanceCents: safeAmount, unknownAmountCount: safeAmount }),
+  items: z.array(z.object({
+    id: z.uuid(), organizationId: z.uuid(), appointmentId: z.uuid(), payer: z.enum(['direct', 'insurance']),
+    expectedCents: safeAmount.nullable(), amountCents: safeAmount.nullable(), dueDate: z.iso.date().nullable(),
+    claimStage: z.enum(claimStages).nullable(), claimRef: z.string().nullable(), createdAt: z.string(), completedAt: z.string().nullable(),
+    receivedCents: safeAmount, balanceCents: safeAmount.nullable(),
+  })),
+  reservations: z.array(z.object({ id: z.uuid(), patient: z.string(), service: z.string(), obligation_id: z.uuid().nullable(), review_required: z.boolean() })),
+});
+
 const methods = ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito', 'Transferência', 'Outra forma'] as const;
 export const financialEvents = [
   'finance.received', 'finance.refunded', 'finance.price_adjusted', 'finance.claim_changed',
@@ -69,26 +90,16 @@ async function log(tx: Transaction, organizationId: string, actorId: string, res
   await tx.insert(outbox).values({ organizationId, type: event, resourceId, correlationId });
 }
 
-export function financialDashboard(db: Database, actorId: string, organizationId: string) {
+export function financialDashboard(db: Database, actorId: string, organizationId: string, filters: z.infer<typeof financeSearch> = financeSearch.parse({})) {
   return withOrganization(db, actorId, organizationId, organizationPermissions.financeRead, async (tx, org, grants) => {
-    const index = await tx.execute(sql`select * from vista_private.financial_booking_index(${organizationId})`);
-    const balances = await tx.select({
-      id: financialEntries.obligationId,
-      total: sql<number>`sum(case when ${financialEntries.type} = 'receipt' then ${financialEntries.amountCents} else -${financialEntries.amountCents} end)::integer`,
-    }).from(financialEntries).where(eq(financialEntries.organizationId, organizationId)).groupBy(financialEntries.obligationId);
-    const totals = new Map(balances.map((item) => [item.id, item.total]));
-    const rows = await tx.select().from(obligations).where(eq(obligations.organizationId, organizationId))
-      .orderBy(desc(obligations.createdAt)).limit(200);
+    const { rows: [entry] } = await tx.execute<{ value: unknown }>(sql`select vista_private.financial_dashboard_page(${organizationId}, ${JSON.stringify(financeSearch.parse(filters))}) as value`);
+    if (!entry?.value) throw new AccessError('missing-permission');
+    const result = pageResult.parse(entry.value);
     const custom = await tx.select({ name: paymentMethods.name, active: paymentMethods.active }).from(paymentMethods)
       .where(eq(paymentMethods.organizationId, organizationId)).orderBy(paymentMethods.name);
     const [policy] = await tx.select().from(financialPolicies).where(eq(financialPolicies.organizationId, organizationId));
     return {
-      reservations: index.rows, items: rows.map((row) => {
-        const receivedCents = totals.get(row.id) ?? 0;
-        return {
-          ...row, receivedCents, balanceCents: row.amountCents === null ? null : row.amountCents - receivedCents,
-        };
-      }),
+      ...result,
       methods: [...methods, ...custom.filter((item) => item.active).map((item) => item.name)], custom,
       prepaymentAllowed: policy?.prepaymentAllowed ?? true, today: await civilToday(tx, org.timeZone), timeZone: org.timeZone,
       canReceive: grants.has(organizationPermissions.financeReceive), canAdjust: grants.has(organizationPermissions.financeAdjust),

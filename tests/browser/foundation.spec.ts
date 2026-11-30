@@ -326,9 +326,15 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.screenshot({ path: evidence('financeiro'), fullPage: true });
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Detalhes da obrigação' })).not.toBeVisible();
+  await page.getByText('Filtros financeiros', { exact: true }).click();
   await page.getByLabel('Situação do pagamento').selectOption('Pendente');
+  await page.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
+  await expect(page.getByText('Carregando seleção financeira…', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('table', { name: 'Obrigações financeiras' })).toHaveCount(0);
+  await page.getByText('Filtros financeiros', { exact: true }).click();
   await page.getByLabel('Situação do pagamento').selectOption('Recebido');
+  await page.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
+  await expect(page.getByText('Carregando seleção financeira…', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('table', { name: 'Obrigações financeiras' })).toContainText('Paciente Sintético de Navegador');
 
   const setup = connect(databaseConfig('migration', true));
