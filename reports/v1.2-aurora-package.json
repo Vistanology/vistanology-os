@@ -1,0 +1,11 @@
+{
+  "sha256": "C799AC73C81F2B9BDE1C2259155A8697D97143F019B9BD7BDEB58A4AA7847680",
+  "status": "partial Aurora checkpoint",
+  "archive": "Vistanology-Aurora-checkpoint-2fffa6e.zip",
+  "includesCredentials": false,
+  "bytes": 59176896,
+  "entries": 77,
+  "functionalCommit": "2fffa6efc53f7590a7716f39a79a1aae02d5c069",
+  "pngFiles": 63,
+  "textSecretCheck": "passed; actual local credentials not found in exported text"
+}

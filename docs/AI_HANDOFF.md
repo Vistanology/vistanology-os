@@ -14,7 +14,7 @@ Data: 30/11/2026. Branch: release/v1.2-aurora. A diretiva integral está em V1.2
 - f68ff0d: convênios hierárquicos.
 - 6137d5c: financeiro completo por seleção.
 - 5ca500d: lista de espera e convites.
-- Último lote configurações: consultar git log -1 --oneline e reports/v1.2-aurora/CHECKPOINT.json, quando presente. Não confundir com release V1.2 concluída.
+- 2fffa6efc53f7590a7716f39a79a1aae02d5c069: último commit funcional verificado, configurações categorizadas e proteção concorrente. HEAD pode incluir documentação posterior; consultar git log -1 --oneline. Não confundir com release V1.2 concluída.
 
 ## Implementado nesta atualização
 
@@ -44,6 +44,8 @@ CreateInvitation saiu do rodapé. Novas jornadas comprovam convite por papel sem
 Configurações: GET devolve version; PUT exige expectedVersion. Versão é SHA256 do conteúdo autorizado e da organização, não autenticação. updateClinicProfile bloqueia agenda/linhas e compara antes de mutar; renameOrganization e saveOnboarding compartilham o bloqueio de agenda. Somente code stale_clinic_profile aciona recarga; outros409 mantêm seu motivo. Clientes antigos devem recarregar o frontend. Sem nova migration depois de 0049.
 
 ## Ambiente e retomada
+
+Exportação verificável: reports/Vistanology-Aurora-checkpoint-2fffa6e.zip (59.176.896 bytes), com galeria HTML, PNGs individuais e CHECKPOINT.json. Metadados/SHA256 em reports/v1.2-aurora-package.json; 77 entradas, 63 PNGs incluindo tipografia. Treze arquivos textuais verificados sem correspondência com credenciais locais reais. ZIPs de exportação são artefatos untracked intencionais; preservar tanto esta exportação quanto a V1.1. Sem bloqueio externo atual; os critérios restantes exigem implementação e verificação, não autorização nova.
 
 Windows/PowerShell, Node 26 LTS, npm11, PostgreSQL18.7 em 127.0.0.1:55432. Cluster, credenciais, caixa de desenvolvimento e backups em %LOCALAPPDATA%/VistanologyOS/dev (fora de OneDrive). Não imprimir segredos. Somente dados sintéticos; sem deploy/push ou mensagens externas reais.
 

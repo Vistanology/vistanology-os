@@ -1,0 +1,32 @@
+{
+  "createdAt": "2026-11-30T04:10:01.8108385Z",
+  "functionalCommit": "2fffa6efc53f7590a7716f39a79a1aae02d5c069",
+  "validation": {
+    "lint": "passed",
+    "galleryCaptures": 62,
+    "unitAndIntegration": 40,
+    "build": "passed",
+    "migrationCheck": "passed",
+    "edgeE2E": 18,
+    "typecheck": "passed",
+    "pwa": 3,
+    "forcedRlsTables": 63,
+    "schemaMigrations": 50,
+    "dependencyAuditReported": 0,
+    "authenticComparisons": 2
+  },
+  "baseline": "0342cb3",
+  "status": "development checkpoint; Aurora incomplete",
+  "readiness": {
+    "demonstration": "synthetic local; Aurora partial",
+    "homologation": "pending",
+    "production": "not ready"
+  },
+  "nextTask": "Guided public booking; see docs/NEXT_STEPS.md",
+  "remaining": [
+    "Broader settings hub and patient detail/concurrency",
+    "Public journey and independent platform shell",
+    "Artistic refinement and representative load benchmarks",
+    "Deep independent audit and final complete visual matrix"
+  ]
+}
