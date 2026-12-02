@@ -57,7 +57,7 @@ export function PlatformPanel() {
     const timer = window.setTimeout(() => {
       const query = new URLSearchParams({ search: filter });
       if (selected) query.set('selected', selected);
-      void request<Summary>('/platform?' + query, 'GET', undefined, control.signal).then(setSummary)
+      void request<Summary>('/platform?' + query, 'GET', undefined, control.signal).then(value => { if (!control.signal.aborted) setSummary(value); })
         .catch((failure) => { if (!control.signal.aborted) setError(errorMessage(failure)); });
     }, 150);
     return () => { window.clearTimeout(timer); control.abort(); };
@@ -65,7 +65,7 @@ export function PlatformPanel() {
   useEffect(() => {
     if (!selected) return;
     const control = new AbortController();
-    void request<Detail>(path + '/' + selected, 'GET', undefined, control.signal).then(setDetail)
+    void request<Detail>(path + '/' + selected, 'GET', undefined, control.signal).then(value => { if (!control.signal.aborted) setDetail(value); })
       .catch((failure) => { if (!control.signal.aborted) setError(errorMessage(failure)); });
     return () => control.abort();
   }, [selected]);

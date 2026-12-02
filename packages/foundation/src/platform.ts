@@ -1,7 +1,48 @@
 import { sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { AccessError, setActor } from './access.js';
 import { ClinicConflict } from './clinic.js';
 import type { Database } from './database.js';
+
+const controlCount = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const controlStamp = z.iso.datetime({ offset: true });
+export const controlSearch = z.strictObject({
+  section: z.enum(['contracts', 'payments', 'support', 'audit']),
+  page: z.number().int().min(1).max(100000).default(1),
+  search: z.string().trim().max(120).default(''), organizationId: z.uuid().optional(),
+});
+const controlOverviewResult = z.object({
+  capturedAt: controlStamp,
+  organizations: z.object({ total: controlCount, active: controlCount, suspended: controlCount, closed: controlCount }),
+  activeContracts: controlCount, openSupport: controlCount, administrativePaymentsCents: controlCount,
+  products: z.array(z.object({ code: z.string(), name: z.string(), contracts: controlCount, enabledOrganizations: controlCount })),
+  queue: z.object({ capturedAt: controlStamp, pending: controlCount, scheduled: controlCount, due: controlCount, leased: controlCount,
+    retrying: controlCount, delayed: controlCount, failed: controlCount, completed: controlCount, inconsistent: controlCount,
+    oldestDueAt: controlStamp.nullable(), oldestDueAgeSeconds: z.number().nonnegative().max(Number.MAX_SAFE_INTEGER) }),
+});
+const controlPageResult = z.object({
+  items: z.array(z.object({ id: z.uuid(), organizationId: z.uuid(), organizationName: z.string(), label: z.string(), product: z.string().nullable(),
+    status: z.string(), at: controlStamp, amountCents: controlCount.nullable() })),
+  pageInfo: z.object({ page: controlCount, pageSize: z.literal(50), matched: controlCount, hasNext: z.boolean() }),
+});
+
+export function platformControlOverview(db: Database, actor: string) {
+  return db.transaction(async tx => {
+    await setActor(tx, actor);
+    const { rows: [entry] } = await tx.execute<{ value: unknown }>(sql`select vista_private.platform_control_overview() as value`);
+    if (!entry?.value) throw new AccessError('missing-permission');
+    return controlOverviewResult.parse(entry.value);
+  });
+}
+
+export function platformControlPage(db: Database, actor: string, filters: z.infer<typeof controlSearch>) {
+  return db.transaction(async tx => {
+    await setActor(tx, actor);
+    const { rows: [entry] } = await tx.execute<{ value: unknown }>(sql`select vista_private.platform_control_page(${JSON.stringify(controlSearch.parse(filters))}) as value`);
+    if (!entry?.value) throw new AccessError('missing-permission');
+    return controlPageResult.parse(entry.value);
+  });
+}
 
 export function platformAccess(db: Database, actor: string) {
   return db.transaction(async (tx) => {

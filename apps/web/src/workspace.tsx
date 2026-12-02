@@ -5,7 +5,8 @@ import { AccountPanel } from './account.js';
 import { ClinicPanel, noticeDestination } from './clinic.js';
 import type { ClinicMode } from './clinic.js';
 import { NoticePanel, PersonalAgenda } from './communication.js';
-import { PlatformPanel, SubscriptionPanel } from './platform.js';
+import { SubscriptionPanel } from './platform.js';
+import { ControlCenter } from './control-center.js';
 import { Inbox } from './invitations.js';
 import { ClinicSwitcher } from './clinic-switcher.js';
 import { greetingName } from './greeting.js';
@@ -158,7 +159,7 @@ export function Workspace({ user, onLogout, onProfile }: {
         {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
         {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
         {section === 'agenda' && <PersonalAgenda />}
-        {section === 'platform' && operator && <PlatformPanel />}
+        {section === 'platform' && operator && <ControlCenter />}
         {section === 'notices' && <>
           <h1>Central de notificações</h1>
           <label>Estabelecimento<select value={noticeOrg} onChange={(event) => setNoticeOrg(event.target.value)}>

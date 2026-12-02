@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   changeCommercialOrganization, clinicSubscription, commercialFeatures, createClinicSupport,
   createCommercialOrganization, platformAccess, platformOrganization, platformSummary, recoveryExport,
+  controlSearch, platformControlOverview, platformControlPage,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope, organizationRoute } from './guards.js';
@@ -53,6 +54,17 @@ export function registerPlatform(app: FastifyInstance, db: Database, auth: Auth,
   app.get('/api/platform/access', async (req, reply) => {
     const actor = await identity(req, reply);
     if (actor) return { allowed: await platformAccess(db, actor) };
+  });
+  app.get('/api/platform/control', async (req, reply) => {
+    const actor = await identity(req, reply);
+    if (actor) return platformControlOverview(db, actor);
+  });
+  app.post('/api/platform/control/search', async (req, reply) => {
+    const actor = await identity(req, reply);
+    if (!actor) return;
+    const input = controlSearch.safeParse(req.body);
+    if (!input.success) return reply.code(400).send({ message: 'Confira os filtros administrativos.' });
+    return platformControlPage(db, actor, input.data);
   });
   app.get('/api/platform', async (req, reply) => {
     const actor = await identity(req, reply);

@@ -17,6 +17,14 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Administração Vistanology', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Vistanology Control Center' })).toBeVisible();
+  const overview = await page.request.get('/api/platform/control');
+  expect(overview.ok(), await overview.text()).toBe(true);
+  expect(await overview.json()).toMatchObject({ organizations: { total: expect.any(Number) }, queue: { scheduled: expect.any(Number) } });
+  const audit = await page.request.post('/api/platform/control/search', { headers: { origin: await page.evaluate(() => location.origin) }, data: { section: 'audit', page: 1 } });
+  expect(audit.ok(), await audit.text()).toBe(true);
+  expect((await audit.json()).pageInfo.matched).toBeGreaterThanOrEqual(0);
+  await page.getByRole('navigation', { name: 'Navegação do Control Center' }).getByRole('button', { name: 'Organizações', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Administração Vistanology' })).toBeVisible();
   await page.getByText('Novo estabelecimento', { exact: true }).click();
   const name = 'Operação sintética ' + crypto.randomUUID().slice(0, 6);
@@ -39,4 +47,5 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await page.getByLabel('Menu da conta').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta', exact: true })).toBeVisible();
+  expect((await page.request.get('/api/platform/control')).status()).toBe(401);
 });

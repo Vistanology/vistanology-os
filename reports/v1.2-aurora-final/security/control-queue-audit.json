@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-12-02T22:40:17.444Z",
+  "database": "vista_dev",
+  "scope": "aggregate only; read-only",
+  "total": 184,
+  "scheduled": 133,
+  "available": 31,
+  "processing": 0,
+  "retrying": 0,
+  "delayed": 31,
+  "completed": 20,
+  "failed": 0
+}
