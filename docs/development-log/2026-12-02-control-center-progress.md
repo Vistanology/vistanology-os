@@ -7,3 +7,7 @@ Validações: typecheck, lint, build e db:check passaram. A jornada comercial an
 Auditoria read-only em vista_dev: 184 eventos totais,133 programados,31 disponíveis e atrasados além de5min,20 concluídos,0 em processamento,0 em retentativa,0 falhas permanentes. Registro agregado em reports/v1.2-aurora-final/security/control-queue-audit.json. Os31 atrasados são uma pendência real: verificar execução do worker, sem limpar lembretes futuros ou presumir falha definitiva. A visão da fila usa conjuntos sobrepostos explicitamente identificados.
 
 Ainda falta: teste de autorização pós-revogação, captura focada Light/Night, investigação dos31 atrasados, auditoria de SQL e UX, suíte completa após ajustes. FIN-D é checkpoint parcial; Aurora não é RC. Próximo: continuar FIN-D e depois FIN-E a FIN-J.
+
+## Diagnóstico da fila resolvido localmente
+
+Não havia processo do worker. O aplicativo Worker foi iniciado com node_modules/.bin/tsx.cmd apps/worker/src/main.ts, em janela oculta, com logs em %LOCALAPPDATA%/VistanologyOS/dev. A segunda auditoria read-only mediu185 eventos totais,133 futuros,0 disponíveis/atrasados,52 concluídos,0 falhas. Houve um novo evento entre leituras; nenhuma limpeza manual foi executada. A presença do worker após reinício do Windows ainda requer serviço/supervisão operacional na etapa de prontidão. A jornada Edge desktop/mobile passou novamente com consulta agregada, auditoria paginada e401 depois de encerrar sessão.
