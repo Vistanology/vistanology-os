@@ -1,5 +1,7 @@
 # Em desenvolvimento — V1.2 Aurora
 
+- FIN-D parcial: shell Vistanology Control Center, agregados globais, auditoria da fila e visuais Light/Night; worker local retomado, fila vencida escoada. Avaliação final pendente.
+
 - FIN-C: central de configurações por permissão, navegação para módulos canônicos, categorias com rascunho e consulta/revisão concorrente sem descarte automático; guarda de saída e escrita; 30 E2E completos.
 
 - FIN-B: ficha administrativa autorizada e paginada, financeiro por ID de paciente e edição concorrente com rascunho preservado; migration0051; 44 testes unitários/integração,28 E2E e3 PWA.

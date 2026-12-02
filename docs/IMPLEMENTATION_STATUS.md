@@ -1,3 +1,5 @@
+> Checkpoint02/12/2026: FIN-D Control Center parcial em8169d42; migration0052, shell e diagnóstico agregado testados. Worker local retomado, fila vencida31→0 sem apagar futuros. E2E comercial2/2, build/lint/typecheck/db:check passaram; integração43/44 por fixture de competência mensal. Próximo: corrigir falha e concluir FIN-D, depois FIN-E–J. Aurora sem RC.
+
 > Checkpoint30/11/2026: FIN-C implementado/testado localmente;44 unitários/integração,30 E2E,3 PWA,6 regressões finais; lint/types/build/db:check e restore52/63 aprovados. Próximo FIN-D. Aurora permanece parcial e não é RC.
 
 > Checkpoint30/11/2026: FIN-A e FIN-B implementados/testados localmente. Último lote: ficha administrativa e concorrência; 44 unitários/integração,28 E2E,3 PWA, lint/types/build/migrations e restore52/63 passaram. Próxima tarefa FIN-C. Aurora continua parcial, sem RC; ver AI_HANDOFF.md.
