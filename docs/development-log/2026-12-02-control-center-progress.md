@@ -11,3 +11,7 @@ Ainda falta: teste de autorização pós-revogação, captura focada Light/Night
 ## Diagnóstico da fila resolvido localmente
 
 Não havia processo do worker. O aplicativo Worker foi iniciado com node_modules/.bin/tsx.cmd apps/worker/src/main.ts, em janela oculta, com logs em %LOCALAPPDATA%/VistanologyOS/dev. A segunda auditoria read-only mediu185 eventos totais,133 futuros,0 disponíveis/atrasados,52 concluídos,0 falhas. Houve um novo evento entre leituras; nenhuma limpeza manual foi executada. A presença do worker após reinício do Windows ainda requer serviço/supervisão operacional na etapa de prontidão. A jornada Edge desktop/mobile passou novamente com consulta agregada, auditoria paginada e401 depois de encerrar sessão.
+
+## Evidência visual focada
+
+Edge real: visão geral desktop Light e eventos mobile Night em reports/v1.2-aurora-final. Os números dessas imagens pertencem a vista_test, que acumula fixtures sintéticas de muitas execuções; não devem ser confundidos com a auditoria agregada vista_dev. A jornada comercial e a consulta de auditoria paginada passaram desktop/mobile em14,8s. Ainda falta avaliação completa das demais telas e benchmark isolado.

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import { databaseConfig, localDirectory } from '../../packages/foundation/src/config.js';
 import { connect } from '../../packages/foundation/src/database.js';
 import { demo, demoCredentials } from '../../packages/foundation/src/seed.js';
@@ -12,18 +13,25 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
     "select ((now() AT TIME ZONE 'America/Sao_Paulo')::date - 1)::text as date",
   ).finally(() => client.close());
   if (!day) throw new Error('Data de teste ausente.');
+  await page.emulateMedia({ colorScheme: testInfo.project.name === 'mobile' ? 'dark' : 'light' });
   await page.goto('/');
   await page.getByRole('textbox', { name: 'E-mail', exact: true }).fill(demo.operator.email);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Administração Vistanology', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vistanology Control Center' })).toBeVisible();
+  const folder = join('reports', 'v1.2-aurora-final', testInfo.project.name + (testInfo.project.name === 'mobile' ? '-dark' : '-light'));
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: join(folder, 'control-overview.png'), fullPage: true });
   const overview = await page.request.get('/api/platform/control');
   expect(overview.ok(), await overview.text()).toBe(true);
   expect(await overview.json()).toMatchObject({ organizations: { total: expect.any(Number) }, queue: { scheduled: expect.any(Number) } });
   const audit = await page.request.post('/api/platform/control/search', { headers: { origin: await page.evaluate(() => location.origin) }, data: { section: 'audit', page: 1 } });
   expect(audit.ok(), await audit.text()).toBe(true);
   expect((await audit.json()).pageInfo.matched).toBeGreaterThanOrEqual(0);
+  await page.getByRole('navigation', { name: 'Navegação do Control Center' }).getByRole('button', { name: 'Eventos operacionais', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Eventos operacionais' })).toContainText('Programados');
+  await page.screenshot({ path: join(folder, 'control-events.png'), fullPage: true });
   await page.getByRole('navigation', { name: 'Navegação do Control Center' }).getByRole('button', { name: 'Organizações', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Administração Vistanology' })).toBeVisible();
   await page.getByText('Novo estabelecimento', { exact: true }).click();

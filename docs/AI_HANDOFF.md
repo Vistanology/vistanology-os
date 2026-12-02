@@ -36,3 +36,5 @@ npm run db:local; npm run db:migrate; npm test; npm run test:e2e; npm run test:p
 Estado interrompido recuperado sem descartar alterações. Novo Control Center inicial: apps/web/src/control-center.tsx, endpoints /api/platform/control e /api/platform/control/search, migration0052, schema Zod e auditoria agregada read-only. Último commit consultar git log -1. Ver development-log/2026-12-02-control-center-progress.md e NEXT_STEPS.md. A auditoria vista_dev achou31 eventos disponíveis/atrasados; investigar worker. FIN-D e Aurora ainda parciais. Abaixo estão as notas dos lotes concluídos anteriores.
 
 Atualização FIN-D: worker local estava parado após reinício. Iniciado com tsx.cmd apps/worker/src/main.ts; auditoria antes/depois em reports/v1.2-aurora-final/security/control-queue-audit.json:31 atrasados→0,133 programados preservados. Edge desktop/mobile passou com401 pós-logout. Processo local ainda precisa supervisão durável.
+
+Capturas Control Center em reports/v1.2-aurora-final/{desktop-light,mobile-dark}/control-*.png. Números visuais são de vista_test com fixtures acumuladas; auditoria vista_dev está em security/control-queue-audit.json.
