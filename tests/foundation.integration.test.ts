@@ -1326,9 +1326,11 @@ describe('comunicação, relatórios e auditoria', () => {
     const url = scope + '/reports';
     const headers = await credentials(demo.professional.email);
     const outside = await credentials(demo.operator.email);
-    for (let attempt = 0; attempt < 8; attempt++) {
-      if (!await processMonthlyReport(worker.db)) break;
-    }
+    // Build this fixture's period explicitly: the global scheduler can have an
+    // arbitrary backlog from other synthetic clinics in the shared test DB.
+    const { rows: [generated] } = await admin.db.execute<{ id: string | null }>(sql`
+      select vista_private.build_monthly_report(${organizationId}, ${dates.month}, null, ${randomUUID()}) as id`);
+    expect(generated?.id).toBeTruthy();
     const read = await server.inject({ url, headers });
     expect(read.statusCode, read.payload).toBe(200);
     const { entries } = read.json<{ entries: { id: string; period: string }[] }>();
@@ -1393,6 +1395,14 @@ describe('administração comercial', () => {
     expect(allowed.statusCode, allowed.payload).toBe(200);
     expect(allowed.json()).toMatchObject({ products: expect.arrayContaining([expect.objectContaining({ code: 'vista-saude' }),
       expect.objectContaining({ code: 'vista-finance' })]), queue: { pending: expect.any(Number), failed: expect.any(Number) } });
+    const control = root + '/control';
+    expect((await server.inject({ url: control, headers: owner })).statusCode).toBe(403);
+    expect((await server.inject({ url: control, headers: outside })).statusCode).toBe(403);
+    const overview = await server.inject({ url: control, headers: operator });
+    expect(overview.statusCode, overview.payload).toBe(200);
+    expect(overview.json()).toMatchObject({ organizations: { total: expect.any(Number) },
+      products: expect.arrayContaining([expect.objectContaining({ code: 'vista-saude' })]),
+      queue: { pending: expect.any(Number), scheduled: expect.any(Number), delayed: expect.any(Number) } });
 
     const creation = await server.inject({ method: 'POST', url: root + '/organizations', headers: operator, payload: {
       name: 'Clínica Comercial Sintética', slug: 'comercial-' + randomUUID(), ownerEmail: demo.professional.email,
@@ -1452,6 +1462,23 @@ describe('administração comercial', () => {
     expect(details.statusCode, details.payload).toBe(200);
     expect(details.json()).toMatchObject({ contracts: expect.arrayContaining([expect.objectContaining({ id: contract, monthlyCents: 15000 })]),
       payments: [{ id: receipts[0], amountCents: 13500 }], support: [{ status: 'resolved' }] });
+    const search = (headers: typeof operator, section: string, extra: object = {}) => server.inject({
+      method: 'POST', url: control + '/search', headers, payload: { section, page: 1, organizationId: id, ...extra },
+    });
+    expect((await search(owner, 'contracts')).statusCode).toBe(403);
+    expect((await search(outside, 'audit')).statusCode).toBe(403);
+    expect((await search(operator, 'patients')).statusCode).toBe(400);
+    for (const [section, expected] of [['contracts', 2], ['payments', 1], ['support', 1]] as const) {
+      const page = await search(operator, section);
+      expect(page.statusCode, page.payload).toBe(200);
+      expect(page.json()).toMatchObject({ pageInfo: { page: 1, matched: expected, hasNext: false },
+        items: expect.arrayContaining([expect.objectContaining({ organizationId: id })]) });
+    }
+    const empty = await search(operator, 'contracts', { search: 'nenhum-registro-' + randomUUID() });
+    expect(empty.json()).toMatchObject({ items: [], pageInfo: { matched: 0, hasNext: false } });
+    const auditPage = await search(operator, 'audit');
+    expect(auditPage.statusCode, auditPage.payload).toBe(200);
+    expect(auditPage.json().pageInfo.matched).toBeGreaterThan(0);
     expect((await server.inject({ url: clinic + '/finance', headers: owner })).json()).toMatchObject({ items: [] });
     await admin.db.insert(schema.patients).values({ organizationId: id, name: 'Paciente Sintético Comercial', creationKey: randomUUID() });
     await change({ ...activation, status: 'suspended' });

@@ -17,7 +17,9 @@ npm run db:demo
 
 Na primeira execução, `db:local` verifica o ZIP oficial do PostgreSQL 18.7 e inicia o banco em `127.0.0.1:55432`. Os binários ficam em `.tools/`. O cluster, os segredos, as caixas de e-mail e os backups ficam em `%LOCALAPPDATA%\VistanologyOS\dev`.
 
-Em terminais separados, execute `npm run dev:api`, `npm run dev:worker` e `npm run dev:web`. Abra [Vista Saúde local](http://127.0.0.1:5173). Use `alex@vista-demo.test` e a senha gerada em `%LOCALAPPDATA%\VistanologyOS\dev\demo-password.txt`. A [demonstração](docs/DESMONSTRACAO.md) indica as outras contas sintéticas e suas jornadas.
+Execute `npm run dev:local` em um terminal e mantenha-o aberto. Ele inicia API, worker e web, reinicia um processo que cair e registra seus PIDs em `%LOCALAPPDATA%\VistanologyOS\dev\process-health.json`. Consulte `npm run dev:status` em outro terminal para verificar banco e processos. O modo local supervisionado desativa envio Web Push externo. O Control Center mostra os estados reais da fila; confira **Atrasados após 5 min** para detectar um worker vivo que deixou de processar. Após reiniciar o Windows, execute `npm run db:local` e `npm run dev:local` novamente. Para depuração individual, `dev:api`, `dev:worker` e `dev:web` continuam disponíveis.
+
+Abra [Vista Saúde local](http://127.0.0.1:5173). Use `alex@vista-demo.test` e a senha gerada em `%LOCALAPPDATA%\VistanologyOS\dev\demo-password.txt`. A [demonstração](docs/DESMONSTRACAO.md) indica as outras contas sintéticas e suas jornadas.
 
 Para testar a instalação da PWA, use `npm run build` e `npm run preview --workspace @vistanology/web` no lugar de `dev:web`. As duas opções reutilizam a API e o worker. O ambiente local usa entrega simulada de e-mail e WhatsApp. O Web Push opcional requer VAPID e configuração privada na API e no worker. Por padrão, a central mantém os avisos internos.
 

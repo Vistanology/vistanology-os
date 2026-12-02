@@ -22,6 +22,8 @@
     "serve:api": "tsx apps/api/src/main.ts",
     "dev:worker": "tsx watch apps/worker/src/main.ts",
     "dev:web": "npm run dev --workspace @vistanology/web",
+    "dev:local": "node scripts/dev-local.mjs",
+    "dev:status": "node scripts/dev-local.mjs --status",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json && npm run build --workspace @vistanology/web",

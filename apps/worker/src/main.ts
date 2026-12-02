@@ -5,7 +5,7 @@ import { sendStaffPush } from './push.js';
 
 const isTest = process.env.VISTA_TEST === '1';
 const connection = connect(databaseConfig('worker', isTest));
-const push = isTest ? undefined : webPushWorkerConfig();
+const push = isTest || process.env.VISTA_SIMULATED_ONLY === '1' ? undefined : webPushWorkerConfig();
 let running = true;
 let nextCleanup = 0;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

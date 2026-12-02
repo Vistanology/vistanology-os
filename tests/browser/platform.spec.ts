@@ -20,8 +20,10 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Administração Vistanology', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vistanology Control Center' })).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Navegação do Control Center' });
   const folder = join('reports', 'v1.2-aurora-final', testInfo.project.name + (testInfo.project.name === 'mobile' ? '-dark' : '-light'));
   await mkdir(folder, { recursive: true });
+  await expect(page.getByRole('region', { name: 'Visão geral da plataforma' })).toContainText('Contratos vigentes');
   await page.screenshot({ path: join(folder, 'control-overview.png'), fullPage: true });
   const overview = await page.request.get('/api/platform/control');
   expect(overview.ok(), await overview.text()).toBe(true);
@@ -29,10 +31,21 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   const audit = await page.request.post('/api/platform/control/search', { headers: { origin: await page.evaluate(() => location.origin) }, data: { section: 'audit', page: 1 } });
   expect(audit.ok(), await audit.text()).toBe(true);
   expect((await audit.json()).pageInfo.matched).toBeGreaterThanOrEqual(0);
-  await page.getByRole('navigation', { name: 'Navegação do Control Center' }).getByRole('button', { name: 'Eventos operacionais', exact: true }).click();
+  await navigation.getByRole('button', { name: 'Eventos operacionais', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Eventos operacionais' })).toContainText('Programados');
   await page.screenshot({ path: join(folder, 'control-events.png'), fullPage: true });
-  await page.getByRole('navigation', { name: 'Navegação do Control Center' }).getByRole('button', { name: 'Organizações', exact: true }).click();
+  await navigation.getByRole('button', { name: 'Produtos', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Produtos da plataforma' })).toContainText('Vista Saúde');
+  await page.screenshot({ path: join(folder, 'control-products.png'), fullPage: true });
+  for (const [section, filename] of [
+    ['Contratos', 'contracts'], ['Pagamentos administrativos', 'payments'], ['Suporte', 'support'], ['Auditoria', 'audit'],
+  ] as const) {
+    await navigation.getByRole('button', { name: section, exact: true }).click();
+    const region = page.getByRole('region', { name: section });
+    await expect(region).toContainText('registros nesta seleção');
+    await page.screenshot({ path: join(folder, 'control-' + filename + '.png'), fullPage: true });
+  }
+  await navigation.getByRole('button', { name: 'Organizações', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Administração Vistanology' })).toBeVisible();
   await page.getByText('Novo estabelecimento', { exact: true }).click();
   const name = 'Operação sintética ' + crypto.randomUUID().slice(0, 6);
@@ -51,6 +64,7 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await data.getByRole('combobox', { name: 'Situação', exact: true }).selectOption('active');
   await data.getByRole('button', { name: 'Salvar situação', exact: true }).click();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Clínica pequena · Ativo');
+  await page.screenshot({ path: join(folder, 'control-organizations.png'), fullPage: true });
   await page.screenshot({ path: join('reports', 'phase-10', testInfo.project.name + '-administracao.png'), fullPage: true });
   await page.getByLabel('Menu da conta').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
