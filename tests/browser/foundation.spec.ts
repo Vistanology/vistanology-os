@@ -81,7 +81,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toHaveCount(0);
   await page.screenshot({ path: evidence('estabelecimentos') });
 
-  await page.getByLabel('Menu da conta').click();
+  await page.getByRole('button', { name: /Menu da conta/ }).click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await page.getByLabel('E-mail').fill(clinic.ownerEmail);
   await page.getByLabel('Senha').fill(password);
@@ -441,7 +441,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Salvar preferência' }).click();
   await expect(page.getByRole('status')).toHaveText('Preferências atualizadas.');
 
-  await page.getByLabel('Menu da conta').click();
+  await page.getByRole('button', { name: /Menu da conta/ }).click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.reload();
