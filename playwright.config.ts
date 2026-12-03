@@ -6,12 +6,13 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:5173', channel: 'msedge' },
   webServer: [
     {
-      command: 'npm run serve:api',
+      command: 'node --import tsx apps/api/src/main.ts',
       env: { VISTA_TEST: '1' },
       url: 'http://127.0.0.1:3001/api/health',
     },
     {
-      command: 'npm run dev:web',
+      command: 'node ../../node_modules/vite/bin/vite.js --host 127.0.0.1',
+      cwd: './apps/web',
       url: 'http://127.0.0.1:5173',
     },
   ],

@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## Fechamento — regressão de entrada
+
+A [diretiva de fechamento](V1.2_AURORA_CLOSING_DIRECTIVE.md) autoriza FIN-F a FIN-J em sequência. A regressão integral pós-históricos do Hub passou 34/34 no Edge sobre `febd159`. O executor agora protege `vista_test` durante as suítes npm e verifica as portas de navegador antes de preparar os dados. Os novos comandos passaram 45/45 na integração e 3/3 na PWA. FIN-F permanece a etapa atual.
+
 ## Atualização 03/12/2026 — FIN-E Aurora Hub
 
 O fundador aprovou visualmente o Control Center para avançar ao FIN-E. A home do Hub reúne lançador por estabelecimento e permissão, vínculos, compromissos pessoais, avisos, convites, atalhos e atividade da conta. As migrations 0053 e 0054 introduzem projeções de leitura limitadas ao titular, com vínculo e produto vigentes para avisos e atividade clínica. O histórico de convites usa o e-mail verificado e, para os aceitos, a identidade que aceitou. Destinos e ações usam os módulos existentes.

@@ -27,9 +27,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json && npm run build --workspace @vistanology/web",
-    "test": "vitest run",
-    "test:pwa": "npm run build --workspace @vistanology/web && npm run db:migrate -- --test && npm run db:seed -- --test && playwright test --config playwright.pwa.config.ts",
-    "test:e2e": "npm run db:migrate -- --test && npm run db:seed -- --test && playwright test"
+    "test": "node scripts/test-local.mjs integration",
+    "test:pwa": "node scripts/test-local.mjs pwa",
+    "test:e2e": "node scripts/test-local.mjs e2e"
   },
   "overrides": {
     "exceljs": {

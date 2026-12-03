@@ -51,3 +51,9 @@ Lint, TypeScript, build e verificação de migrations passaram. Migrations aplic
 A suíte Edge completa passou 34/34 antes da inclusão dos históricos. Na revisão final, 4/4 jornadas focadas passaram a 1440 px e 390 px com os históricos, a troca de contexto, as permissões e o aceite do convite. PWA passou 3/3 no build final. As tentativas de repetir a suíte completa com os históricos sofreram interrupções do servidor local durante disputa pelas portas do Playwright. A validação final de navegador foi a rodada focada, executada em série com PWA.
 
 As 14 capturas `hub-*.png` em `desktop-light` e `mobile-dark` usam dados sintéticos de vista_test. A galeria final terá uma fotografia lógica única da base. Os avisos internos operam no ambiente local e as entregas externas permanecem fora desta validação.
+
+## Entrada no FIN-F — regressão após históricos
+
+`npm run test:e2e` sobre `febd159` completou 34/34 jornadas em 3,2 min no Microsoft Edge, 17 desktop e 17 mobile. Ambas as jornadas do Hub passaram nos dois tamanhos. O PostgreSQL local estava ativo. Nenhum servidor escutava em 3001 ou 5173 antes da execução, e não havia supervisor de desenvolvimento ativo. Nenhum processo precisou ser encerrado para a rodada.
+
+O novo executor protege as suítes npm com uma reserva TCP exclusiva no loopback (35432) durante todo o uso de `vista_test`. Para Edge e PWA, verifica 3001 e 5173 antes da preparação do banco. Confirmada a recusa de ambas as condições em verificações separadas, sem encerrar os processos já ativos. As configurações do Playwright iniciam os servidores de teste diretamente e preservam a exigência de portas livres.
