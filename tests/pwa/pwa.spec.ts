@@ -88,7 +88,7 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas dez largura
   }
   for (const appearance of ['light', 'night'] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const account = page.getByLabel(/^Menu da conta · /);
+    const account = page.getByLabel(/ · Menu da conta$/);
     await account.click();
     await page.getByRole('combobox', { name: 'Aparência', exact: true }).selectOption(appearance);
     await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);

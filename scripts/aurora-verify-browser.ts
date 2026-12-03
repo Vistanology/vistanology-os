@@ -90,7 +90,7 @@ try {
     await page.getByRole('button', { name: /^Trocar estabelecimento · / }).click();
     const picker = page.getByRole('dialog', { name: 'Trocar estabelecimento' });
     await picker.getByLabel('Buscar estabelecimento').fill('Miss');
-    await expect(picker.getByRole('button', { name: /^Abrir Miss Fortune Saúde · / })).toBeVisible();
+    await expect(picker.getByRole('button', { name: /^Abrir Miss Fortune Saúde / })).toBeVisible();
     await page.screenshot({ path: join(root, directory, '03-seletor.png') });
     await picker.getByRole('button', { name: 'Fechar seletor' }).click();
     for (const width of mobile ? [320, 360, 390, 430, 768] : [1024, 1280, 1440, 1920, 2560]) {
