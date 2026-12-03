@@ -5,6 +5,17 @@ import { ApiError, request } from './api.js';
 type Member = { id: string; name: string; email: string; active: boolean; professional: boolean; roles: string[] };
 type Role = { id: string; name: string; code: string; permissions: string[] };
 type Team = { members: Member[]; roles: Role[]; permissions: { code: string; description: string }[] };
+const permissionDomains: [string, RegExp][] = [
+  ['Agenda', /^(appointment\.|clinic\.(schedule|professionals)\.)/],
+  ['Recepção e atendimento', /^(reception|encounter)\./],
+  ['Pacientes', /^patient\./],
+  ['Financeiro e relatórios', /^(finance|report)\./],
+  ['Equipe', /^(team\.|organization\.invite$)/],
+  ['Comunicação', /^chat\./],
+];
+function permissionDomain(code: string) {
+  return permissionDomains.find(([, includes]) => includes.test(code))?.[0] ?? 'Administração';
+}
 
 export function TeamPanel({ organizationId }: { organizationId: string }) {
   const [data, setData] = useState<Team>();
@@ -93,9 +104,12 @@ export function TeamPanel({ organizationId }: { organizationId: string }) {
         <form key={role?.id ?? 'new'} className="clinic-form" onSubmit={(event) => void save(event, 'role')}>
           <h4>{role ? 'Editar cargo personalizado' : 'Novo cargo personalizado'}</h4>
           <label>Nome do cargo<input name="name" required minLength={2} maxLength={80} defaultValue={role?.name ?? ''} /></label>
-          <fieldset className="choices"><legend>Permissões delegáveis</legend>{data.permissions.map((item) => <label key={item.code}>
-            <input type="checkbox" name="permissions" value={item.code} defaultChecked={role?.permissions.includes(item.code)} />{item.description}
-          </label>)}</fieldset>
+          <fieldset className="choices permission-groups"><legend>Permissões delegáveis</legend>
+            {Array.from(Map.groupBy(data.permissions, item => permissionDomain(item.code)), ([domain, permissions]) =>
+              <fieldset className="choices" key={domain}><legend>{domain}</legend>{permissions.map(item => <label key={item.code}>
+                <input type="checkbox" name="permissions" value={item.code} defaultChecked={role?.permissions.includes(item.code)} />{item.description}
+              </label>)}</fieldset>)}
+          </fieldset>
           <div className="clinic-actions"><button type="submit" disabled={busy}>Salvar cargo</button>
             {role && <button type="button" className="secondary" onClick={() => setRole(undefined)}>Voltar ao novo cargo</button>}</div>
         </form>

@@ -87,7 +87,7 @@ try {
   await page.getByRole('list', { name: 'Fila da recepção', exact: true }).waitFor();
   await capture('07-mobile-recepcao');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'Trocar estabelecimento', exact: true }).click();
+  await page.getByRole('button', { name: /^Trocar estabelecimento · / }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Abrir Cali Saúde', exact: true }).waitFor();
   await expect(page.locator('.environment-recent').first()).toBeVisible();

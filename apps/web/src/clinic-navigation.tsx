@@ -28,7 +28,7 @@ export function ClinicNavigation({ groups, current, navigate, collapsed, onToggl
   const quick = (['overview', 'agenda', 'reception', 'patients', 'notices'] as const)
     .flatMap((mode) => all.filter(([id]) => id === mode)).slice(0, 4);
   const render = ([id, label, Icon]: Destination, mobile = false) =>
-    <button key={id} type="button" aria-current={current === id ? 'page' : undefined} aria-label={label}
+    <button key={id} type="button" aria-current={current === id ? 'page' : undefined} aria-label={mobile && short[id] ? short[id] + ' · ' + label : label}
       title={collapsed && !mobile ? label : undefined} onClick={() => { sheet.current?.close(); navigate(id); }}>
       <Icon aria-hidden="true" size={18} /><span>{mobile ? short[id] ?? label : label}</span>
     </button>;

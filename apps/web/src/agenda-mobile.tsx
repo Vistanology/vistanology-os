@@ -13,7 +13,7 @@ export function AgendaMobile({ days, day, rows, staff, zone, onDay, onSelect }: 
     </button>)}</div>}
     <h4>{new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(day + 'T12:00:00Z'))}</h4>
     {!entries.length && <p>Nenhum agendamento neste dia.</p>}
-    <ul className="agenda-chronology" aria-label="Atendimentos do dia">{entries.map(row => <li key={row.id}><button type="button" aria-label={clock.format(new Date(row.startsAt)) + ' · ' + (row.patientName ?? 'Paciente')} onClick={() => onSelect(row)}>
+    <ul className="agenda-chronology" aria-label="Atendimentos do dia">{entries.map(row => <li key={row.id}><button type="button" onClick={() => onSelect(row)}>
       <time>{clock.format(new Date(row.startsAt))}–{clock.format(new Date(row.endsAt))}</time>
       <strong>{row.patientName ?? 'Paciente'}</strong><span>{staff.find(person => person.id === row.professionalId)?.name}</span>
       <span>{row.serviceLabel}</span><small>{({ confirmed: 'Confirmado', pending: 'Aprovação pendente', cancelled: 'Cancelado', completed: 'Concluído', no_show: 'Falta', expired: 'Expirado' } as Record<string, string>)[row.status] ?? row.status}</small>

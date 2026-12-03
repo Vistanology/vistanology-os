@@ -194,6 +194,20 @@ export function ReportsPanel({ organizationId, initialReport }: { organizationId
 }
 
 type Audit = { id: string; actorId: string | null; actorKind: string; action: string; resourceId: string; createdAt: string; correlationId: string };
+const clinicAuditLabels: Record<string, string> = {
+  'clinic.context.opened': 'Ambiente da clínica acessado', 'clinic.context.closed': 'Ambiente da clínica encerrado',
+  'organization.renamed': 'Nome do estabelecimento alterado',
+  'appointment.created': 'Agendamento criado', 'appointment.booked': 'Atendimento agendado',
+  'appointment.rescheduled': 'Agendamento remarcado', 'appointment.cancelled': 'Agendamento cancelado',
+  'appointment.requested': 'Reserva solicitada', 'appointment.expired': 'Reserva expirada',
+  'clinic.onboarding.updated': 'Implantação da clínica atualizada',
+  'reception.arrived': 'Chegada registrada', 'reception.no_show': 'Falta registrada',
+  'reception.started': 'Atendimento iniciado', 'reception.completed': 'Atendimento finalizado',
+  'patient.created': 'Paciente cadastrado', 'patient.updated': 'Cadastro do paciente atualizado', 'patient.imported': 'Pacientes importados',
+  'return.booked': 'Retorno agendado', 'report.exported': 'Relatório exportado', 'report.generated': 'Relatório mensal gerado',
+};
+const auditLabel = (action: string) => clinicAuditLabels[action] ?? 'Operação clínica registrada';
+const auditSearch = (value: string) => value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '').trim();
 export function AuditPanel({ organizationId }: { organizationId: string }) {
   const [entries, setEntries] = useState<Audit[] | null>(null);
   const [filter, setFilter] = useState('');
@@ -207,10 +221,12 @@ export function AuditPanel({ organizationId }: { organizationId: string }) {
   return <section className="clinic-section"><h3>Auditoria administrativa</h3>
     <label>Filtrar por ação<input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
     {error && <p className="error" role="alert">{error}</p>}
-    {entries?.length === 0 && <p>Nenhuma ação registrada.</p>}
-    <ul className="organization-list">{entries?.filter((entry) => entry.action.includes(filter.toLowerCase().trim())).map((entry) =>
-      <li key={entry.id}><div><strong>{entry.action}</strong><time dateTime={entry.createdAt}>{timestamp(entry.createdAt)}</time>
+    {entries === null && !error && <p role="status">Carregando auditoria…</p>}
+    {entries?.length === 0 && <p role="status">Nenhuma ação registrada.</p>}
+    <ul className="organization-list" aria-label="Eventos de auditoria">{entries?.filter(entry =>
+      auditSearch(entry.action + ' ' + auditLabel(entry.action)).includes(auditSearch(filter))).map((entry) =>
+      <li key={entry.id}><div><strong>{auditLabel(entry.action)}</strong><time dateTime={entry.createdAt}>{timestamp(entry.createdAt)}</time>
         <span>Autor {entry.actorId ?? (entry.actorKind === 'system' ? 'Sistema' : 'Canal público')}</span>
-        <details><summary>Identificadores</summary><p>Recurso {entry.resourceId}</p><p>Correlação {entry.correlationId}</p></details></div></li>)}</ul>
+        <details><summary>Detalhes técnicos</summary><p>Evento <code>{entry.action}</code></p><p>Recurso {entry.resourceId}</p><p>Correlação {entry.correlationId}</p></details></div></li>)}</ul>
   </section>;
 }

@@ -28,7 +28,7 @@ const test=base.extend<{scenario:Scenario}>({
 });
 const next=async(page:Page)=>{await page.getByRole('button',{name:'Continuar',exact:true}).click();};
 async function throughProfessional(page:Page,scenario:Scenario,insurance=false,secondary=false){
- await page.getByRole('button',{name:insurance?'Convênio':'Particular',exact:true}).click();await next(page);
+ await page.getByRole('button',{name:insurance?/^Convênio Encontre/:/^Particular Consulte/}).click();await next(page);
  if(insurance){
   await page.getByRole('button',{name:scenario.provider.name,exact:true}).click();
   await page.getByRole('button',{name:scenario.plan.name,exact:true}).click();

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 
 type Capture = { id: string; title: string; organization: string; role: string; file: string; appearance: string;
-  device: string; width: number; height: number; scale: number; capturedAt: string; state: string };
+  device: string; width: number; height: number; scale: number; capturedAt: string; state: string; applicationCommit?: string };
 type Matrix = { commit: string; browser: string; entries: Capture[]; gaps: unknown[] };
 const root = 'reports/v1.2-aurora-final';
 const matrix = JSON.parse(await readFile(join(root, 'visual-matrix.json'), 'utf8')) as Matrix;
@@ -20,7 +20,7 @@ const render = (prefix = '', include = [...groups.keys()]) => include.map(id => 
     if (!/^(desktop|mobile)-(light|dark)\/final-[a-z-]+\.png$/.test(capture.file)) throw new Error('Caminho de captura inválido.');
     const asset = prefix + capture.file;
     const variant = title(capture.appearance, capture.device);
-    const caption = capture.width + ' × ' + capture.height + ' · escala ' + capture.scale + ' · ' + formatter.format(new Date(capture.capturedAt));
+    const caption = capture.width + ' × ' + capture.height + ' · escala ' + capture.scale + ' · ' + formatter.format(new Date(capture.capturedAt)) + ' · ' + escape((capture.applicationCommit ?? matrix.commit).slice(0, 7));
     return `<figure data-theme="${escape(capture.appearance)}" data-device="${escape(capture.device)}"><a href="${asset}" class="preview" aria-label="Ampliar ${escape(first.title + ' · ' + variant)}"><img src="${asset}" alt="${escape(first.title + ' · ' + variant)}" loading="lazy"></a><figcaption><strong>${variant}</strong><span>${caption}</span><a href="${asset}" download>Baixar PNG</a></figcaption></figure>`;
   }).join('')}</div></section>`;
 }).join('');

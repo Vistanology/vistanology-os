@@ -63,7 +63,7 @@ export function AgendaTimeline({ rows, staff, zone, onSelect, day, hours: workin
             <small>{entry.status === 'pending' ? 'Aguardando aprovação' : 'Confirmado'}</small>
           </button>)}
           {day === today
-            && now >= start && now < end && <div className="timeline-now" style={{ top: (now - start) * scale }} aria-label="Horário atual" />}
+            && now >= start && now < end && <div className="timeline-now" style={{ top: (now - start) * scale }} aria-hidden="true" />}
         </div>; })}
       </div>
     </div>

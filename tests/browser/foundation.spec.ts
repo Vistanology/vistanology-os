@@ -211,7 +211,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     if (!address) throw new Error('Link público ausente.');
     await visitor.goto(new URL(address, page.url()).href);
     await expect(visitor.getByRole('heading', { name: clinic.name })).toBeVisible();
-    await visitor.getByRole('button', { name: 'Particular', exact: true }).click();
+    await visitor.getByRole('button', { name: /^Particular Consulte/ }).click();
     await visitor.getByRole('button', { name: 'Continuar', exact: true }).click();
     await visitor.getByRole('button', { name: 'Particular · Avaliação inicial', exact: true }).click();
     await visitor.getByRole('button', { name: 'Continuar', exact: true }).click();

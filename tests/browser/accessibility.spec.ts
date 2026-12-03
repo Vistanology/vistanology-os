@@ -15,7 +15,7 @@ test('mantém o foco no seletor, devolve ao acionador e respeita movimento reduz
   const launcher = page.getByRole('region', { name: 'Aplicativos habilitados' });
   await launcher.getByLabel('Estabelecimento').selectOption({ label: demo.cali.name });
   await launcher.getByRole('button', { name: 'Vista Saúde Cali Saúde', exact: true }).click();
-  const trigger = page.getByRole('button', { name: 'Trocar estabelecimento', exact: true });
+  const trigger = page.getByRole('button', { name: 'Trocar estabelecimento · Cali Saúde', exact: true });
   await trigger.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Trocar estabelecimento' });

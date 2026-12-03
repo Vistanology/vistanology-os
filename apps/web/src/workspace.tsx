@@ -152,11 +152,11 @@ export function Workspace({ user, onLogout, onProfile }: {
     <div className={'workspace' + (section === 'organizations' && active && !subscription ? ' workspace-clinic' : ' workspace-os')}>
       <header className="workspace-header">
         {inClinic && <div className="clinical-identity"><button type="button" className="icon-button" aria-label="Voltar à central Vistanology OS" title="Vistanology OS" onClick={() => central('organizations')}><Grid2X2 size={20} /></button>
-          <img src="/vista-saude-mark.svg" alt="" /><div><span>Vista Saúde</span><button type="button" className="active-clinic-button" aria-label="Trocar estabelecimento" onClick={() => setSwitcher(true)}>{active.name}<ChevronDown size={15} /></button></div></div>}
+          <img src="/vista-saude-mark.svg" alt="" /><div><span>Vista Saúde</span><button type="button" className="active-clinic-button" aria-label={'Trocar estabelecimento · ' + active.name} onClick={() => setSwitcher(true)}>{active.name}<ChevronDown size={15} /></button></div></div>}
         {!inClinic && <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>}
         <div className="workspace-user">
           {inClinic && <button type="button" className="icon-button" aria-label="Notificações" onClick={() => { setNoticeOrg(active.id); central('notices'); }}><Bell size={19} /></button>}
-          <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary aria-label="Menu da conta"><span className="account-avatar">{greetingName(user.name).slice(0, 2).toUpperCase()}</span><span className="account-name">{user.name}</span></summary>
+          <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary aria-label={'Menu da conta · ' + user.name}><span className="account-avatar" aria-hidden="true">{greetingName(user.name).slice(0, 2).toUpperCase()}</span><span className="account-name">{user.name}</span></summary>
             <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
               <button type="button" onClick={() => central('home')}>Central Vistanology OS</button>
               {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => { if (confirmLeave()) setSubscription(active.id); }}>Assinatura e recuperação</button>}

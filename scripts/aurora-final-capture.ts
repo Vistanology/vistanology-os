@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, expect, type Cookie, type Locator, type Page } from '@playwright/test';
+import axe from 'axe-core';
 import { appConfig, localDirectory } from '../packages/foundation/src/config.js';
 import { demo, demoCredentials } from '../packages/foundation/src/seed.js';
 import { founderClinic, founderOwner } from './aurora-founder.js';
@@ -12,15 +13,26 @@ const origin = settings.APP_ORIGIN;
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const { password } = await demoCredentials(localDirectory(), false);
 const root = 'reports/v1.2-aurora-final';
+const manifesto = join(root, 'visual-matrix.json');
+const refresh = process.argv.includes('--refresh');
+const assistiveAudit = process.argv.includes('--accessibility');
+const scanOnly = process.argv.includes('--scan-only');
+const diagnostics = process.argv.includes('--diagnostics');
+if (scanOnly && !assistiveAudit) throw new Error('A varredura sem capturas requer --accessibility.');
+const refreshed = new Set(['dashboard', 'fila-profissional', 'financeiro', 'permissoes', 'auditoria']);
+const priority = new Set(['login', 'hub', 'seletor', 'agenda-dia', 'recepcao', 'ficha', 'finalizacao', 'financeiro', 'messenger', 'onboarding', 'agendamento-publico', 'control-center']);
 const scenarios = [
   { mobile: false, appearance: 'light' }, { mobile: false, appearance: 'night' },
   { mobile: true, appearance: 'light' }, { mobile: true, appearance: 'night' },
 ] as const;
 const sessions = new Map<string, Cookie[]>();
 const galleryClinician = { email: 'davi@vista-demo.test', role: 'Profissional de odontologia', patient: 'Paciente Sintético Cali 3' };
-const entries: { id: string; title: string; organization: string; role: string; file: string; appearance: string;
-  device: string; width: number; height: number; scale: number; capturedAt: string; state: string }[] = [];
+type Capture = { id: string; title: string; organization: string; role: string; file: string; appearance: string;
+  device: string; width: number; height: number; scale: number; capturedAt: string; state: string; applicationCommit?: string };
+const previous = refresh ? JSON.parse(await readFile(manifesto, 'utf8')) as { commit: string; entries: Capture[] } : undefined;
+const entries = previous?.entries.map(entry => ({ ...entry, applicationCommit: entry.applicationCommit ?? previous.commit })) ?? [] as Capture[];
 const gaps: { id: string; device: string; appearance: string }[] = [];
+const accessibility: { id: string; device: string; appearance: string; violations: { id: string; impact: string | null; nodes: number }[] }[] = [];
 const browser = await chromium.launch({ channel: 'msedge' });
 const bookingFile = join(localDirectory(), 'aurora-gallery-booking.txt');
 let managementUrl = await readFile(bookingFile, 'utf8').then(value => {
@@ -59,11 +71,11 @@ async function openClinic(page: Page, name: string) {
   const picker = launcher.getByLabel('Estabelecimento');
   if (await picker.count()) await picker.selectOption({ label: name });
   await button(launcher, 'Vista Saúde ' + name).click();
-  await expect(button(page, 'Trocar estabelecimento')).toBeVisible();
+  await expect(button(page, 'Trocar estabelecimento · ' + name)).toBeVisible();
 }
 
 async function reserveOnce(page: Page) {
-  await button(page, 'Particular').click();
+  await page.getByRole('button', { name: /^Particular Consulte/ }).click();
   await button(page, 'Continuar').click();
   await page.getByRole('button', { name: /^Particular · / }).first().click();
   await button(page, 'Continuar').click();
@@ -113,6 +125,7 @@ try {
     await expect(current).toBeVisible();
   } finally { await professional.close(); }
   for (const { mobile, appearance } of scenarios) {
+    if (diagnostics && appearance === 'night') continue;
     const device = mobile ? 'mobile' : 'desktop';
     const folder = device + '-' + (appearance === 'night' ? 'dark' : 'light');
     const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 };
@@ -128,10 +141,26 @@ try {
       try {
         await ready();
         await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);
+        if (assistiveAudit && priority.has(id)) {
+          if (!await page.evaluate(() => 'axe' in window)) await page.addScriptTag({ content: axe.source });
+          const violations = await page.evaluate(async () => {
+            const result = await (window as unknown as { axe: typeof axe }).axe.run({
+              runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
+            });
+            return result.violations.map(rule => ({ id: rule.id, impact: rule.impact ?? null, nodes: rule.nodes.length,
+              targets: rule.nodes.map(node => node.target.map(String).join(' ')) }));
+          });
+          if (diagnostics && violations.length) console.log(JSON.stringify({ id, device, violations }));
+          accessibility.push({ id, device, appearance, violations });
+        }
+        if (scanOnly || (refresh && !refreshed.has(id))) return;
         await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
         const file = folder + '/final-' + id + '.png';
         await page.screenshot({ path: join(root, file), fullPage, animations: 'disabled' });
-        entries.push({ id, title, organization, role, file, appearance, device, ...viewport, scale: 1, capturedAt: new Date().toISOString(), state });
+        const entry = { id, title, organization, role, file, appearance, device, ...viewport, scale: 1, capturedAt: new Date().toISOString(), state, applicationCommit: commit };
+        const existing = entries.findIndex(candidate => candidate.file === file);
+        if (existing >= 0) entries[existing] = entry;
+        else entries.push(entry);
         console.log(folder + ' ' + id);
       } catch (error) {
         gaps.push({ id, device, appearance });
@@ -151,9 +180,14 @@ try {
       await login(page, demo.professional.email);
       await capture('hub', 'Aurora Hub', 'Central pessoal e aplicativos permitidos', () => heading(page, 'Olá, Alex.').waitFor(), 'Proprietário e profissional', 'Vistanology OS');
       await openClinic(page, demo.cali.name);
-      await capture('dashboard', 'Painel da clínica', 'Indicadores operacionais', () => region(page, 'Hoje na clínica').waitFor());
+      await capture('dashboard', 'Painel da clínica', 'Indicadores preenchidos e próximos atendimentos carregados', async () => {
+        await expect(region(page, 'Hoje na clínica')).toBeVisible();
+        const upcoming = region(page, 'Próximos atendimentos');
+        await expect(upcoming.locator('.overview-visits li').first()).toBeVisible();
+        await expect(upcoming.getByRole('status')).toHaveCount(0);
+      });
       await capture('seletor', 'Seletor de estabelecimentos', 'Lista pesquisável de vínculos', async () => {
-        await button(page, 'Trocar estabelecimento').click();
+        await button(page, 'Trocar estabelecimento · ' + demo.cali.name).click();
         await page.getByRole('dialog', { name: 'Trocar estabelecimento' }).getByRole('searchbox').waitFor();
       }, 'Proprietário e profissional', demo.cali.name, false);
       if (await button(page, 'Fechar seletor').isVisible()) await button(page, 'Fechar seletor').click();
@@ -190,12 +224,19 @@ try {
         await page.getByRole('group', { name: 'Permissões delegáveis' }).waitFor();
       });
       await capture('relatorios', 'Relatórios mensais', 'Competências da clínica', () => module('Relatórios mensais', region(page, 'Relatórios mensais')));
-      await capture('auditoria', 'Auditoria da clínica', 'Histórico clínico autorizado', () => module('Auditoria', heading(page, 'Auditoria administrativa')));
+      await capture('auditoria', 'Auditoria da clínica', 'Histórico carregado com código original disponível', async () => {
+        await module('Auditoria', heading(page, 'Auditoria administrativa'));
+        await expect(page.getByRole('list', { name: 'Eventos de auditoria' }).getByRole('listitem').first()).toBeVisible();
+      });
 
       await context.clearCookies();
       await login(page, galleryClinician.email);
       await openClinic(page, demo.cali.name);
-      await capture('fila-profissional', 'Fila profissional', 'Minha estação de odontologia', () => region(page, 'Minha estação').waitFor(), galleryClinician.role);
+      await capture('fila-profissional', 'Fila profissional', 'Fila carregada da estação de odontologia', async () => {
+        const station = region(page, 'Minha estação');
+        await expect(station.getByRole('list', { name: 'Fila da recepção' }).getByRole('listitem').first()).toBeVisible();
+        await expect(station.getByText('Carregando fila…')).toHaveCount(0);
+      }, galleryClinician.role);
       await capture('atendimento', 'Atendimento em andamento', 'Consulta sintética iniciada', () => region(page, 'Atendimento em andamento').waitFor(), galleryClinician.role);
       await capture('finalizacao', 'Finalização', 'Etapa de planejamento do retorno', async () => {
         await button(region(page, 'Atendimento em andamento'), 'Finalizar atendimento').click();
@@ -227,7 +268,7 @@ try {
 
       await context.clearCookies();
       await page.goto(origin + '/agendar/' + demo.cali.slug);
-      await capture('agendamento-publico', 'Agendamento público', 'Escolha de modalidade', () => button(page, 'Particular').waitFor(), 'Visitante', demo.cali.name);
+      await capture('agendamento-publico', 'Agendamento público', 'Escolha de modalidade', () => page.getByRole('button', { name: /^Particular Consulte/ }).waitFor(), 'Visitante', demo.cali.name);
       await capture('gerenciar-reserva', 'Gerenciamento de reserva', 'Mesma reserva sintética nas quatro capturas', async () => {
         await page.goto(managementUrl!);
         await button(page, 'Atualizar reserva').waitFor();
@@ -237,6 +278,8 @@ try {
   }
 } finally {
   await browser.close();
-  await writeFile(join(root, 'visual-matrix.json'), JSON.stringify({ commit, browser: 'Microsoft Edge', scenarios, entries, gaps }, null, 2) + '\n');
+  if (!scanOnly) await writeFile(manifesto, JSON.stringify({ commit, browser: 'Microsoft Edge', scenarios, entries, gaps }, null, 2) + '\n');
+  if (assistiveAudit && !diagnostics) await writeFile(join(root, 'accessibility/axe-results.json'), JSON.stringify({ version: axe.version, checks: accessibility }, null, 2) + '\n');
 }
-if (gaps.length || entries.length !== 120) throw new Error('A matriz visual ainda contém lacunas. Veja visual-matrix.json.');
+if (gaps.length || (!scanOnly && entries.length !== 120)) throw new Error('A jornada de revisão ainda contém lacunas.');
+if (assistiveAudit && !diagnostics && accessibility.length !== priority.size * scenarios.length) throw new Error('A amostra automatizada de acessibilidade está incompleta.');

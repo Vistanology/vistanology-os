@@ -32,6 +32,7 @@
     "test:e2e": "node scripts/test-local.mjs e2e"
   },
   "overrides": {
+    "eslint": { "cross-spawn": "7.1.0" },
     "exceljs": {
       "uuid": "11.1.1"
     },
@@ -40,6 +41,7 @@
     }
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.11",
