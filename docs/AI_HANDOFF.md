@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## FIN-J — revisão local e pacote de evidências
+
+Use `reports/v1.2-aurora-final/CHECKPOINT.json` para o estado atual, `verification.md` para os resultados e `index.html` para a revisão comparável em Edge. `docs/GUIA_DO_FUNDADOR.md` reproduz os três perfis sem recriar o banco. A classificação permanece demonstração local até a avaliação do fundador, as verificações assistivas restantes e a consulta atualizada de advisories. Preserve o checkpoint e dirija a próxima etapa por `NEXT_STEPS.md`.
+
 ## FIN-I — revisão de engenharia
 
 As credenciais efetivas e as projeções do Hub conferiram no catálogo PostgreSQL. Nova regressão fecha SSE em suspensão e logout. O seletor ganhou fechamento nativo com Escape e retorno de foco, testados nos dois tamanhos de Edge. Reinício do worker e restauração ampliada comprovados. Consulte os relatórios `security/` e `accessibility/` para limites de dependências e tecnologia assistiva. Próximo FIN-J.

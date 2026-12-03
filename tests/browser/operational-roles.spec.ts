@@ -71,7 +71,8 @@ test('abre a operação em Edge com os privilégios de cada função', async ({ 
         await page.getByLabel('Senha', { exact: true }).fill(password);
         await page.getByRole('button', { name: 'Entrar', exact: true }).click();
         const launcher = page.getByRole('region', { name: 'Aplicativos habilitados' });
-        await expect(launcher.getByRole('button', { name: /Vista Saúde/ })).toBeVisible();
+        const vistaSaude = launcher.getByRole('button', { name: /^Vista Saúde / });
+        await expect(vistaSaude).toBeVisible();
         await expect(launcher.getByRole('button', { name: /Administração Vistanology/ })).toHaveCount(0);
         if (profile.role === 'finance') {
           await expect(launcher.getByRole('button', { name: /Recepção|Pacientes/ })).toHaveCount(0);
@@ -80,7 +81,7 @@ test('abre a operação em Edge com os privilégios de cada função', async ({ 
           await expect(page.getByText('Nenhuma obrigação encontrada. Revise os filtros.', { exact: true })).toBeVisible();
         } else {
           if (profile.role !== 'owner') await expect(launcher.getByRole('button', { name: /Financeiro/ })).toHaveCount(0);
-          await launcher.getByRole('button', { name: /Vista Saúde/ }).click();
+          await vistaSaude.click();
           if (profile.role === 'professional') {
             await expect(page.getByRole('region', { name: 'Minha estação', exact: true })).toBeVisible();
             await expect(page.getByText('Nenhum atendimento nesta seleção.', { exact: true })).toBeVisible();

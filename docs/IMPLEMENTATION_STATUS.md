@@ -1,3 +1,5 @@
+> Checkpoint 03/12/2026. FIN-J preparou a demonstração local, as quatro variantes de revisão visual e o pacote de evidências. Consulte o manifesto de checkpoint para o resultado das regressões e critérios pendentes de RC.
+
 > Checkpoint 03/12/2026. FIN-I executado localmente e documentado com limites de acessibilidade assistiva e advisories. FIN-J concentra regressão, demonstração e entrega de evidências.
 
 > Checkpoint 03/12/2026. FIN-H executou os quatro volumes em PostgreSQL isolado e comparou a nova política de leitura de pacientes. FIN-I segue com a verificação sistemática.

@@ -1,7 +1,7 @@
-# Próxima tarefa — FIN-J
+# Próxima tarefa — aceite da demonstração local
 
-FIN-F a FIN-I foram executados localmente. Consulte AI_HANDOFF.md, V1.2_ACCEPTANCE.md e os relatórios em reports/v1.2-aurora-final/.
+A demonstração e o pacote representam a entrega de FIN-F a FIN-J. Consulte AI_HANDOFF.md, V1.2_ACCEPTANCE.md e o manifesto em `reports/v1.2-aurora-final/CHECKPOINT.json`.
 
-Executar FIN-J com regressão no checkpoint, jornada do fundador, documentação, galeria Light/Night e pacote de evidências. Classificar a versão pelas verificações efetivamente concluídas.
+Revisar a galeria e percorrer os três perfis definidos em `GUIA_DO_FUNDADOR.md`. Registrar o aceite do fundador, completar a validação assistiva e repetir a verificação de dependências com advisories atualizados em ambiente autorizado. Usar os critérios de `V1.2_ACCEPTANCE.md` para reavaliar o RC local.
 
-Aurora permanece em implementação. A próxima galeria integral deverá comparar Light e Night sobre a mesma fotografia lógica dos dados sintéticos.
+A classificação atual é demonstração local da Aurora. A diretiva permanece no mesmo escopo até a conclusão do aceite.

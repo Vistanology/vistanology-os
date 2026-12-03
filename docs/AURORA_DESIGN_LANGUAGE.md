@@ -2,7 +2,7 @@
 
 ## Direção
 
-A OS reúne identidade pessoal e ambientes: céu, água, refração e natureza com desenho original. Vista Saúde usa densidade controlada, alta legibilidade e estados administrativos explícitos. Administração global e reserva pública ainda precisam de composições próprias.
+A OS reúne identidade pessoal e ambientes com desenho original. Vista Saúde usa densidade controlada, alta legibilidade e estados administrativos explícitos. O Control Center usa navegação e indicadores próprios. A reserva pública tem etapas e estados próprios. A [galeria da Aurora](../reports/v1.2-aurora-final/index.html) reúne essas composições nos dois temas.
 
 ## Implementado e revisto
 

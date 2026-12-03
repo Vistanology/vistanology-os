@@ -1,6 +1,8 @@
-# Demonstração Aurora em andamento
+# Demonstração Aurora
 
-Veja V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. Para cenário comparável: iniciar API/Vite com vista_dev e executar npx tsx scripts/aurora-verify-browser.ts. O cenário usa as datas originais 27 e 30/11/2026 e o Edge real, com dados sintéticos persistidos. V1.2 ainda não é release final.
+Use o [guia do fundador](GUIA_DO_FUNDADOR.md) e o [relatório de fechamento](../reports/v1.2-aurora-final/verification.md). `npm run db:demo` prepara a Clínica Primeiro Dia, atualiza o cenário sintético da Cali e disponibiliza a conta de Administração Vistanology. `npm run dev:local` inicia API, web e worker em modo de demonstração. A preparação preserva dados existentes.
+
+Com a clínica de primeiro dia ainda no onboarding e a fila sintética do dia disponível, execute `node --import tsx scripts/aurora-final-capture.ts` e depois `node --import tsx scripts/aurora-final-gallery.ts` para a revisão no Edge. O capturador prepara uma reserva pública e inicia uma consulta sintética de odontologia se necessário. A URL da reserva fica na pasta privada local. Para preservar a evidência entregue, execute os capturadores em uma cópia de trabalho dedicada.
 
 ---
 
@@ -8,7 +10,7 @@ Veja V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. Para cenário com
 
 Em um clone no Windows, execute `npm ci`, `npm run db:local`, `npm run db:migrate` e `npm run db:demo`. O último comando adiciona somente os registros identificados do cenário em `vista_dev`. Repetir o comando preserva os dados que já existem e adiciona o cenário referente à data atual quando pertinente.
 
-Execute a API e o worker em terminais separados. Para demonstrar a instalação da PWA, gere `npm run build` e use `npm run preview --workspace @vistanology/web`. Abra [Vista Saúde no ambiente local](http://127.0.0.1:5173).
+Use `npm run dev:local` para supervisionar os processos. Para demonstrar a instalação da PWA, siga o modo de preview do [Guia do fundador](GUIA_DO_FUNDADOR.md). Abra [Vista Saúde no ambiente local](http://127.0.0.1:5173).
 
 | Conta sintética | Jornada |
 |---|---|

@@ -1,5 +1,7 @@
 # Em desenvolvimento — V1.2 Aurora
 
+- FIN-F a FIN-J: polimento operacional, Control Center e navegação móvel, medição de desempenho em PostgreSQL isolado, melhoria da busca de pacientes, verificação de privilégios, regressão de revogação SSE, recuperação ampliada e experiência demonstrativa do fundador.
+
 - FIN-D parcial: shell Vistanology Control Center, agregados globais, auditoria da fila e visuais Light/Night; worker local retomado, fila vencida escoada. Avaliação final pendente.
 
 - FIN-C: central de configurações por permissão, navegação para módulos canônicos, categorias com rascunho e consulta/revisão concorrente sem descarte automático; guarda de saída e escrita; 30 E2E completos.

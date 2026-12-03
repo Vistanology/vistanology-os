@@ -68,6 +68,8 @@ A recepção oculta a fila anterior durante a troca de data, atualiza na reconex
 
 6/6 jornadas focadas Hub e Control Center e 3/3 PWA passaram após o polimento. Edge verificou dez larguras entre 320 e 2560 px. A prova PWA verificou foco no login e ausência de rolagem global na agenda, recepção, financeiro e Messenger. A jornada comercial criou uma organização sintética, confirmou a ativação, pesquisou o evento pelo nome da organização e revelou seu código técnico. Há duas capturas novas `fin-g-auditoria.png`.
 
+Lint, tipos, build e db:check aprovados. O build passou a alertar para o JS principal de 500,85 kB minificado (136,29 kB gzip), registrado para avaliação em FIN-H. Teclado virtual físico e leitores de tela não foram medidos nesta rodada.
+
 ## FIN-H — laboratório de desempenho
 
 API compilada, quatro volumes em bases exclusivas e 32 amostras por operação com quatro clientes. As duas rodadas registraram zero erros HTTP. O p95 da busca em 50 mil pacientes caiu de 11.197 ms para 36 ms após a migration 0055. A agenda semanal permaneceu acima de 1,6 s nessa carga exploratória. Os planos sob `vista_app` confirmaram os mesmos IDs e ordem. O JavaScript inicial do shell caiu de 500,85 para 273,72 kB com carregamento tardio do workspace.
@@ -78,4 +80,14 @@ Passaram 45/45 testes unitários e de integração, 3/3 PWA, lint, typecheck, bu
 
 A regressão nova de SSE passou isolada, seguida de 46/46 testes da suíte unitária e de integração. A nova jornada de teclado passou em Edge desktop e mobile após a correção no seletor. Lint, typecheck, build, db:check e restauração ampliada passaram. O catálogo de PostgreSQL confirmou os privilégios esperados e 63 tabelas FORCE RLS. O worker supervisionado reiniciou após saída forçada e encerrou com os demais processos ao interromper o supervisor. Achados e cobertura em `security/README.md` e `accessibility/README.md`.
 
-Lint, tipos, build e db:check aprovados. O build passou a alertar para o JS principal de 500,85 kB minificado (136,29 kB gzip), registrado para avaliação em FIN-H. Teclado virtual físico e leitores de tela não foram medidos nesta rodada.
+## FIN-J — regressão, demonstração e galeria
+
+Em 03/12/2026, a primeira rodada integral passou em 36 de 38 jornadas. As duas falhas vinham da mesma busca de cartão no teste por cargos, após o polimento ter acrescentado Vista Saúde também aos aplicativos auxiliares. O teste passou a selecionar o cartão principal pelo início do nome acessível, mantendo as asserções e as permissões. Na repetição integral, 38/38 jornadas passaram em 3,7 min, com 19 desktop e 19 mobile no Microsoft Edge. A suíte unitária e de integração passou com 46 casos. A suíte PWA passou 3/3 em 16,2 s. Lint, typecheck, build e conferência de migrations passaram.
+
+O comando `npm run db:demo` criou a Clínica Primeiro Dia para uma proprietária sintética verificada. A repetição manteve o cadastro. As capturas confirmaram acesso à primeira etapa do onboarding, à operação da Cali Saúde, à administração global e ao gerenciamento de uma reserva pública preparada uma vez para as quatro variantes. O histórico de atendimento anterior foi preservado e a galeria usou uma consulta sintética do dentista Davi. A demonstração em três perfis e o roteiro de cinco minutos detalham a preparação em `docs/GUIA_DO_FUNDADOR.md`.
+
+`visual-matrix.json` registra 120 capturas, 30 superfícies em Light e Night, desktop 1440 × 900 e mobile 390 × 844 CSS px, escala 1. A galeria foi carregada como arquivo local no Edge. Ampliação, filtro por dispositivo, navegação de comparação e integridade dos PNGs passaram. Estados temporais de fila e histórico podem avançar durante a navegação. As quatro variantes usam a mesma reserva, atendimento e dados sintéticos de referência. A captura identifica o commit da aplicação exibida.
+
+A restauração final em uma base separada preservou 5 organizações, 31 pacientes, 222 agendamentos, 12 obrigações, 15 vínculos, 5 direitos de produto, 14 avisos, 4 notificações de recepção, 187 eventos, 56 migrations e 63 tabelas FORCE RLS. O acesso da recepção ao próprio estabelecimento funcionou e o escopo cruzado e o contexto ausente retornaram vazio. A leitura de `vista_dev` registrou 125 futuros, zero prontos, zero atrasados e zero falhas. Dump e hash ficaram no ambiente privado.
+
+Classificação do lote: demonstração local. Permanecem a revisão do fundador, o resultado atualizado de dependências e o alcance assistivo descrito nos relatórios. O pacote é portátil e contém somente dados de demonstração.

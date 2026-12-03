@@ -1,5 +1,7 @@
 # Matriz de rastreabilidade
 
+O relatório de fechamento vincula a regressão, a matriz de 30 superfícies, o guia de demonstração, os quatro cenários de desempenho e as provas de isolamento aos lotes FIN-F a FIN-J. Consulte [aceite do checkpoint](../reports/v1.2-aurora-final/acceptance.md) e [manifesto visual](../reports/v1.2-aurora-final/visual-matrix.json).
+
 A V1.2 possui [aceite progressivo](V1.2_ACCEPTANCE.md) e [matriz Aurora](V1.2_REQUIREMENTS_TRACEABILITY.md); a diretiva integral permanece em V1.2_AURORA_DIRECTIVE.md. Estados históricos de cobertura agrupada não substituem aceite individual.
 
 Auditoria metodológica da finalização: [relatório](../reports/v1.2-aurora-final/requirements-methodology.json). As2242 linhas incluem2035 MP e207 ORD; o baseline anterior contava somenteMP. São referências de origem, incluindo títulos, instruções e futuro, não2242 funcionalidades independentes. As134 descrições repetidas são candidatas a conciliação, sem exclusão automática. Estados históricos foram preservados; o aceite FIN-A–J exige evidência específica.

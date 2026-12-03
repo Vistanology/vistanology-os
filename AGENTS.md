@@ -13,3 +13,5 @@ Use dados sintéticos. Guarde dados privados e segredos fora do OneDrive. Instal
 V1.2 em implementação: leia docs/V1.2_AURORA_DIRECTIVE.md, docs/V1.2_ACCEPTANCE.md e reports/v1.2-aurora/verification.md. Preserve o checkpoint 0342cb3, a galeria anterior e seus ZIPs. Execute testes que usam vista_test/portas 3001 e 5173 em série. Nunca declare Aurora concluída só com o shell/agenda.
 
 A ordem vigente é docs/V1.2_AURORA_FINALIZATION_ORDER.md, preservada integralmente. Finalize Aurora sem iniciar outra versão: público → pacientes → configurações → administração → Hub → polimento → performance → auditoria → RC. Registre evidências focadas por lote em reports/v1.2-aurora-final; regenere a galeria integral apenas no fechamento. Checkpoints anteriores e seus ZIPs são imutáveis. Requisitos obrigatórios pendentes impedem classificar RC local.
+
+O fechamento FIN-F a FIN-J segue `docs/V1.2_AURORA_CLOSING_DIRECTIVE.md`. Use `docs/GUIA_DO_FUNDADOR.md` para a preparação demonstrativa aditiva. A classificação corrente e os resultados reproduzíveis estão em `reports/v1.2-aurora-final/CHECKPOINT.json`.

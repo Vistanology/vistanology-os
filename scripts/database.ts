@@ -2,6 +2,7 @@ import { appConfig, connect, createAuth, databaseConfig, localDirectory } from '
 import { runMigrations } from '../packages/foundation/src/migration.js';
 import { seedFullDemo } from '../packages/foundation/src/demo-scenario.js';
 import { demo, demoCredentials, seedDemo } from '../packages/foundation/src/seed.js';
+import { founderOwner, seedFounder } from './aurora-founder.js';
 
 const command = process.argv[2];
 const isTest = process.argv.includes('--test');
@@ -24,6 +25,8 @@ try {
       if (command === 'demo') {
         if (new URL(settings.DATABASE_URL).pathname !== '/vista_dev') throw new Error('O cenário completo precisa de vista_dev.');
         await seedFullDemo(admin.db, auth, password);
+        const created = await seedFounder(admin.db, app.db, auth, password);
+        console.log((created ? 'Clínica vazia criada para ' : 'Clínica previamente criada para ') + founderOwner.email);
       } else await seedDemo(admin.db, auth, password);
       console.log('Contas demonstrativas: ' + [demo.professional.email, demo.receptionist.email, demo.operator.email].join(', '));
       console.log('A senha sintética está em ' + file);

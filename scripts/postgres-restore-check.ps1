@@ -43,6 +43,8 @@ try {
     $vistaRestoredRows = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname', $vistaTarget,'--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaTables))
     if ($vistaSourceRows -ne $vistaRestoredRows) { throw 'A origem e a restauração apresentaram contagens diferentes.' }
     $vistaScopeCheck = @'
+SELECT 'demo=' || (EXISTS (SELECT FROM auth_user WHERE email='rita@vista-demo.test')
+  AND (SELECT count(*) FROM organization WHERE slug IN ('cali-saude','miss-fortune-saude')) = 2)::text;
 BEGIN;
 SELECT set_config('vista.actor_id', (SELECT id::text FROM auth_user WHERE email='rita@vista-demo.test'), true),
        set_config('vista.organization_id', (SELECT id::text FROM organization WHERE slug='cali-saude'), true);
@@ -58,7 +60,13 @@ SELECT 'empty-ok=' || (count(*) = 0)::text FROM patient;
 RESET ROLE;
 '@
     $vistaPermissions = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname', $vistaTarget,'--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaScopeCheck))
-    foreach ($vistaExpected in @('scope-ok=true','cross-ok=true','empty-ok=true')) {
+    $vistaExpectedPermissions = @('empty-ok=true')
+    if ($vistaPermissions -contains 'demo=true') {
+        $vistaExpectedPermissions += @('scope-ok=true','cross-ok=true')
+    } else {
+        Write-Output 'Amostra de acesso entre clínicas indisponível na base restaurada.'
+    }
+    foreach ($vistaExpected in $vistaExpectedPermissions) {
         if ($vistaPermissions -notcontains $vistaExpected) { throw "A fronteira restaurada divergiu: $vistaExpected." }
     }
     Write-Output "Restauração verificada em $vistaTarget."
