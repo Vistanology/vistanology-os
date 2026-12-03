@@ -92,7 +92,13 @@ export function PlatformPanel() {
     const price = (key: string) => currencyInput(data.get(key)) ?? 0;
     if (action === 'organization-new') {
       if (await change({ name: string('name'), slug: string('slug'), ownerEmail: string('ownerEmail'),
-        category: string('category'), timeZone: string('timeZone') }, true)) { form.reset(); setEdit(null); setCommercialTab('contracts'); }
+        category: string('category'), timeZone: string('timeZone') }, true)) {
+        form.reset();
+        const disclosure = form.closest('details');
+        if (disclosure) disclosure.open = false;
+        setEdit(null);
+        setCommercialTab('contracts');
+      }
     } else if (action === 'organization') {
       await change({ type: action, status: string('status'), category: string('category') });
     } else if (action === 'limits') {
@@ -124,7 +130,7 @@ export function PlatformPanel() {
       <div><strong>{summary.queue.leased}</strong><span>Em processamento</span></div>
       <div><strong>{summary.queue.failed}</strong><span>Falhas definitivas</span></div>
     </div>}
-    <details><summary>Novo estabelecimento</summary>
+    <details className="platform-create"><summary>Novo estabelecimento</summary>
       <form className="clinic-form" onSubmit={(event) => void submit(event, 'organization-new')}>
         <label>Nome do estabelecimento<input name="name" required minLength={2} maxLength={120} /></label>
         <label>Identificador público<input name="slug" required minLength={3} maxLength={60} pattern={'[a-z0-9]+(?:-[a-z0-9]+)*'} /></label>
@@ -137,7 +143,7 @@ export function PlatformPanel() {
       </form>
     </details>
     <p className="notice">Integrações externas em simulação local. Processado não significa entregue a um destinatário real.{summary?.queue.oldestDueAt && <> Evento disponível mais antigo: {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(summary.queue.oldestDueAt))}.</>}</p>
-    <div className="platform-workspace"><aside className="platform-directory"><label>Buscar estabelecimento<input type="search" value={filter} onChange={(event) => { setFilter(event.target.value); setDirectoryPage(1); }} /></label>
+    <div className="platform-workspace"><aside className="platform-directory"><label className="platform-directory-search">Buscar estabelecimento<input type="search" value={filter} onChange={(event) => { setFilter(event.target.value); setDirectoryPage(1); }} /></label>
     {summary?.truncated && <p className="notice">Exibindo até 500 estabelecimentos. Use o nome ou identificador público para encontrar os demais.</p>}
     <ul className="organization-list">
       {summary?.organizations.slice((directoryPage - 1) * 20, directoryPage * 20)
@@ -154,7 +160,10 @@ export function PlatformPanel() {
     </div>}</aside>
     {!selected && <div className="platform-empty"><h2>Gestão da plataforma</h2><p>Busque e selecione um estabelecimento para administrar seus produtos, contratos e suporte.</p></div>}
     {organization && detail && <section className="clinic-section" aria-label="Dados comerciais" key={organization.id}>
-      <h2>{organization.name}</h2>
+      <header className="platform-selection">
+        <h2>{organization.name}</h2>
+        <p>{categoryNames[organization.category]} · {statuses[organization.status]} · {organization.slug}</p>
+      </header>
       <nav className="module-tabs" aria-label="Gestão comercial">{([['profile', 'Cadastro e recursos'], ['contracts', 'Contratos'], ['payments', 'Pagamentos'], ['support', 'Suporte']] as const).map(([id, label]) => <button type="button" key={id} aria-pressed={commercialTab === id} onClick={() => setCommercialTab(id)}>{label}</button>)}</nav>
       {commercialTab === 'profile' && <div className="commercial-pane"><form className="clinic-form" onSubmit={(event) => void submit(event, 'organization')}>
         <Categories selected={organization.category} />

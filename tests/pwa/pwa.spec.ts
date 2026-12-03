@@ -48,8 +48,8 @@ test('instala arquivos estáticos, controla a atualização e mantém a API fora
   } finally { await context.setOffline(false); }
 });
 
-test('mantém acesso por teclado e layout sem rolagem horizontal nas nove larguras', async ({ page }) => {
-  const widths = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
+test('mantém acesso por teclado e layout sem rolagem horizontal nas dez larguras', async ({ page }) => {
+  const widths = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560];
   const noOverflow = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
@@ -85,6 +85,23 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas nove largur
     await page.setViewportSize({ width, height: 900 });
     await noOverflow();
     if ([320, 390, 1440, 1920].includes(width)) await page.screenshot({ path: join('reports', 'phase-11', 'clinica-' + width + '.png'), fullPage: true });
+  }
+  for (const appearance of ['light', 'night'] as const) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const account = page.getByLabel('Menu da conta', { exact: true });
+    await account.click();
+    await page.getByRole('combobox', { name: 'Aparência', exact: true }).selectOption(appearance);
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);
+    await account.click();
+    for (const [module, region] of [['Recepção', 'Recepção'], ['Financeiro', 'Financeiro'], ['Chat interno', 'Chat interno']] as const) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.getByRole('navigation', { name: 'Operação da clínica', exact: true }).getByRole('button', { name: module, exact: true }).click();
+      await expect(page.getByRole('region', { name: region, exact: true })).toBeVisible();
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await noOverflow();
+      }
+    }
   }
   const menu = page.getByRole('button', { name: 'Mais', exact: true });
   if (await menu.isVisible()) await menu.click();

@@ -26,6 +26,12 @@ test('reúne contextos pessoais e mostra apenas aplicativos autorizados', async 
   await expect(page.getByRole('heading', { name: 'Olá, Alex.' })).toBeVisible();
   const launcher = page.getByRole('region', { name: 'Aplicativos habilitados' });
   await expect(launcher).toContainText('Vista Saúde');
+  const viewport = page.viewportSize()!;
+  for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Hub a ' + width + ' px').toBe(true);
+  }
+  await page.setViewportSize(viewport);
   await expect(launcher.getByLabel('Estabelecimento')).toHaveCount(1);
   await launcher.getByLabel('Estabelecimento').selectOption({ label: 'Cali Saúde' });
   await expect(launcher.getByRole('button', { name: 'Pacientes', exact: false })).toBeVisible();

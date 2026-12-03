@@ -95,7 +95,7 @@ export function HubHome({ user, organizations, operator, recent, busy, onOpen, o
     <div className="hub-summary" aria-label="Resumo pessoal">
       <div><Building2 aria-hidden="true" /><strong>{available.length}</strong><span>Estabelecimentos disponíveis</span></div>
       <div><Bell aria-hidden="true" /><strong>{feed?.unread ?? '—'}</strong><span>Notificações não lidas</span></div>
-      <div><LayoutGrid aria-hidden="true" /><strong>{currentModules.length + (selected && access ? 1 : 0) + (operator ? 1 : 0)}</strong><span>Destinos habilitados no contexto</span></div>
+      <div><LayoutGrid aria-hidden="true" /><strong>{selected && !access ? '—' : currentModules.length + (selected ? 1 : 0) + (operator ? 1 : 0)}</strong><span>Atalhos disponíveis</span></div>
     </div>
     {error && <p role="alert" className="error">{error} <button type="button" onClick={() => { setError(''); setVersion(value => value + 1); }}>Atualizar</button></p>}
     <section className="hub-launcher" aria-label="Aplicativos habilitados"><div className="hub-section-title"><div><p className="eyebrow">Seu ambiente</p><h2>Aplicativos</h2></div>
@@ -108,7 +108,7 @@ export function HubHome({ user, organizations, operator, recent, busy, onOpen, o
           <span className="hub-app-icon"><img src="/vista-saude-mark.svg" alt="" /></span><strong>Vista Saúde</strong><small>{selected.name}</small><ArrowRight aria-hidden="true" size={18} /></button>}
         {selected && !access && <p role="status">Conferindo permissões de {selected.name}…</p>}
         {selected && currentModules.map(({ mode, label, icon: Icon }) => <button key={mode} type="button" className="hub-app" disabled={busy}
-          onClick={() => open(selected, { mode, resource: '' })}><Icon aria-hidden="true" /><strong>{label}</strong><small>{selected.name}</small></button>)}
+          onClick={() => open(selected, { mode, resource: '' })}><Icon aria-hidden="true" /><strong>{label}</strong><small>Vista Saúde · {selected.name}</small></button>)}
         {operator && <button type="button" className="hub-app" aria-label="Abrir Administração Vistanology" onClick={() => onSection('platform')}><Shield aria-hidden="true" />
           <strong>Administração Vistanology</strong><small>Acesso global autorizado</small></button>}
       </div>

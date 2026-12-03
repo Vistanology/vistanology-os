@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## FIN-G — acabamento visual
+
+Control Center com controles de rolagem no mobile, identificação do estabelecimento no painel e auditoria com nomes legíveis e código original expansível. A navegação pessoal mantém a aba atual visível. O Hub distingue os atalhos de módulos do Vista Saúde. Edge e PWA passaram em dez larguras, com as limitações de emulação registradas no relatório. Próximo FIN-H, com build compilado e banco exclusivo.
+
 ## FIN-F — revisão operacional
 
 A fila esconde os dados e ações anteriores ao trocar de data, atualiza na reconexão SSE e o dashboard descarta leituras antigas. O onboarding mostra as seis etapas e oferece os próximos passos ao concluir. A revisão por cargo em Edge e o fluxo integral de clínica foram repetidos nos dois tamanhos. Consulte o log de FIN-F e a matriz de aceite. Próximo lote FIN-G.

@@ -63,3 +63,9 @@ O novo executor protege as suítes npm com uma reserva TCP exclusiva no loopback
 45/45 unitários e integração, 3/3 PWA, lint, typecheck, build e verificação de migrations aprovados. Restauração separada com 55 migrations e 63 tabelas FORCE RLS. Na rodada expandida passaram as 34 jornadas anteriores e falhou a nova fixture em dois tamanhos. Após corrigir a fixture e aguardar o conteúdo carregado nas capturas, as duas jornadas por cargos passaram. O percurso de onboarding e recepção corrigido também foi repetido com sucesso nos dois tamanhos. FIN-J repetirá tudo sobre o mesmo checkpoint.
 
 A recepção oculta a fila anterior durante a troca de data, atualiza na reconexão e o dashboard descarta respostas antigas. A implantação ganhou indicador das seis etapas, foco no título e atalhos reais ao concluir. Oito evidências focadas em `fin-f-*.png`. Situações exercitadas, detalhes e falhas intermediárias em `docs/development-log/2026-12-03-aurora-fin-f.md`.
+
+## FIN-G — acabamento visual
+
+6/6 jornadas focadas Hub e Control Center e 3/3 PWA passaram após o polimento. Edge verificou dez larguras entre 320 e 2560 px. A prova PWA verificou foco no login e ausência de rolagem global na agenda, recepção, financeiro e Messenger. A jornada comercial criou uma organização sintética, confirmou a ativação, pesquisou o evento pelo nome da organização e revelou seu código técnico. Há duas capturas novas `fin-g-auditoria.png`.
+
+Lint, tipos, build e db:check aprovados. O build passou a alertar para o JS principal de 500,85 kB minificado (136,29 kB gzip), registrado para avaliação em FIN-H. Teclado virtual físico e leitores de tela não foram medidos nesta rodada.

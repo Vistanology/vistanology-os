@@ -31,6 +31,7 @@ export function Workspace({ user, onLogout, onProfile }: {
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
   const openRequest = useRef<AbortController | null>(null);
+  const personalNav = useRef<HTMLElement>(null);
   useEffect(() => () => openRequest.current?.abort(), []);
   const [organizations, setOrganizations] = useState<Organization[] | null>(null);
   const [organizationSearch, setOrganizationSearch] = useState('');
@@ -129,6 +130,15 @@ export function Workspace({ user, onLogout, onProfile }: {
   }
 
   const inClinic = section === 'organizations' && active !== null && !subscription;
+  useEffect(() => {
+    const navigation = personalNav.current;
+    const current = navigation?.querySelector<HTMLButtonElement>('[aria-current="page"]');
+    if (!navigation || !current || navigation.scrollWidth <= navigation.clientWidth) return;
+    const edge = navigation.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    if (item.right > edge.right - 18) navigation.scrollLeft += item.right - edge.right + 18;
+    else if (item.left < edge.left) navigation.scrollLeft += item.left - edge.left;
+  }, [section, inClinic, operator]);
   const matchingOrganizations = organizations?.filter(entry =>
     (entry.name + ' ' + entry.slug + ' ' + entry.roles.join(' ')).toLocaleLowerCase('pt-BR').includes(organizationSearch.trim().toLocaleLowerCase('pt-BR'))) ?? [];
   function central(next: typeof section) {
@@ -155,7 +165,7 @@ export function Workspace({ user, onLogout, onProfile }: {
           </details>
         </div>
       </header>
-      {!inClinic && <nav className="workspace-navigation" aria-label="Central pessoal">
+      {!inClinic && <nav ref={personalNav} className="workspace-navigation" aria-label="Central pessoal">
         {sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
           onClick={() => central(id)} disabled={busy}>{label}</button>)}
       </nav>}

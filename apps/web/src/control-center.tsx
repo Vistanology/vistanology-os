@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { request } from './api.js';
 import { PlatformPanel } from './platform.js';
 
@@ -14,6 +15,16 @@ type Row = { id: string; organizationName: string; label: string; product: strin
 type List = { items: Row[]; pageInfo: { page: number; matched: number; hasNext: boolean } };
 const names: Record<Section, string> = { overview: 'Visão geral', organizations: 'Organizações', products: 'Produtos', contracts: 'Contratos', payments: 'Pagamentos administrativos', support: 'Suporte', events: 'Eventos operacionais', audit: 'Auditoria' };
 const money = (cents: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+const auditLabels: Record<string, string> = {
+  'platform.organization.created': 'Estabelecimento criado',
+  'platform.organization': 'Situação ou categoria atualizada',
+  'platform.limits': 'Limites comerciais atualizados',
+  'platform.feature': 'Recurso do produto atualizado',
+  'platform.contract': 'Contrato salvo',
+  'platform.payment': 'Pagamento registrado',
+  'platform.support': 'Solicitação de suporte atualizada',
+};
+const formatInstant = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 export function ControlCenter() {
   const [section, setSection] = useState<Section>('overview');
@@ -24,6 +35,7 @@ export function ControlCenter() {
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const navigation = useRef<HTMLElement>(null);
   useEffect(() => {
     if (section !== 'overview' && section !== 'products' && section !== 'events') return;
     const control = new AbortController();
@@ -43,9 +55,20 @@ export function ControlCenter() {
   const queue = overview?.queue;
   return <div className="control-center">
     <header className="control-header"><p>Vistanology OS / Operação global</p><h1>Vistanology Control Center</h1><span>Administração comercial e operacional da plataforma</span></header>
-    <nav aria-label="Navegação do Control Center" className="control-nav">{(Object.keys(names) as Section[]).map(item =>
-      <button key={item} type="button" aria-current={section === item ? 'page' : undefined} onClick={() => { setSection(item); setPage(1); setApplied(''); setError(''); }}>{names[item]}</button>)}</nav>
+    <div className="control-navigation">
+      <button type="button" className="icon-button control-nav-arrow" aria-label="Mostrar seções anteriores"
+        onClick={() => navigation.current?.scrollBy({ left: -200 })}><ChevronLeft aria-hidden="true" size={18} /></button>
+      <nav ref={navigation} aria-label="Navegação do Control Center" className="control-nav">{(Object.keys(names) as Section[]).map(item =>
+        <button key={item} type="button" aria-current={section === item ? 'page' : undefined} onClick={() => {
+          if (section === item) return;
+          setSection(item); setList(null); setPage(1); setSearch(''); setApplied(''); setError('');
+        }}>{names[item]}</button>)}</nav>
+      <button type="button" className="icon-button control-nav-arrow" aria-label="Mostrar próximas seções"
+        onClick={() => navigation.current?.scrollBy({ left: 200 })}><ChevronRight aria-hidden="true" size={18} /></button>
+    </div>
     {error && <p role="alert" className="error">{error} <button type="button" onClick={() => { setError(''); setRevision(n => n + 1); }}>Tentar novamente</button></p>}
+    {!overview && !error && (section === 'overview' || section === 'products' || section === 'events') &&
+      <p role="status" className="control-content">Carregando indicadores…</p>}
     {section === 'overview' && overview && <section aria-label="Visão geral da plataforma" className="control-content">
       <h2>Estado da plataforma</h2><p>Indicadores calculados em {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(overview.capturedAt))}.</p>
       <div className="control-metrics">{[
@@ -67,9 +90,21 @@ export function ControlCenter() {
       <button type="button" className="secondary" onClick={() => setRevision(n => n + 1)}>Atualizar indicadores</button></section>}
     {section === 'organizations' && <section className="control-content" aria-label="Gestão de organizações"><PlatformPanel /></section>}
     {['contracts', 'payments', 'support', 'audit'].includes(section) && <section className="control-content" aria-label={names[section]}><h2>{names[section]}</h2>
-      <form onSubmit={event => { event.preventDefault(); setApplied(search.trim()); setPage(1); }}><label>Buscar registros<input value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label><button type="submit">Buscar</button></form>
+      <form className="control-search" onSubmit={event => { event.preventDefault(); setApplied(search.trim()); setPage(1); setError(''); setRevision(n => n + 1); }}>
+        <label>Buscar registros<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label>
+        <button className="primary" type="submit">Buscar</button>
+      </form>
       {!list && !error && <p role="status">Carregando registros…</p>}
-      {list && <><p>{list.pageInfo.matched} registros nesta seleção.</p><ul className="organization-list">{list.items.map(item => <li key={item.id}><div><strong>{item.label}</strong><span>{item.organizationName} · {item.product ?? item.status}</span><span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(item.at))}{item.amountCents === null ? '' : ' · ' + money(item.amountCents)}</span></div></li>)}</ul>
+      {list && <><p>{list.pageInfo.matched} registros nesta seleção.</p>
+        <ul className={section === 'audit' ? 'organization-list control-audit' : 'organization-list'}>
+          {list.items.map(item => <li key={item.id}><div>
+            <strong>{section === 'audit' ? auditLabels[item.label] ?? 'Operação administrativa registrada' : item.label}</strong>
+            <span>{item.organizationName}{section === 'audit' ? '' : ' · ' + (item.product ?? item.status)}</span>
+            <time dateTime={item.at}>{formatInstant.format(new Date(item.at))}</time>
+            {item.amountCents !== null && <span>{money(item.amountCents)}</span>}
+            {section === 'audit' && <details><summary>Detalhes técnicos</summary><code>{item.label}</code></details>}
+          </div></li>)}
+        </ul>
         {list.items.length === 0 && <p>Nenhum registro encontrado.</p>}<div className="clinic-actions"><span>Página {page}</span>{page > 1 && <button type="button" onClick={() => setPage(n => n - 1)}>Anterior</button>}{list.pageInfo.hasNext && <button type="button" onClick={() => setPage(n => n + 1)}>Próxima</button>}</div></>}
     </section>}
   </div>;

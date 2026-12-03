@@ -62,7 +62,7 @@
   .workspace-os .workspace-navigation { display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:8px; padding:5px 14px 6px;
     white-space:nowrap; scrollbar-width:thin; scrollbar-color:var(--action-text) var(--surface-tint); scroll-snap-type:x proximity; }
   .workspace-os .workspace-navigation button { flex:0 0 auto; scroll-snap-align:start; min-height:42px; padding:8px 11px; font-size:.82rem; }
-  .workspace-os .workspace-navigation::after { content:""; position:sticky; right:-14px; flex:0 0 18px; margin-left:-18px;
+  .workspace-os .workspace-navigation::after { content:""; position:sticky; right:-14px; flex:0 0 18px;
     background:linear-gradient(90deg,transparent,var(--surface)); pointer-events:none; }
   .workspace-nav-hint { display:block; padding:3px 18px 0; background:var(--surface); color:var(--text-secondary); text-align:right; font-size:.65rem; }
   .aurora-hub { gap:16px; }.hub-hero { min-height:200px; padding:24px 20px; border-radius:16px; }
