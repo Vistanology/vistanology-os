@@ -8,7 +8,6 @@
 .hub-hero h1 { margin:0 0 8px; font-size:clamp(2rem,4vw,3.2rem); line-height:1.08; color:#fff; }
 .hub-hero p:not(.eyebrow) { margin:0 0 20px; font-size:1.12rem; color:#e2f4f7; }
 .hub-hero span { font-size:.85rem; color:#d0eaf0; }
-.hub-hero img { position:relative; z-index:1; width:185px; max-width:28%; filter:drop-shadow(0 14px 25px #062a45a3); }
 .hub-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .hub-summary > div { display:grid; grid-template-columns:28px 1fr; align-items:center; gap:4px 10px; padding:18px 20px;
   border:1px solid var(--line); border-radius:13px; background:var(--surface-glass); }
@@ -67,7 +66,6 @@
   .workspace-nav-hint { display:block; padding:3px 18px 0; background:var(--surface); color:var(--text-secondary); text-align:right; font-size:.65rem; }
   .aurora-hub { gap:16px; }.hub-hero { min-height:200px; padding:24px 20px; border-radius:16px; }
   .hub-hero h1 { font-size:2.05rem; }.hub-hero p:not(.eyebrow) { font-size:.93rem; max-width:250px; }
-  .hub-hero img { width:105px; max-width:30%; align-self:flex-start; margin-top:8px; }
   .hub-summary { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }.hub-summary > div { display:block; padding:11px 9px; text-align:center; }
   .hub-summary svg { width:18px; height:18px; display:block; margin:0 auto 6px; }.hub-summary strong { display:block; font-size:1.1rem; }
   .hub-summary span { display:block; margin-top:4px; font-size:.66rem; line-height:1.2; }
@@ -80,5 +78,5 @@
   .hub-directory-tools { display:grid; }.hub-directory-tools label { width:100%; }
   .hub-notices-page { padding:18px; }.hub-notice-filters { display:grid; }.hub-notice-list li { align-items:start; flex-direction:column; }
 }
-@media(max-width:360px) { .hub-hero img { width:70px; }.hub-summary span { font-size:.6rem; }.hub-app-grid { grid-template-columns:1fr 1fr; } }
+@media(max-width:360px) { .hub-summary span { font-size:.6rem; }.hub-app-grid { grid-template-columns:1fr 1fr; } }
 @media(min-width:761px) { .workspace-nav-hint { display:none; } }

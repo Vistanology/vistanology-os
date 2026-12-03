@@ -90,8 +90,7 @@ export function HubHome({ user, organizations, operator, recent, busy, onOpen, o
   return <div className="aurora-hub">
     <header className="hub-hero"><div><p className="eyebrow">Vistanology OS · Aurora Hub</p>
       <h1>Olá, {greetingName(user.name)}.</h1><p>Seu trabalho, seus estabelecimentos e o que vem a seguir.</p>
-      <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</span></div>
-      <img src="/aurora-symbol.svg" alt="" aria-hidden="true" /></header>
+      <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</span></div></header>
     <div className="hub-summary" aria-label="Resumo pessoal">
       <div><Building2 aria-hidden="true" /><strong>{available.length}</strong><span>Estabelecimentos disponíveis</span></div>
       <div><Bell aria-hidden="true" /><strong>{feed?.unread ?? '—'}</strong><span>Notificações não lidas</span></div>

@@ -13,6 +13,7 @@ import { Inbox } from './invitations.js';
 import { ClinicSwitcher } from './clinic-switcher.js';
 import { greetingName } from './greeting.js';
 import { AppearancePreference } from './appearance.js';
+import { AeroAtmosphere, AeroLab } from './aero-lab.js';
 import { Bell, ChevronDown, Grid2X2 } from 'lucide-react';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
@@ -22,6 +23,8 @@ export function Workspace({ user, onLogout, onProfile }: {
   user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
 }) {
   const [switcher, setSwitcher] = useState(false);
+  const [aeroLab, setAeroLab] = useState(false);
+  const accountTrigger = useRef<HTMLElement>(null);
   const [unsaved, setUnsaved] = useState({ dirty: false, busy: false });
   function confirmLeave() { return !unsaved.busy && (!unsaved.dirty || window.confirm('Há alterações de configurações não salvas. Deseja descartá-las e continuar?')); }
   useEffect(() => {
@@ -151,14 +154,15 @@ export function Workspace({ user, onLogout, onProfile }: {
   const initials = greetingName(user.name).slice(0, 2).toUpperCase();
   return (
     <div className={'workspace' + (section === 'organizations' && active && !subscription ? ' workspace-clinic' : ' workspace-os')}>
+      <AeroAtmosphere />
       <header className="workspace-header">
         {inClinic && <div className="clinical-identity"><button type="button" className="icon-button" aria-label="Voltar à central Vistanology OS" title="Vistanology OS" onClick={() => central('organizations')}><Grid2X2 size={20} /></button>
           <img src="/vista-saude-mark.svg" alt="" /><div><span>Vista Saúde</span><button type="button" className="active-clinic-button" aria-label={'Trocar estabelecimento · ' + active.name} onClick={() => setSwitcher(true)}>{active.name}<ChevronDown size={15} /></button></div></div>}
         {!inClinic && <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>}
         <div className="workspace-user">
           {inClinic && <button type="button" className="icon-button" aria-label="Notificações" onClick={() => { setNoticeOrg(active.id); central('notices'); }}><Bell size={19} /></button>}
-          <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary><span className="sr-only">Menu da conta </span><span className="account-avatar">{initials}</span><span className="account-name">{user.name}</span></summary>
-            <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
+          <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary ref={accountTrigger}><span className="sr-only">Menu da conta </span><span className="account-avatar">{initials}</span><span className="account-name">{user.name}</span></summary>
+            <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => setAeroLab(true)}>Laboratório Aero</button><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
               <button type="button" onClick={() => central('home')}>Central Vistanology OS</button>
               {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => { if (confirmLeave()) setSubscription(active.id); }}>Assinatura e recuperação</button>}
               <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
@@ -227,6 +231,7 @@ export function Workspace({ user, onLogout, onProfile }: {
         </section>}
         {loadError && <p role="alert" className="error">{loadError}</p>}
       </main>
+      {aeroLab && <AeroLab onClose={() => { setAeroLab(false); accountTrigger.current?.focus(); }} />}
       {switcher && organizations && <ClinicSwitcher organizations={organizations} activeId={active?.id ?? ''} busy={busy} onClose={() => setSwitcher(false)} onSelect={target => {
         setSwitcher(false);
         if (target.id !== active?.id) void open(target);

@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## Laboratório Aero — aparência da Central
+
+O menu da conta abre o Laboratório Aero na Central e dentro da clínica. O painel conserva o contexto e aplica tema, vidro, brilho, bolhas, movimento, sons opcionais, contraste e densidade no navegador. Restaurar e exportar atuam exclusivamente sobre essas preferências. A arte prismática e sua variante compacta ficam em `apps/web/public/`. Consulte `reports/aurora-aero-lab/` para as capturas focadas.
+
 ## RC Gate — demonstração aprovada, aceite pessoal pendente
 
 A revisão de `7fa9456` aprovou a demonstração local. A consulta oficial do npm e a rotação da credencial sintética foram executadas com autorização. As correções pontuais e os resultados estão na [verificação](../reports/v1.2-aurora-final/verification.md). O [checklist manual](CHECKLIST_ACEITE_FUNDADOR.md) guia a avaliação pessoal e assistiva do fundador.

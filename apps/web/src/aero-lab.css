@@ -1,0 +1,108 @@
+:root {
+  --aero-blur: 9px;
+  --aero-glow: 25%;
+  --aero-light: #56c3fa;
+  --aero-reflection: #a6e7d1;
+  --aero-art: url('/aero-optical.webp');
+  --aero-veil: color-mix(in srgb, var(--surface) 91%, transparent);
+}
+:root[data-appearance="night"] { --aero-light: #3b7add; --aero-reflection: #5e55a9; }
+.workspace {
+  isolation: isolate;
+  background: radial-gradient(ellipse 74% 380px at 82% 0, color-mix(in srgb, var(--aero-light) var(--aero-glow), transparent), transparent), var(--canvas);
+}
+.workspace .active-organization { background: transparent; }
+.hub-hero {
+  background-color:#0a2744;
+  background-image:linear-gradient(90deg,#0a2744 30%,#0a2744df 49%,#0a27441a 89%),var(--aero-art);
+  background-repeat:no-repeat; background-position:center,right 55%; background-size:100% 100%, auto 215%;
+}
+:root[data-appearance="night"] .hub-hero { background-color:#101d38;
+  background-image:linear-gradient(90deg,#101d38 30%,#101d38df 55%,#132a5055 100%),var(--aero-art); }
+.workspace-header,.hub-panel,.hub-launcher { background-color: var(--aero-veil); }
+.workspace-os .workspace-header { position: relative; z-index: 21; }
+.aero-atmosphere { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.aero-atmosphere i {
+  position: absolute;
+  inset-inline-start: calc(5% + mod(var(--bubble-index) * 23%, 87%));
+  top: calc(12% + mod(var(--bubble-index) * 17%, 68%));
+  width: calc(38px + var(--bubble-index) * 7px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--aero-light) 36%, transparent);
+  background: radial-gradient(circle at 28% 24%, #fff8, transparent 24%), radial-gradient(circle at 70% 78%, color-mix(in srgb, var(--aero-reflection) 45%, transparent), transparent 53%);
+  animation: aero-drift 12s ease-in-out calc(var(--bubble-index) * -1.5s) infinite alternate;
+}
+@keyframes aero-drift { to { transform: translate3d(8px,-27px,0); } }
+@supports (backdrop-filter: blur(1px)) {
+  .workspace-header,.aero-lab { backdrop-filter: blur(var(--aero-blur)); }
+}
+:root[data-aero-solid="true"] { --aero-veil: var(--surface); --surface-glass: var(--surface); }
+:root[data-aero-solid="true"] :is(.workspace-header,.aero-lab) { backdrop-filter: none; }
+:root[data-aero-solid="true"] .aero-atmosphere { display: none; }
+:root[data-aero-motion="false"] *, :root[data-aero-motion="false"] *::before, :root[data-aero-motion="false"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) { .aero-atmosphere i { animation: none; } }
+:root[data-aero-compact="true"] :is(.organization-list li,.patient-table td,.finance-table td) { padding-block: 7px; }
+.aero-lab {
+  width: min(970px, calc(100% - 28px)); max-height: min(92dvh, 920px); padding: clamp(12px,2.5vw,24px);
+  color: var(--text-primary); background: var(--aero-veil); border: 1px solid var(--control-border); border-radius: 22px;
+  box-shadow: 0 24px 70px #10274248, inset 0 1px 0 #ffffff35; overflow: auto;
+}
+.aero-lab::backdrop { background: var(--scrim); }
+.aero-lab-heading { display:flex; justify-content:space-between; align-items:start; gap:12px; margin-bottom:12px;
+  padding:clamp(14px,3vw,26px); border-radius:15px; color:#fff; background-color:#0a2744;
+  background-image:linear-gradient(90deg,#0a2744 26%,#0a2744da 46%,#0a27442a 85%),var(--aero-art);
+  background-repeat:no-repeat; background-position:center,right 54%; background-size:100% 100%,auto 180%; }
+:root[data-appearance="night"] .aero-lab-heading { background-color:#101d38;
+  background-image:linear-gradient(90deg,#101d38 26%,#101d38d9 55%,#132a5055 100%),var(--aero-art); }
+.aero-brand { display:block; width:32px; height:32px; }
+.aero-lab .aero-lab-heading p { color:#eff9ff; max-width:29ch; }
+.aero-lab-heading h2 { margin: 4px 0; font-size: clamp(1.55rem,5vw,2.4rem); letter-spacing: -.025em; }
+.aero-lab p { margin: 0; color: var(--text-secondary); }
+.aero-lab .aero-close { display:grid; place-items:center; flex:0 0 44px; height:44px; padding:0; }
+.aero-lab-card {
+  margin-bottom: 12px; padding: clamp(12px,3vw,20px); border-radius: 16px; border: 1px solid var(--line);
+  background: linear-gradient(145deg,color-mix(in srgb,var(--aero-reflection) 17%,var(--surface)),var(--surface) 68%);
+}
+.aero-lab-card h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.aero-themes { display:flex; flex-wrap:wrap; padding:0; gap:8px; border:0; min-width:0; margin:0 0 9px; }
+.aero-themes legend { margin-bottom: 8px; font-weight: 650; }
+.aero-themes label {
+  display:flex; align-items:center; gap:7px; min-height:44px; padding:6px 9px; min-width:0;
+  border:1px solid var(--control-border); border-radius:10px; cursor:pointer;
+}
+.aero-themes label:has(input:checked) { background:linear-gradient(var(--surface-tint),var(--surface-muted)); color:var(--action-text); border-color:var(--action-text); }
+.aero-lab input:is([type="radio"],[type="checkbox"]) { width:18px; height:18px; min-height:0; margin:0; accent-color: var(--action); }
+.aero-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding:8px 0; border-top:1px solid var(--line); }
+.aero-row label { display:grid; gap:2px; min-width:0; cursor:pointer; }
+.aero-row small { color:var(--text-secondary); }
+.aero-row input[type="range"] { grid-column:1 / -1; width:100%; height:28px; min-block-size:28px; margin:0; padding:0; accent-color:var(--action); }
+.aero-lab .aero-row input[role="switch"] {
+  appearance:none; display:grid; align-items:center; width:44px; height:26px; margin:0; padding:3px;
+  border:1px solid var(--control-border); border-radius:100px; background:var(--surface-muted); cursor:pointer;
+}
+.aero-row input[role="switch"]::after { content:""; width:18px; height:18px; border-radius:50%; background:var(--text-secondary); transition:transform 150ms ease; }
+.aero-lab .aero-row input[role="switch"]:checked { background:var(--action); border-color:var(--action); }
+.aero-row input[role="switch"]:checked::after { background:#fff; transform:translateX(18px); }
+.aero-value { font-variant-numeric:tabular-nums; color:var(--action-text); font-weight:650; }
+.aero-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.aero-actions button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; }
+.aero-about { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; color:var(--text-secondary); font-size:.9rem; }
+@media (max-width:600px) {
+  :root { --aero-art: url('/aero-optical-mobile.webp'); }
+  .hub-hero,.aero-lab-heading { background-image:linear-gradient(90deg,#0a2744f5,#0a2744be 77%,#0a27445c),var(--aero-art); }
+  :root[data-appearance="night"] :is(.hub-hero,.aero-lab-heading) { background-image:linear-gradient(90deg,#101d38f5,#101d38c0 77%,#101d3869),var(--aero-art); }
+}
+@media (min-width:850px) {
+  .aero-lab[open] { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .aero-lab-heading { grid-column:1 / -1; margin-bottom:0; }
+  .aero-lab-card { margin:0; }
+  .aero-lab-card[aria-labelledby="aero-theme-heading"] { grid-row:2 / span 2; }
+  .aero-lab .aero-lab-heading p { max-width:45ch; }
+  .aero-lab .aero-about { grid-column:1 / -1; padding:3px 0; }
+}

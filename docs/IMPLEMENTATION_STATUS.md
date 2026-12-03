@@ -1,3 +1,5 @@
+> Ajuste autorizado de frontend. Laboratório Aero e arte da Central implementados como experiência de aparência local. O aceite do produto permanece sob avaliação pessoal.
+
 > Estado vigente. A Aurora tem demonstração local aprovada. O RC Gate encerra correções técnicas pontuais e mantém o aceite pessoal e a revisão assistiva manual descritos no manifesto.
 
 > Checkpoint 03/12/2026. FIN-J preparou a demonstração local, as quatro variantes de revisão visual e o pacote de evidências. Consulte o manifesto de checkpoint para o resultado das regressões e critérios pendentes de RC.

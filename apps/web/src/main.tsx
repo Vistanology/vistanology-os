@@ -17,6 +17,7 @@ import './module-experience.css';
 import './aurora.css';
 import './aurora-theme.css';
 import './hub.css';
+import './aero-lab.css';
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace.js')).Workspace }));
 
