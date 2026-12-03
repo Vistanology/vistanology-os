@@ -1,3 +1,5 @@
+> Checkpoint 03/12/2026. FIN-I executado localmente e documentado com limites de acessibilidade assistiva e advisories. FIN-J concentra regressão, demonstração e entrega de evidências.
+
 > Checkpoint 03/12/2026. FIN-H executou os quatro volumes em PostgreSQL isolado e comparou a nova política de leitura de pacientes. FIN-I segue com a verificação sistemática.
 
 > Checkpoint 03/12/2026. FIN-F revisado localmente com regressão integral pós-históricos, correções na recepção e onboarding, validação em Edge por cargo e restauração PostgreSQL. Próxima fase FIN-G.

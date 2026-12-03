@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## FIN-I — revisão de engenharia
+
+As credenciais efetivas e as projeções do Hub conferiram no catálogo PostgreSQL. Nova regressão fecha SSE em suspensão e logout. O seletor ganhou fechamento nativo com Escape e retorno de foco, testados nos dois tamanhos de Edge. Reinício do worker e restauração ampliada comprovados. Consulte os relatórios `security/` e `accessibility/` para limites de dependências e tecnologia assistiva. Próximo FIN-J.
+
 ## FIN-H — laboratório de desempenho
 
 Quatro volumes sintéticos isolados, API compilada e comparação SQL antes e depois. A migration 0055 reduz o custo da busca mantendo os direitos e o escopo por organização. Carregamento inicial divide o workspace autenticado. Integração, PWA e restauração com 56 migrations verificadas. Consulte `reports/v1.2-aurora-final/performance/README.md`. Próximo FIN-I.

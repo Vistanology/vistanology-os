@@ -29,6 +29,11 @@ try {
         "'appointments', (SELECT count(*) FROM appointment)," +
         "'patients', (SELECT count(*) FROM patient)," +
         "'obligations', (SELECT count(*) FROM financial_obligation)," +
+        "'memberships', (SELECT count(*) FROM membership)," +
+        "'entitlements', (SELECT count(*) FROM product_entitlement)," +
+        "'notices', (SELECT count(*) FROM staff_notice)," +
+        "'receptionHistory', (SELECT count(*) FROM staff_notification)," +
+        "'outbox', (SELECT count(*) FROM outbox_event)," +
         "'migrationCount', (SELECT count(*) FROM drizzle.__drizzle_migrations)," +
         "'forcedRls', (SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relforcerowsecurity))::text;"
     $vistaSourceRows = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname=vista_dev','--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaTables))
@@ -37,9 +42,25 @@ try {
     Invoke-VistaPostgres 'pg_restore' ($vistaAuth + @('--dbname', $vistaTarget, '--exit-on-error', $vistaBackup))
     $vistaRestoredRows = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname', $vistaTarget,'--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaTables))
     if ($vistaSourceRows -ne $vistaRestoredRows) { throw 'A origem e a restauração apresentaram contagens diferentes.' }
-    $vistaPermissions = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname', $vistaTarget,'--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command',
-        'SET ROLE vista_app; SELECT count(*) FROM patient; RESET ROLE;'))
-    if ($vistaPermissions -notcontains '0') { throw 'O contexto vazio não protegeu os cadastros na restauração.' }
+    $vistaScopeCheck = @'
+BEGIN;
+SELECT set_config('vista.actor_id', (SELECT id::text FROM auth_user WHERE email='rita@vista-demo.test'), true),
+       set_config('vista.organization_id', (SELECT id::text FROM organization WHERE slug='cali-saude'), true);
+SET LOCAL ROLE vista_app;
+SELECT 'scope-ok=' || (count(*) > 0)::text FROM organization;
+RESET ROLE;
+SELECT set_config('vista.organization_id', (SELECT id::text FROM organization WHERE slug='miss-fortune-saude'), true);
+SET LOCAL ROLE vista_app;
+SELECT 'cross-ok=' || (count(*) = 0)::text FROM patient;
+ROLLBACK;
+SET ROLE vista_app;
+SELECT 'empty-ok=' || (count(*) = 0)::text FROM patient;
+RESET ROLE;
+'@
+    $vistaPermissions = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname', $vistaTarget,'--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaScopeCheck))
+    foreach ($vistaExpected in @('scope-ok=true','cross-ok=true','empty-ok=true')) {
+        if ($vistaPermissions -notcontains $vistaExpected) { throw "A fronteira restaurada divergiu: $vistaExpected." }
+    }
     Write-Output "Restauração verificada em $vistaTarget."
     Write-Output $vistaRestoredRows
     Write-Output "Backup privado: $vistaBackup"

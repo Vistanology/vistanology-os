@@ -185,6 +185,40 @@ describe('identidade e fronteiras do Vista Saúde', () => {
     }
   });
 
+  it('encerra o SSE aberto quando a sessão ou o direito ao produto é revogado', async () => {
+    const sseServer = createServer({ db: appDb.db, auth, origin, publicSecret: settings.BETTER_AUTH_SECRET });
+    const address = await sseServer.listen({ host: '127.0.0.1', port: 0 });
+    const url = '/api/organizations/' + cali + '/reception/stream';
+    async function closesAfter(headers: Awaited<ReturnType<typeof credentials>>, revoke: () => Promise<void>) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
+      try {
+        const response = await fetch(address + url, { headers, signal: controller.signal });
+        expect(response.status).toBe(200);
+        const stream = response.body?.getReader();
+        if (!stream) throw new Error('Conexão SSE ausente.');
+        expect(new TextDecoder().decode((await stream.read()).value)).toContain('connected');
+        await revoke();
+        expect((await stream.read()).done).toBe(true);
+      } finally { clearTimeout(timeout); controller.abort(); }
+    }
+    try {
+      await closesAfter(await credentials(demo.professional.email), async () => {
+        await admin.db.update(schema.entitlements).set({ status: 'suspended' }).where(eq(schema.entitlements.organizationId, cali));
+      });
+      await admin.db.update(schema.entitlements).set({ status: 'active' }).where(eq(schema.entitlements.organizationId, cali));
+      const session = await credentials(demo.professional.email);
+      await closesAfter(session, async () => {
+        const response = await sseServer.inject({ method: 'POST', url: '/api/auth/sign-out', headers: session });
+        expect(response.statusCode).toBe(200);
+      });
+      expect((await sseServer.inject({ url, headers: session })).statusCode).toBe(401);
+    } finally {
+      await admin.db.update(schema.entitlements).set({ status: 'active' }).where(eq(schema.entitlements.organizationId, cali));
+      await sseServer.close();
+    }
+  }, 20_000);
+
   it('aplica RLS com conexão reutilizada e nega tentativas com contexto cruzado', async () => {
     const connection = await appDb.pool.connect();
     try {

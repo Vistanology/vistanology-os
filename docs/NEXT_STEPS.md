@@ -1,7 +1,7 @@
-# Próxima tarefa — FIN-I
+# Próxima tarefa — FIN-J
 
-FIN-F, FIN-G e FIN-H estão verificados localmente. Consulte AI_HANDOFF.md, V1.2_ACCEPTANCE.md e o relatório em reports/v1.2-aurora-final/verification.md.
+FIN-F a FIN-I foram executados localmente. Consulte AI_HANDOFF.md, V1.2_ACCEPTANCE.md e os relatórios em reports/v1.2-aurora-final/.
 
-Executar FIN-I com revisão de identidade, isolamento, concorrência, worker, restauração e acessibilidade. Em seguida, executar FIN-J com regressão, experiência do fundador e galeria final.
+Executar FIN-J com regressão no checkpoint, jornada do fundador, documentação, galeria Light/Night e pacote de evidências. Classificar a versão pelas verificações efetivamente concluídas.
 
 Aurora permanece em implementação. A próxima galeria integral deverá comparar Light e Night sobre a mesma fotografia lógica dos dados sintéticos.

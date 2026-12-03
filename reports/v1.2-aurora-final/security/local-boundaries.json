@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-03T04:06:48.840Z",
+  "roles": [
+    {
+      "rolname": "vista_app",
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "can_migrate": false
+    },
+    {
+      "rolname": "vista_worker",
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "can_migrate": false
+    }
+  ],
+  "rls": {
+    "enabled": 63,
+    "forced": 63
+  },
+  "boundaries": [
+    {
+      "proname": "personal_hub",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "public_execute": false,
+      "app_execute": true,
+      "worker_execute": false
+    },
+    {
+      "proname": "personal_invitation_history",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "public_execute": false,
+      "app_execute": true,
+      "worker_execute": false
+    },
+    {
+      "proname": "personal_notices",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "public_execute": false,
+      "app_execute": true,
+      "worker_execute": false
+    }
+  ],
+  "queue": {
+    "future": 133,
+    "ready": 0,
+    "overdue": 0,
+    "failed": 0
+  }
+}

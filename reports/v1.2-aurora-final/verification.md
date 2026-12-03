@@ -74,4 +74,8 @@ API compilada, quatro volumes em bases exclusivas e 32 amostras por operação c
 
 Passaram 45/45 testes unitários e de integração, 3/3 PWA, lint, typecheck, build e `db:check`. Aplicação em vista_dev/vista_test e restauração em base separada com 56 migrations e 63 tabelas FORCE RLS. Resultados brutos, metodologia e limites em `performance/README.md`.
 
+## FIN-I — revisão de engenharia
+
+A regressão nova de SSE passou isolada, seguida de 46/46 testes da suíte unitária e de integração. A nova jornada de teclado passou em Edge desktop e mobile após a correção no seletor. Lint, typecheck, build, db:check e restauração ampliada passaram. O catálogo de PostgreSQL confirmou os privilégios esperados e 63 tabelas FORCE RLS. O worker supervisionado reiniciou após saída forçada e encerrou com os demais processos ao interromper o supervisor. Achados e cobertura em `security/README.md` e `accessibility/README.md`.
+
 Lint, tipos, build e db:check aprovados. O build passou a alertar para o JS principal de 500,85 kB minificado (136,29 kB gzip), registrado para avaliação em FIN-H. Teclado virtual físico e leitores de tela não foram medidos nesta rodada.
