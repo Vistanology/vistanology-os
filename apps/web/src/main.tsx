@@ -18,6 +18,8 @@ import './aurora.css';
 import './aurora-theme.css';
 import './hub.css';
 import './aero-lab.css';
+import './optical/reference.css';
+import './optical/integration.css';
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace.js')).Workspace }));
 

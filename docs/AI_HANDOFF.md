@@ -1,5 +1,11 @@
 # Handoff — Aurora Finalization
 
+## Aurora Optical — primeira etapa de apresentação
+
+A Central, o cabeçalho, o seletor, a navegação clínica, o dashboard e o Laboratório Aero foram portados do HTML Optical. Os materiais do protótipo ficam em `apps/web/src/optical/reference.css` e a adaptação React em `apps/web/src/optical/`. O aplicativo consulta as APIs e os vínculos existentes. O aceite visual dessa etapa cabe ao fundador antes de aplicar o padrão a outros módulos.
+
+A [galeria comparativa](../reports/aurora-optical/index.html) abre HTML e aplicação lado a lado. A [verificação](../reports/aurora-optical/verification.md) registra as resoluções, as diferenças funcionais e os comandos de revisão.
+
 ## Laboratório Aero — aparência da Central
 
 O menu da conta abre o Laboratório Aero na Central e dentro da clínica. O painel conserva o contexto e aplica tema, vidro, brilho, bolhas, movimento, sons opcionais, contraste e densidade no navegador. Restaurar e exportar atuam exclusivamente sobre essas preferências. A arte prismática e sua variante compacta ficam em `apps/web/public/`. Consulte `reports/aurora-aero-lab/` para as capturas focadas.

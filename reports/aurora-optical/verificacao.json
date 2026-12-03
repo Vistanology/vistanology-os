@@ -1,0 +1,237 @@
+{
+  "viewports": [
+    [
+      320,
+      568
+    ],
+    [
+      360,
+      640
+    ],
+    [
+      375,
+      667
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      414,
+      896
+    ],
+    [
+      430,
+      932
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      1100,
+      768
+    ],
+    [
+      1101,
+      768
+    ],
+    [
+      1280,
+      800
+    ],
+    [
+      1366,
+      768
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      1920,
+      1080
+    ],
+    [
+      2560,
+      1440
+    ],
+    [
+      3840,
+      2160
+    ]
+  ],
+  "evidence": [
+    {
+      "id": "desktop-dia",
+      "width": 1440,
+      "height": 900,
+      "screen": "central"
+    },
+    {
+      "id": "desktop-dia",
+      "width": 1440,
+      "height": 900,
+      "screen": "aplicativos"
+    },
+    {
+      "id": "desktop-dia",
+      "width": 1440,
+      "height": 900,
+      "screen": "seletor"
+    },
+    {
+      "id": "desktop-dia",
+      "width": 1440,
+      "height": 900,
+      "screen": "painel"
+    },
+    {
+      "id": "desktop-dia",
+      "width": 1440,
+      "height": 900,
+      "screen": "graficos"
+    },
+    {
+      "id": "desktop-dia",
+      "width": 1440,
+      "height": 900,
+      "screen": "laboratorio"
+    },
+    {
+      "id": "desktop-noite",
+      "width": 1440,
+      "height": 900,
+      "screen": "central"
+    },
+    {
+      "id": "desktop-noite",
+      "width": 1440,
+      "height": 900,
+      "screen": "aplicativos"
+    },
+    {
+      "id": "desktop-noite",
+      "width": 1440,
+      "height": 900,
+      "screen": "seletor"
+    },
+    {
+      "id": "desktop-noite",
+      "width": 1440,
+      "height": 900,
+      "screen": "painel"
+    },
+    {
+      "id": "desktop-noite",
+      "width": 1440,
+      "height": 900,
+      "screen": "graficos"
+    },
+    {
+      "id": "desktop-noite",
+      "width": 1440,
+      "height": 900,
+      "screen": "laboratorio"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "central"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "aplicativos"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "seletor"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "painel"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "graficos"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "navegacao"
+    },
+    {
+      "id": "mobile-dia",
+      "width": 390,
+      "height": 844,
+      "screen": "laboratorio"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "central"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "aplicativos"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "seletor"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "painel"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "graficos"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "navegacao"
+    },
+    {
+      "id": "mobile-noite",
+      "width": 390,
+      "height": 844,
+      "screen": "laboratorio"
+    }
+  ],
+  "findings": [],
+  "metrics": [
+    "1PrevistosNo dia",
+    "2AguardandoNa recepção",
+    "1Em atendimentoEm andamento",
+    "1ConcluídosFinalizados hoje"
+  ]
+}

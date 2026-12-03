@@ -7,46 +7,17 @@
   --aero-veil: color-mix(in srgb, var(--surface) 91%, transparent);
 }
 :root[data-appearance="night"] { --aero-light: #3b7add; --aero-reflection: #5e55a9; }
-.workspace {
-  isolation: isolate;
-  background: radial-gradient(ellipse 74% 380px at 82% 0, color-mix(in srgb, var(--aero-light) var(--aero-glow), transparent), transparent), var(--canvas);
-}
-.workspace .active-organization { background: transparent; }
-.hub-hero {
-  background-color:#0a2744;
-  background-image:linear-gradient(90deg,#0a2744 30%,#0a2744df 49%,#0a27441a 89%),var(--aero-art);
-  background-repeat:no-repeat; background-position:center,right 55%; background-size:100% 100%, auto 215%;
-}
-:root[data-appearance="night"] .hub-hero { background-color:#101d38;
-  background-image:linear-gradient(90deg,#101d38 30%,#101d38df 55%,#132a5055 100%),var(--aero-art); }
-.workspace-header,.hub-panel,.hub-launcher { background-color: var(--aero-veil); }
-.workspace-os .workspace-header { position: relative; z-index: 21; }
-.aero-atmosphere { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.aero-atmosphere i {
-  position: absolute;
-  inset-inline-start: calc(5% + mod(var(--bubble-index) * 23%, 87%));
-  top: calc(12% + mod(var(--bubble-index) * 17%, 68%));
-  width: calc(38px + var(--bubble-index) * 7px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--aero-light) 36%, transparent);
-  background: radial-gradient(circle at 28% 24%, #fff8, transparent 24%), radial-gradient(circle at 70% 78%, color-mix(in srgb, var(--aero-reflection) 45%, transparent), transparent 53%);
-  animation: aero-drift 12s ease-in-out calc(var(--bubble-index) * -1.5s) infinite alternate;
-}
-@keyframes aero-drift { to { transform: translate3d(8px,-27px,0); } }
+.hub-panel,.hub-launcher { background-color: var(--aero-veil); }
 @supports (backdrop-filter: blur(1px)) {
-  .workspace-header,.aero-lab { backdrop-filter: blur(var(--aero-blur)); }
+  .aero-lab { backdrop-filter: blur(var(--aero-blur)); }
 }
 :root[data-aero-solid="true"] { --aero-veil: var(--surface); --surface-glass: var(--surface); }
-:root[data-aero-solid="true"] :is(.workspace-header,.aero-lab) { backdrop-filter: none; }
-:root[data-aero-solid="true"] .aero-atmosphere { display: none; }
 :root[data-aero-motion="false"] *, :root[data-aero-motion="false"] *::before, :root[data-aero-motion="false"] *::after {
   animation-duration: .01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: .01ms !important;
   scroll-behavior: auto !important;
 }
-@media (prefers-reduced-motion: reduce) { .aero-atmosphere i { animation: none; } }
 :root[data-aero-compact="true"] :is(.organization-list li,.patient-table td,.finance-table td) { padding-block: 7px; }
 .aero-lab {
   width: min(970px, calc(100% - 28px)); max-height: min(92dvh, 920px); padding: clamp(12px,2.5vw,24px);
@@ -92,17 +63,20 @@
 .aero-value { font-variant-numeric:tabular-nums; color:var(--action-text); font-weight:650; }
 .aero-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .aero-actions button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; }
-.aero-about { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; color:var(--text-secondary); font-size:.9rem; }
+.aero-about { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; color:var(--text-secondary); font-size:.9rem; }
 @media (max-width:600px) {
   :root { --aero-art: url('/aero-optical-mobile.webp'); }
-  .hub-hero,.aero-lab-heading { background-image:linear-gradient(90deg,#0a2744f5,#0a2744be 77%,#0a27445c),var(--aero-art); }
-  :root[data-appearance="night"] :is(.hub-hero,.aero-lab-heading) { background-image:linear-gradient(90deg,#101d38f5,#101d38c0 77%,#101d3869),var(--aero-art); }
+  .aero-lab-heading { background-image:linear-gradient(90deg,#0a2744f5,#0a2744be 77%,#0a27445c),var(--aero-art); }
+  :root[data-appearance="night"] .aero-lab-heading { background-image:linear-gradient(90deg,#101d38f5,#101d38c0 77%,#101d3869),var(--aero-art); }
 }
 @media (min-width:850px) {
   .aero-lab[open] { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:12px; align-items:start; }
   .aero-lab-heading { grid-column:1 / -1; margin-bottom:0; }
   .aero-lab-card { margin:0; }
-  .aero-lab-card[aria-labelledby="aero-theme-heading"] { grid-row:2 / span 2; }
   .aero-lab .aero-lab-heading p { max-width:45ch; }
-  .aero-lab .aero-about { grid-column:1 / -1; padding:3px 0; }
+}
+@media (min-width: 850px) {
+  .aero-lab .aero-range { grid-template-columns: minmax(0,1fr) minmax(90px,33%) 3.2ch; }
+  .aero-lab .aero-range input[type="range"] { grid-area: 1 / 2; }
+  .aero-lab .aero-value { grid-area: 1 / 3; text-align: end; white-space: nowrap; }
 }

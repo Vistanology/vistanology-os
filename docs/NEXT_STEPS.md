@@ -1,5 +1,9 @@
 # Próxima tarefa — aceite da demonstração local
 
+## Aceite da primeira integração Optical
+
+Abra o Aurora em `http://127.0.0.1:5173/` e confira a [comparação no Edge](../reports/aurora-optical/index.html). Avalie Central, cabeçalho, seletor, sidebar, dashboard e Laboratório Aero em Aero Dia e Aurora Noite. Registre o aceite visual pessoal antes de propagar o frontend a outros módulos.
+
 A demonstração e o pacote representam a entrega de FIN-F a FIN-J. Consulte AI_HANDOFF.md, V1.2_ACCEPTANCE.md e o manifesto em `reports/v1.2-aurora-final/CHECKPOINT.json`.
 
 A avaliação também pode abrir o Laboratório Aero pelo menu da conta. As preferências são locais ao navegador e o painel pode ser usado com a clínica já aberta.

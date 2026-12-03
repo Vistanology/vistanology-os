@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
-import { Download, Moon, RotateCcw, Sun, X } from 'lucide-react';
+import { Download, Moon, RotateCcw, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { applyAppearance, useAppearance } from './appearance.js';
+import { Gel, Orb } from './optical/material.js';
 
 type Aero = { blur: number; glow: number; bubbles: number; motion: boolean; sound: boolean; solid: boolean; compact: boolean };
 const fallback = '{"blur":9,"glow":25,"bubbles":1,"motion":true,"sound":false,"solid":false,"compact":false}';
@@ -10,8 +11,8 @@ function subscribe(listener: () => void) {
   document.addEventListener('vista:aero-applied', listener);
   return () => document.removeEventListener('vista:aero-applied', listener);
 }
-const useAero = () => JSON.parse(useSyncExternalStore(subscribe, snapshot)) as Aero;
-const applyAero = (value: Partial<Aero>) => document.dispatchEvent(new CustomEvent('vista:aero', { detail: value }));
+export const useAero = () => JSON.parse(useSyncExternalStore(subscribe, snapshot)) as Aero;
+export const applyAero = (value: Partial<Aero>) => document.dispatchEvent(new CustomEvent('vista:aero', { detail: value }));
 
 const sliders = [
   ['blur', 'Intensidade do vidro', 'Desfoque das superfícies de vidro', 24, ' px'],
@@ -37,14 +38,14 @@ export function AeroLab({ onClose }: { onClose: () => void }) {
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <dialog className="aero-lab" aria-labelledby="aero-title" ref={node => { if (node && !node.open) node.showModal(); }} onClose={onClose}>
+  return <dialog className="aero-lab glass" aria-labelledby="aero-title" ref={node => { if (node && !node.open) node.showModal(); }} onClose={onClose}>
     <header className="aero-lab-heading">
-      <div><img className="aero-brand" src="/vistanology-mark.svg" alt="Vistanology OS" width="32" height="32" /><h2 id="aero-title">Laboratório Aero</h2><p>Ajuste o ambiente ao vivo. Suas preferências ficam neste navegador.</p></div>
-      <button type="button" className="secondary aero-close" aria-label="Fechar Laboratório Aero" onClick={event => event.currentTarget.closest('dialog')?.close()}><X size={20} aria-hidden="true" /></button>
+      <div><img className="aero-brand" src="/aurora-optical-mark.svg" alt="Vistanology OS" width="32" height="32" /><h2 id="aero-title">Laboratório Aero</h2><p>Ajuste o ambiente ao vivo. Suas preferências ficam neste navegador.</p></div>
+      <button type="button" className="icon-btn aero-close" aria-label="Fechar Laboratório Aero" onClick={event => event.currentTarget.closest('dialog')?.close()}><X size={20} aria-hidden="true" /></button>
     </header>
-    <section className="aero-lab-card" aria-labelledby="aero-theme-heading">
-      <h3 id="aero-theme-heading">Aparência</h3>
-      <fieldset className="aero-themes"><legend>Tema</legend>
+    <section className="glass card aero-lab-card" aria-labelledby="aero-theme-heading">
+      <h3 id="aero-theme-heading" className="row"><Orb size={34}><SlidersHorizontal size={17} /></Orb>Aparência</h3>
+      <fieldset className="aero-themes seg"><legend>Tema</legend>
         {([['light', 'Aero Dia', Sun], ['night', 'Aurora Noite', Moon], ['system', 'Automático']] as const).map(([value, label, Icon]) =>
           <label key={value}><input type="radio" name="aero-theme" checked={theme === value} onChange={() => applyAppearance(value)} />
             {Icon && <Icon size={18} aria-hidden="true" />}{label}</label>)}
@@ -55,23 +56,20 @@ export function AeroLab({ onClose }: { onClose: () => void }) {
         <input id={'aero-' + key} type="range" min="0" max={max} value={aero[key]} aria-describedby={'aero-description-' + key}
           aria-valuetext={aero[key] + suffix} onChange={event => applyAero({ ...aero, [key]: event.target.valueAsNumber })} />
       </div>)}
-    </section>
-    <section className="aero-lab-card" aria-labelledby="aero-comfort-heading">
-      <h3 id="aero-comfort-heading">Conforto e leitura</h3>
       {switches.map(([key, name, description]) => <div className="aero-row" key={key}>
         <label htmlFor={'aero-' + key}><strong>{name}</strong><small id={'aero-description-' + key}>{description}</small></label>
         <input id={'aero-' + key} type="checkbox" role="switch" checked={aero[key]} aria-describedby={'aero-description-' + key}
           disabled={key === 'sound' && typeof AudioContext === 'undefined'} onChange={event => applyAero({ ...aero, [key]: event.target.checked })} />
       </div>)}
     </section>
-    <section className="aero-lab-card" aria-labelledby="aero-local-heading">
+    <section className="glass card aero-lab-card" aria-labelledby="aero-local-heading">
       <h3 id="aero-local-heading">Preferências locais</h3><p>O JSON contém somente os ajustes de aparência.</p>
       <div className="aero-actions">
-        <button type="button" className="secondary" onClick={() => { applyAero({}); applyAppearance('system'); }}><RotateCcw size={16} aria-hidden="true" /> Restaurar aparência</button>
-        <button type="button" className="secondary" onClick={download}><Download size={16} aria-hidden="true" /> Exportar preferências JSON</button>
+        <Gel className="ghost" icon={RotateCcw} onClick={() => { applyAero({}); applyAppearance('system'); }}>Restaurar aparência</Gel>
+        <Gel icon={Download} onClick={download}>Exportar preferências JSON</Gel>
       </div>
+      <footer className="aero-about"><strong>Sobre o Aurora</strong><span>Vistanology OS · V1.2 Aurora</span></footer>
     </section>
-    <footer className="aero-about"><strong>Sobre o Aurora</strong><span>Vistanology OS · V1.2 Aurora</span></footer>
   </dialog>;
 }
 
@@ -101,7 +99,14 @@ export function AeroAtmosphere() {
     document.addEventListener('click', click);
     return () => { document.removeEventListener('click', click); void audio?.close().catch(() => {}); };
   }, [sound]);
-  return <div className="aero-atmosphere" aria-hidden="true">
-    {Array.from({ length: bubbles }, (_, index) => <i key={index} style={{ '--bubble-index': index } as CSSProperties} />)}
+  return <div id="optical-scene" aria-hidden="true">
+    <div className="sky day" /><div className="sky night" />
+    <div className="aurora a1" /><div className="aurora a2" /><div className="aurora a3" />
+    <div className="cloud c1" /><div className="cloud c2" /><div className="cloud c3" />
+    <div className="flare" /><div className="horizon" /><div className="horizon hzn2" />
+    <div id="optical-bubbles" className="aero-atmosphere">
+      {Array.from({ length: bubbles }, (_, index) => <i className="bubble" key={index}
+        style={{ '--bubble-index': index, '--t': (19 + index * 2) + 's', '--dl': (-7 - index * 3) + 's' } as CSSProperties} />)}
+    </div>
   </div>;
 }

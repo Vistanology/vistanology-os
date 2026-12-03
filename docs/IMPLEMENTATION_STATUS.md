@@ -1,3 +1,5 @@
+> Ajuste autorizado de frontend. A primeira integração do HTML Optical cobre a Central e o dashboard com os controles de navegação e aparência. Consulte a [galeria comparativa](../reports/aurora-optical/index.html). O aceite visual do fundador antecede a propagação para outros módulos.
+
 > Ajuste autorizado de frontend. Laboratório Aero e arte da Central implementados como experiência de aparência local. O aceite do produto permanece sob avaliação pessoal.
 
 > Estado vigente. A Aurora tem demonstração local aprovada. O RC Gate encerra correções técnicas pontuais e mantém o aceite pessoal e a revisão assistiva manual descritos no manifesto.

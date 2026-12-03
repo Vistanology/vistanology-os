@@ -25,6 +25,7 @@
     root.dataset.aeroCompact = String(value.compact);
     root.style.setProperty('--aero-blur', value.blur + 'px');
     root.style.setProperty('--aero-glow', value.glow + '%');
+    root.style.setProperty('--optical-glow', String(value.glow / 100));
     document.dispatchEvent(new Event('vista:aero-applied'));
   }
   var media = window.matchMedia('(prefers-color-scheme: dark)');

@@ -23,11 +23,28 @@ export function PersonalAgenda({ compact = false, onOpen }: { compact?: boolean;
       .catch((failure) => { if (!control.signal.aborted) setError(messageFor(failure)); });
     return () => control.abort();
   }, []);
-  return <section>{compact ? <h2>Próximos compromissos</h2> : <h1>Próximos compromissos</h1>}
+  if (compact) {
+    return <section aria-label="Próximos compromissos" className="compact-commitments">
+      <h2>Próximos compromissos</h2>
+      {error && <p role="alert">{error}</p>}
+      {entries === null && !error && <p role="status">Carregando…</p>}
+      {entries?.length === 0 && <p>Nenhum compromisso confirmado.</p>}
+      <ul className="list">{entries?.slice(0, 2).map(entry => <li key={entry.id}>
+        <button type="button" className="an-row h-cyan" onClick={() => onOpen?.(entry)}>
+          <time className="an-time" dateTime={entry.startsAt}>{new Date(entry.startsAt).toLocaleTimeString('pt-BR', {
+            hour: '2-digit', minute: '2-digit', timeZone: entry.timeZone,
+          })}</time>
+          <span className="grow"><strong>{entry.service}</strong><small className="dim">{entry.name}</small></span>
+          <span className="chip h-cyan">{new Date(entry.startsAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: entry.timeZone })}</span>
+        </button>
+      </li>)}</ul>
+    </section>;
+  }
+  return <section><h1>Próximos compromissos</h1>
     {error && <p className="error" role="alert">{error}</p>}
     {entries === null && !error && <p role="status">Carregando…</p>}
     {entries?.length === 0 && <p>Nenhum compromisso confirmado para os próximos 90 dias.</p>}
-    <ul className="organization-list">{(compact ? entries?.slice(0, 3) : entries)?.map((entry) => <li key={entry.id}><div>
+    <ul className="organization-list">{entries?.map((entry) => <li key={entry.id}><div>
       <strong>{entry.service}</strong><span>{entry.name} · Profissional responsável</span>
       <time dateTime={entry.startsAt}>{new Date(entry.startsAt).toLocaleString('pt-BR', {
         dateStyle: 'short', timeStyle: 'short', timeZone: entry.timeZone,
@@ -38,7 +55,7 @@ export function PersonalAgenda({ compact = false, onOpen }: { compact?: boolean;
 
 export { ChatPanel } from './messenger.js';
 
-type Notice = { id: string; category: NoticeCategory; event: string; resourceId: string; createdAt: string; readAt: string | null };
+export type Notice = { id: string; category: NoticeCategory; event: string; resourceId: string; createdAt: string; readAt: string | null };
 type Notices = { entries: Notice[]; unread: number; preferences: { category: NoticeCategory; toast: boolean }[] };
 const events: Record<string, string> = {
   'reception.arrived': 'Paciente chegou', 'return.requested': 'Retorno solicitado', 'appointment.booked': 'Novo agendamento',
@@ -50,7 +67,7 @@ const events: Record<string, string> = {
   'finance.claim_changed': 'Andamento de convênio atualizado', 'finance.refunded': 'Estorno registrado',
   'report.generated': 'Relatório mensal disponível', 'report.rebuilt': 'Relatório mensal revisado',
 };
-const noticeLabel = (item: Notice) => events[item.event] ?? labels[item.category];
+export const noticeLabel = (item: Notice) => events[item.event] ?? labels[item.category];
 
 export function NoticePanel({ organizationId, onOpen, preferencesOnly = false }: {
   organizationId: string; onOpen?: (category: NoticeCategory, resource: string) => void; preferencesOnly?: boolean;

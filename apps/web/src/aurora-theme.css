@@ -34,7 +34,7 @@ input::placeholder,textarea::placeholder { color:var(--text-secondary); opacity:
 button { touch-action:manipulation; }
 .primary,.organization-action { background:var(--action); color:var(--on-accent); border-color:var(--action); }
 .primary:hover:not(:disabled),.organization-action:hover:not(:disabled) { background:color-mix(in srgb,var(--action) 85%,#000); }
-dialog::backdrop,.clinic-picker::backdrop,.encounter-dialog::backdrop,.clinic-sheet::backdrop,.finance-detail::backdrop { background:var(--scrim); }
+dialog::backdrop,.encounter-dialog::backdrop,.finance-detail::backdrop { background:var(--scrim); }
 .appearance-preference { display:grid; gap:5px; font-size:.75rem; margin:10px; color:var(--text-secondary); }
 .appearance-preference select { font-size:.85rem; min-height:40px; }
 .settings-section > .appearance-preference { max-width:300px; margin:18px 0; }
@@ -55,7 +55,7 @@ dialog::backdrop,.clinic-picker::backdrop,.encounter-dialog::backdrop,.clinic-sh
 .state-completed,.payment-settled { color:var(--success-text); background:var(--success-bg); }
 .state-cancelled,.state-no_show { color:var(--danger-text); background:var(--danger-bg); }
 .notice { color:var(--success-text); background:var(--success-bg); }.error { color:var(--danger-text); background:var(--danger-bg); }
-.clinic-nav-group button[aria-current=page],.module-tabs button[aria-pressed=true],.agenda-day-strip button[aria-pressed=true] { color:var(--action-text); background:var(--surface-tint); border-color:var(--action-text); }
+.module-tabs button[aria-pressed=true],.agenda-day-strip button[aria-pressed=true] { color:var(--action-text); background:var(--surface-tint); border-color:var(--action-text); }
 .public-shell { background:radial-gradient(ellipse at 10% 0,var(--surface-tint),transparent 50%),var(--canvas); }
 .calendar-booking,.calendar-day > button { color:var(--text-primary); }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }

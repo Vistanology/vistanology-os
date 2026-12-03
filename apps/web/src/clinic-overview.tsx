@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Activity, ArrowRight, CalendarDays, CheckCircle2, Clock3, ListRestart, Wallet } from 'lucide-react';
+import { Activity, ArrowRight, Bell, CalendarDays, CheckCircle2, Clock3, ListRestart, Sparkles, Star, Stethoscope, Users, Wallet } from 'lucide-react';
 import { request } from './api.js';
 import { money } from './money.js';
 import type { ClinicMode } from './clinic.js';
+import type { CSSProperties } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { Gel, HeartTrace, Orb, useOpticalClock } from './optical/material.js';
+import { noticeLabel } from './communication.js';
+import type { Notice } from './communication.js';
 
 const stages: Record<string, string> = {
   expected: 'Confirmado', pending: 'Aguardando aprovação', waiting: 'Chegou', in_service: 'Em atendimento',
@@ -11,8 +16,8 @@ const stages: Record<string, string> = {
 type Visit = { id: string; patient: string; professional: string; service: string; starts_at: string; stage: string };
 type Snapshot = { expected: number; waiting: number; active: number; completed: number; own: boolean };
 
-export function ClinicOverview({ id, name, timeZone, firstName, today, logo, finance, returns, schedule, navigate, professionals }: {
-  id: string; name: string; timeZone: string; firstName: string; today: Snapshot | null; logo: string | null;
+export function ClinicOverview({ id, name, timeZone, firstName, today, roles, finance, returns, schedule, destinations, navigate, professionals }: {
+  id: string; name: string; timeZone: string; firstName: string; today: Snapshot | null; roles: string[]; destinations: ClinicMode[];
   professionals: { id: string; name: string }[] | null;
   finance: boolean; returns: boolean; schedule: boolean; navigate: (mode: ClinicMode) => void;
 }) {
@@ -21,8 +26,15 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
   const [pendingReturns, setPendingReturns] = useState<number>();
   const [pendingChanges, setPendingChanges] = useState<number>();
   const [balance, setBalance] = useState<number>();
+  const [weekly, setWeekly] = useState<number[]>();
+  const [notices, setNotices] = useState<Notice[]>();
   const base = '/organizations/' + id;
   const reception = Boolean(today);
+  const own = Boolean(today?.own);
+  const hasAgenda = destinations.includes('agenda');
+  const clock = useOpticalClock(timeZone);
+  const dayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' });
+  const day = dayFormat.format(new Date());
   useEffect(() => {
     if (!reception) return;
     let inFlight: AbortController | undefined;
@@ -30,7 +42,7 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
       inFlight?.abort();
       const control = new AbortController();
       inFlight = control;
-      void request<{ rows: Visit[] }>(base + '/reception', 'GET', undefined, control.signal)
+      void request<{ rows: Visit[] }>(base + '/reception' + (own ? '?own=1' : ''), 'GET', undefined, control.signal)
         .then(({ rows }) => { if (!control.signal.aborted) { setVisits(rows); setFailure(false); } })
         .catch(() => { if (!control.signal.aborted) setFailure(true); });
     };
@@ -38,7 +50,7 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
     const stream = new EventSource('/api' + base + '/reception/stream');
     stream.addEventListener('reception', load);
     return () => { inFlight?.abort(); stream.close(); };
-  }, [base, reception]);
+  }, [base, own, reception]);
 
   useEffect(() => {
     const control = new AbortController();
@@ -55,6 +67,29 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
     return () => control.abort();
   }, [base, finance, returns, schedule]);
 
+  useEffect(() => {
+    const control = new AbortController();
+    const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' });
+    if (hasAgenda && !own) {
+      const days = weekDays(day);
+      void request<{ rows: { startsAt: string; status: 'pending' | 'confirmed' | 'cancelled' | 'expired' }[] }>(
+        base + '/agenda?' + new URLSearchParams({ day: days[0]!, through: day }), 'GET', undefined, control.signal)
+        .then(({ rows }) => {
+          if (control.signal.aborted) return;
+          const counts = new Map(days.map(value => [value, 0]));
+          for (const row of rows) {
+            if (row.status !== 'confirmed') continue;
+            const date = localDay.format(new Date(row.startsAt));
+            if (counts.has(date)) counts.set(date, (counts.get(date) ?? 0) + 1);
+          }
+          setWeekly([...counts.values()]);
+        }).catch(() => {});
+    }
+    void request<{ entries: Notice[] }>(base + '/notices', 'GET', undefined, control.signal)
+      .then(({ entries }) => { if (!control.signal.aborted) setNotices(entries.slice(0, 2)); }).catch(() => {});
+    return () => control.abort();
+  }, [base, day, hasAgenda, own, timeZone]);
+
   const metrics = today && [
     { name: 'Previstos', value: visits?.filter((v) => ['expected', 'pending'].includes(v.stage)).length ?? today.expected, icon: CalendarDays, tone: 'blue' },
     { name: 'Aguardando', value: visits?.filter((v) => v.stage === 'waiting').length ?? today.waiting, icon: Clock3, tone: 'amber' },
@@ -62,45 +97,95 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
     { name: 'Concluídos', value: visits?.filter((v) => v.stage === 'completed').length ?? today.completed, icon: CheckCircle2, tone: 'green' },
   ];
   const next = visits?.filter((item) => ['expected', 'pending', 'waiting', 'in_service'].includes(item.stage)).slice(0, 6);
-  const date = new Intl.DateTimeFormat('pt-BR', { timeZone, dateStyle: 'full' }).format(new Date());
   const time = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit' });
-  return <div className="overview">
-    <div className="overview-heading">
-      <div><p className="eyebrow">{date}</p><h2>Olá, {firstName}.</h2><p>Veja o dia de trabalho na {name}.</p></div>
-      {logo && <img className="clinic-logo" src={logo} alt={'Logotipo de ' + name} />}
-    </div>
-    {today && <section aria-label={today.own ? 'Seus atendimentos de hoje' : 'Hoje na clínica'}>
-      <div className="metric-grid">{metrics?.map(({ name: label, value, icon: Icon, tone }) => <div className="metric-card" key={label}>
-        <span className={'metric-icon tone-' + tone}><Icon size={19} aria-hidden="true" /></span>
-        <strong>{value}</strong><span>{label}</span>
-      </div>)}</div>
+  const actions: [ClinicMode, string, LucideIcon][] = [
+    ['agenda', 'Abrir agenda', CalendarDays], ['reception', 'Ir para recepção', Users], ['patients', 'Consultar pacientes', Users],
+    destinations.includes('team') ? ['team', 'Gerenciar equipe', Sparkles] : ['doctor', 'Minha estação', Stethoscope],
+  ];
+  const queue = destinations.includes('reception') ? 'reception' : destinations.includes('doctor') ? 'doctor' : null;
+  const rawStatus = visits && [...new Set(visits.map(visit => visit.stage))].map(stage => ({
+    name: stages[stage] ?? stage,
+    color: statusColors[stage] ?? '#64748b',
+    count: visits.filter(visit => visit.stage === stage).length,
+  }));
+  let edge = 0;
+  const segments = rawStatus?.map(({ color, count }) => {
+    const start = edge;
+    edge += count / (visits?.length || 1) * 100;
+    return color + ' ' + start + '% ' + edge + '%';
+  }).join(', ');
+  return <div className="optical-dashboard">
+    <section className="glass hero">
+      <HeartTrace />
+      <div className="row wrap"><span className="date-pill"><span className="live-dot" />{name} · {clock.date}</span>
+        {!!roles.length && <span className="chip h-aqua">{destinations.includes('team') ? <Star size={13} aria-hidden="true" /> : <Stethoscope size={13} aria-hidden="true" />}
+          Seu cargo · {roles.join(' · ')}</span>}</div>
+      <h2 className="hello">Olá, <span className="grad-text">{firstName}</span>.</h2><p className="hello-sub">Seu dia de trabalho, em um só lugar.</p>
+      <div className="hero-actions">{actions.filter(([mode]) => destinations.includes(mode)).map(([mode, label, Icon], index) =>
+        <Gel key={mode} icon={Icon} className={index === 0 ? '' : 'ghost'} onClick={() => navigate(mode)}>{label}</Gel>)}</div>
+    </section>
+    {metrics && <section className="grid g12 dashboard-band" aria-label={own ? 'Seus atendimentos de hoje' : 'Hoje na clínica'}>
+      {metrics.map(({ name: label, value, icon: Icon, tone }, i) => <div className={'glass kpi sp3' + (tone === 'amber' && value > 0 ? ' hot' : '')} key={label}>
+        <Orb tone={tone} size={48}><Icon size={22} /></Orb><div><strong className="kpi-num">{value}</strong>
+          <p className="kpi-label">{label}</p><p className="kpi-sub">{['No dia', 'Na recepção', 'Em andamento', 'Finalizados hoje'][i]}</p></div></div>)}
     </section>}
-    <div className="overview-columns">
-      {reception && <section className="product-panel" aria-labelledby="upcoming-title">
-        <header className="panel-heading"><div><h3 id="upcoming-title">{today?.own ? 'Minha fila de hoje' : 'Próximos atendimentos'}</h3>
-          {visits && <p>{visits.filter((item) => item.stage === 'cancelled').length} cancelados hoje</p>}</div>
-          <button className="text-button" type="button" onClick={() => navigate('reception')}>Abrir fila <ArrowRight size={16} aria-hidden="true" /></button>
-        </header>
+    <div className="grid g12 dashboard-band">
+      {reception && <section className="glass card sp7" aria-labelledby="upcoming-title">
+        <header className="card-head"><div><h3 id="upcoming-title" className="ch-title">{own ? 'Minha fila de hoje' : 'Próximos atendimentos'}</h3><p className="ch-sub">Fila viva da recepção</p></div>
+          {queue && <div className="ch-actions"><Gel className="ghost sm" icon={ArrowRight} onClick={() => navigate(queue)}>Abrir fila</Gel></div>}</header>
         {failure && <p className="error" role="alert">Não foi possível atualizar a fila.</p>}
-        {!visits && !failure && <p role="status" className="empty-region">Carregando atendimentos…</p>}
-        {next?.length === 0 && <p className="empty-region">Nenhum atendimento em aberto hoje.</p>}
-        {!!next?.length && <ol className="overview-visits">{next.map((visit) => <li key={visit.id}>
-          <time dateTime={visit.starts_at}>{time.format(new Date(visit.starts_at))}</time>
-          <div><strong>{visit.patient}</strong><span>{visit.service} · {visit.professional}</span></div>
-          <span className={'state-pill state-' + visit.stage}>{stages[visit.stage] ?? visit.stage}</span>
+        {!visits && !failure && <p role="status">Carregando atendimentos…</p>}
+        {next?.length === 0 && <div className="lrow"><Orb tone="green" size={34}><CheckCircle2 size={17} /></Orb>
+          <div><strong>Fila em dia</strong><p className="lr-sub">Nenhum atendimento em aberto hoje.</p></div></div>}
+        {!!next?.length && <ol className="list">{next.map(visit => <li className="lrow" key={visit.id}>
+          <time className="lr-time" dateTime={visit.starts_at}>{time.format(new Date(visit.starts_at))}</time>
+          <Orb size={34} tone="cyan"><Users size={16} /></Orb>
+          <div className="grow"><strong className="lr-name">{visit.patient}</strong><p className="lr-sub">{visit.service} · {visit.professional}</p></div>
+          <span className={'chip h-' + (visit.stage === 'waiting' ? 'amber' : visit.stage === 'in_service' ? 'violet' : 'cyan')}><span className="dot" />{stages[visit.stage] ?? visit.stage}</span>
         </li>)}</ol>}
       </section>}
-      <section className="product-panel" aria-labelledby="tasks-title">
-        <header className="panel-heading"><h3 id="tasks-title">Pendências operacionais</h3></header>
-        {returns && <button className="task-link" type="button" onClick={() => navigate('returns')}><ListRestart size={19} aria-hidden="true" />
-          <span>Retornos a agendar</span><strong>{pendingReturns ?? '—'}</strong></button>}
-        {schedule && <button className="task-link" type="button" onClick={() => navigate('schedule')}><Clock3 size={19} aria-hidden="true" />
-          <span>Solicitações de horário</span><strong>{pendingChanges ?? '—'}</strong></button>}
-        {finance && <button className="task-link" type="button" onClick={() => navigate('finance')}><Wallet size={19} aria-hidden="true" />
-          <span>Saldo a receber</span><strong>{balance === undefined ? '—' : money(balance)}</strong></button>}
-        {!returns && !schedule && !finance && <p className="empty-region">Confira seus avisos e compromissos na central.</p>}
+      <section className={'glass card ' + (reception ? 'sp5' : 'sp12')} aria-labelledby="tasks-title">
+        <header className="card-head"><div><h3 id="tasks-title" className="ch-title">Pendências operacionais</h3><p className="ch-sub">O que pede sua atenção</p></div></header>
+        <div className="list">
+          {returns && <button type="button" className="pend-row" onClick={() => navigate('returns')}><Orb tone="teal" size={36}><ListRestart size={17} /></Orb>
+            <span className="grow b">Retornos a agendar</span><strong className="pend-val">{pendingReturns ?? '—'}</strong></button>}
+          {schedule && <button type="button" className="pend-row" onClick={() => navigate('schedule')}><Orb tone="cyan" size={36}><Clock3 size={17} /></Orb>
+            <span className="grow b">Solicitações de horário</span><strong className="pend-val">{pendingChanges ?? '—'}</strong></button>}
+          {finance && <button type="button" className="pend-row" onClick={() => navigate('finance')}><Orb tone="amber" size={36}><Wallet size={17} /></Orb>
+            <span className="grow b">Saldo a receber</span><strong className="pend-val">{balance === undefined ? '—' : money(balance)}</strong></button>}
+          {!returns && !schedule && !finance && <p>Confira seus avisos e compromissos na central.</p>}
+        </div>
       </section>
+      {hasAgenda && !own && <section className={'glass card ' + (reception ? 'sp7' : 'sp12')}>
+        <header className="card-head"><div><h3 className="ch-title">Semana em movimento</h3><p className="ch-sub">Agendamentos confirmados · últimos 7 dias</p></div></header>
+        {weekly ? <ul className="optical-week">{weekDays(day).map((value, index) => {
+          const count = weekly[index] ?? 0;
+          return <li key={value}><b>{count}</b><span aria-hidden="true" style={{ '--bar': (count / Math.max(1, ...weekly) * 100) + '%' } as CSSProperties} />
+            <time dateTime={value}>{new Date(value + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC', weekday: 'short' })}</time></li>;
+        })}</ul> : <p className="dim">Resumo semanal indisponível.</p>}
+      </section>}
+      {reception && <section className={'glass card ' + (hasAgenda && !own ? 'sp5' : 'sp12')}>
+        <header className="card-head"><div><h3 className="ch-title">Status do dia</h3><p className="ch-sub">Distribuição da fila de atendimento</p></div></header>
+        {rawStatus?.length ? <div className="optical-status"><div className="optical-donut" style={{ '--segments': segments } as CSSProperties} aria-hidden="true"><b>{visits?.length}</b></div>
+          <ul className="list">{rawStatus.map(item => <li className="row" key={item.name}><i style={{ background: item.color }} aria-hidden="true" /><span>{item.name}</span><strong>{item.count}</strong></li>)}</ul>
+        </div> : <p>{visits ? 'Nenhum atendimento registrado hoje.' : 'Distribuição ainda indisponível.'}</p>}
+      </section>}
+      <section className="glass card sp12"><header className="card-head"><div><h3 className="ch-title">Avisos da clínica</h3><p className="ch-sub">Atualizações da equipe</p></div>
+        <div className="ch-actions"><Gel className="ghost sm" icon={ArrowRight} onClick={() => navigate('notices')}>Ver avisos</Gel></div></header>
+        {notices?.length ? <ul className="list">{notices.map(notice => <li className="lrow" key={notice.id}><Orb tone="amber" size={34}><Bell size={16} /></Orb>
+          <strong>{noticeLabel(notice)}</strong></li>)}</ul> : <p>{notices ? 'Nenhum aviso recente.' : 'Avisos indisponíveis.'}</p>}
+      </section>
+      {professionals && <section className="glass card sp12"><header className="card-head"><h3 className="ch-title">Profissionais</h3></header>
+        <ul className="list">{professionals.map(person => <li className="lrow" key={person.id}>{person.name}</li>)}</ul></section>}
     </div>
-    {professionals && <section className="product-panel professional-overview"><header className="panel-heading"><h3>Profissionais</h3></header><ul className="organization-list">{professionals.map((person) => <li key={person.id}>{person.name}</li>)}</ul></section>}
   </div>;
+}
+
+const statusColors: Record<string, string> = { completed: '#10b981', in_service: '#8b5cf6', waiting: '#f59e0b', expected: '#2563eb', pending: '#06b6d4', cancelled: '#ef4444' };
+function weekDays(day: string) {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(day + 'T12:00:00Z');
+    date.setUTCDate(date.getUTCDate() + index - 6);
+    return date.toISOString().slice(0, 10);
+  });
 }

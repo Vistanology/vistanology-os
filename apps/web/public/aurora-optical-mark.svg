@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="pet0" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#c8f9ff"/>
+<stop offset=".42" stop-color="#1688d8"/>
+<stop offset="1" stop-color="#153d89"/>
+</linearGradient>
+<linearGradient id="pet1" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#eee0ff"/>
+<stop offset=".42" stop-color="#8260df"/>
+<stop offset="1" stop-color="#153d89"/>
+</linearGradient>
+<linearGradient id="pet2" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#b9f5e9"/>
+<stop offset=".42" stop-color="#1289a6"/>
+<stop offset="1" stop-color="#153d89"/>
+</linearGradient>
+<linearGradient id="pet3" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#e3f3ff"/>
+<stop offset=".42" stop-color="#3068ce"/>
+<stop offset="1" stop-color="#153d89"/>
+</linearGradient>
+</defs>
+<g transform="rotate(0 32 32)">
+<path d="M32 29C19 29 9 21 11 10C22 7 32 14 32 29Z" fill="url(#pet0)" stroke="#d9f7ff" stroke-width=".8"/>
+<path d="M14 12Q24 11 29 24" fill="none" stroke="white" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g transform="rotate(90 32 32)">
+<path d="M32 29C19 29 9 21 11 10C22 7 32 14 32 29Z" fill="url(#pet1)" stroke="#d9f7ff" stroke-width=".8"/>
+<path d="M14 12Q24 11 29 24" fill="none" stroke="white" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g transform="rotate(180 32 32)">
+<path d="M32 29C19 29 9 21 11 10C22 7 32 14 32 29Z" fill="url(#pet2)" stroke="#d9f7ff" stroke-width=".8"/>
+<path d="M14 12Q24 11 29 24" fill="none" stroke="white" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g transform="rotate(270 32 32)">
+<path d="M32 29C19 29 9 21 11 10C22 7 32 14 32 29Z" fill="url(#pet3)" stroke="#d9f7ff" stroke-width=".8"/>
+<path d="M14 12Q24 11 29 24" fill="none" stroke="white" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<circle cx="32" cy="32" r="3.5" fill="#d8f7ff" stroke="#398cc4"/>
+</svg>

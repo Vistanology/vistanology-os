@@ -10,6 +10,8 @@ export function applyAppearance(value: Appearance) {
   document.documentElement.dataset.appearancePreference = value;
   document.dispatchEvent(new Event('vista:appearance'));
 }
+const effective = () => document.documentElement.dataset.appearance === 'night' ? 'night' : 'light';
+export const useEffectiveAppearance = () => useSyncExternalStore(subscribe, effective);
 export const useAppearance = () => useSyncExternalStore(subscribe, read);
 export function AppearancePreference() {
   const preference = useAppearance();

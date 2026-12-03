@@ -12,9 +12,10 @@ import { HubNotices } from './hub-notices.js';
 import { Inbox } from './invitations.js';
 import { ClinicSwitcher } from './clinic-switcher.js';
 import { greetingName } from './greeting.js';
-import { AppearancePreference } from './appearance.js';
-import { AeroAtmosphere, AeroLab } from './aero-lab.js';
-import { Bell, ChevronDown, Grid2X2 } from 'lucide-react';
+import { applyAppearance, AppearancePreference, useEffectiveAppearance } from './appearance.js';
+import { AeroAtmosphere, AeroLab, applyAero, useAero } from './aero-lab.js';
+import { Bell, Building2, CalendarDays, House, Menu } from 'lucide-react';
+import { OpticalHeader } from './optical/header.js';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
 const sections = [['home', 'Início'], ['organizations', 'Estabelecimentos'], ['agenda', 'Compromissos'], ['notices', 'Notificações'], ['invitations', 'Convites'], ['account', 'Conta'], ['platform', 'Administração Vistanology']] as const;
@@ -24,6 +25,20 @@ export function Workspace({ user, onLogout, onProfile }: {
 }) {
   const [switcher, setSwitcher] = useState(false);
   const [aeroLab, setAeroLab] = useState(false);
+  const [mobileNavigation, setMobileNavigation] = useState(false);
+  const [unread, setUnread] = useState<number>();
+  const theme = useEffectiveAppearance();
+  const aero = useAero();
+  useEffect(() => {
+    const onSearch = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+        event.preventDefault();
+        setSwitcher(true);
+      }
+    };
+    window.addEventListener('keydown', onSearch);
+    return () => window.removeEventListener('keydown', onSearch);
+  }, []);
   const accountTrigger = useRef<HTMLElement>(null);
   const [unsaved, setUnsaved] = useState({ dirty: false, busy: false });
   function confirmLeave() { return !unsaved.busy && (!unsaved.dirty || window.confirm('Há alterações de configurações não salvas. Deseja descartá-las e continuar?')); }
@@ -99,10 +114,10 @@ export function Workspace({ user, onLogout, onProfile }: {
     try {
       await recordExit(controller.signal);
       if (controller.signal.aborted) return;
-      const clinic = await request<Detail>('/organizations/' + organization.id, 'GET', undefined, controller.signal);
+      const clinic = await request<Omit<Detail, 'roles' | 'category'>>('/organizations/' + organization.id, 'GET', undefined, controller.signal);
       await request('/organizations/' + organization.id + '/clinic/context', 'POST', { event: 'opened' }, controller.signal);
       if (controller.signal.aborted) return;
-      setActive(clinic);
+      setActive({ ...clinic, roles: organization.roles, category: organization.category });
       const updated = { ...recent, [clinic.id]: new Date().toISOString() };
       setRecent(updated);
       try { localStorage.setItem(recentKey, JSON.stringify(updated)); } catch { /* Recent navigation is optional. */ }
@@ -133,6 +148,8 @@ export function Workspace({ user, onLogout, onProfile }: {
   }
 
   const inClinic = section === 'organizations' && active !== null && !subscription;
+  const activeId = active?.id;
+  useEffect(() => { window.scrollTo(0, 0); }, [section, activeId]);
   useEffect(() => {
     const navigation = personalNav.current;
     const current = navigation?.querySelector<HTMLButtonElement>('[aria-current="page"]');
@@ -151,35 +168,37 @@ export function Workspace({ user, onLogout, onProfile }: {
     setActive(null); setSubscription(null); setSection(next); setLoadError('');
   }
 
-  const initials = greetingName(user.name).slice(0, 2).toUpperCase();
+  const openNotices = () => { setNoticeOrg(inClinic ? active.id : ''); central('notices'); };
+  const showNavigation = () => setMobileNavigation(true);
+  const navigation = <nav ref={personalNav} className={'workspace-navigation optical-personal-nav' + (section === 'home' ? ' optical-personal-nav-home' : '')} aria-label="Central pessoal">
+          {sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
+            onClick={() => central(id)} disabled={busy}>{label}</button>)}
+        </nav>;
+
   return (
-    <div className={'workspace' + (section === 'organizations' && active && !subscription ? ' workspace-clinic' : ' workspace-os')}>
+    <div className={'workspace optical' + (inClinic ? ' workspace-clinic' : ' workspace-os')}
+      data-optical-theme={theme} data-optical-motion={aero.motion} data-optical-solid={aero.solid} data-optical-compact={aero.compact}>
       <AeroAtmosphere />
-      <header className="workspace-header">
-        {inClinic && <div className="clinical-identity"><button type="button" className="icon-button" aria-label="Voltar à central Vistanology OS" title="Vistanology OS" onClick={() => central('organizations')}><Grid2X2 size={20} /></button>
-          <img src="/vista-saude-mark.svg" alt="" /><div><span>Vista Saúde</span><button type="button" className="active-clinic-button" aria-label={'Trocar estabelecimento · ' + active.name} onClick={() => setSwitcher(true)}>{active.name}<ChevronDown size={15} /></button></div></div>}
-        {!inClinic && <div className="brand"><span className="brand-mark" aria-hidden="true" />Vistanology <strong>OS</strong></div>}
-        <div className="workspace-user">
-          {inClinic && <button type="button" className="icon-button" aria-label="Notificações" onClick={() => { setNoticeOrg(active.id); central('notices'); }}><Bell size={19} /></button>}
-          <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary ref={accountTrigger}><span className="sr-only">Menu da conta </span><span className="account-avatar">{initials}</span><span className="account-name">{user.name}</span></summary>
-            <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => setAeroLab(true)}>Laboratório Aero</button><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
-              <button type="button" onClick={() => central('home')}>Central Vistanology OS</button>
-              {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => { if (confirmLeave()) setSubscription(active.id); }}>Assinatura e recuperação</button>}
-              <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
-            </div>
-          </details>
-        </div>
-      </header>
-      {!inClinic && <nav ref={personalNav} className="workspace-navigation" aria-label="Central pessoal">
-        {sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
-          onClick={() => central(id)} disabled={busy}>{label}</button>)}
-      </nav>}
-      {!inClinic && <span className="workspace-nav-hint" aria-hidden="true">Deslize para ver mais →</span>}
-      <main className="workspace-content">
+      <OpticalHeader user={user.name} clinicName={inClinic ? active.name : undefined} inClinic={inClinic} night={theme === 'night'} sound={aero.sound} unread={unread}
+        accountTrigger={accountTrigger} onCentral={() => central('home')} onClinic={() => { if (!inClinic) setSwitcher(true); }}
+        onSearch={() => setSwitcher(true)} onNavigation={showNavigation} onNotices={openNotices}
+        onTheme={() => applyAppearance(theme === 'night' ? 'light' : 'night')} onSound={() => applyAero({ ...aero, sound: !aero.sound })}
+        account={<><strong>{user.name}</strong><AppearancePreference />
+          <button type="button" onClick={() => setAeroLab(true)}>Laboratório Aero</button>
+          <button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
+          <button type="button" onClick={() => central('home')}>Central Vistanology OS</button>
+          {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => { if (confirmLeave()) setSubscription(active.id); }}>Assinatura e recuperação</button>}
+          <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button></>}
+      />
+      <main id="optical-main" className="workspace-content">
+        {!inClinic && section !== 'home' && navigation}
         {section === 'home' && <HubHome user={user} organizations={organizations} operator={operator} recent={recent} busy={busy}
-          onOpen={(organization, destination) => void open(organization, destination)} onSection={central}
+          onOpen={(organization, destination) => void open(organization, destination)} onSection={central} onUnread={setUnread}
+          onShowEstablishments={() => setSwitcher(true)}
           onNotice={(organizationId) => { setNoticeOrg(organizationId); central('notices'); }}
           onAccepted={() => setReload(number => number + 1)} />}
+        {section === 'home' && navigation}
+        {!inClinic && section !== 'home' && <div className="optical-legacy">
         {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
         {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
         {section === 'agenda' && <PersonalAgenda onOpen={entry => {
@@ -221,9 +240,11 @@ export function Workspace({ user, onLogout, onProfile }: {
         )}
         {matchingOrganizations.length > directoryLimit && <button type="button" className="secondary hub-more" onClick={() => setDirectoryLimit(value => value + 24)}>Mostrar mais estabelecimentos</button>}
         </>}
+        </div>}
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <h1 className="visually-hidden">{active.name}</h1>
-          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} canInvite={active.canInvite} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onDirtyChange={setUnsaved} confirmLeave={confirmLeave} onAccount={() => central('account')}
+          <ClinicPanel key={'clinic-' + active.id} organizationId={active.id} roles={active.roles} organizationCategory={active.category} onSwitch={() => setSwitcher(true)} onCentral={() => central('home')}
+            mobileNavigation={mobileNavigation} onMobileNavigation={setMobileNavigation} canInvite={active.canInvite} initial={initial} firstName={greetingName(user.name)} accountId={user.id} onDirtyChange={setUnsaved} confirmLeave={confirmLeave} onAccount={() => central('account')}
             onSubscription={organizations?.find(entry => entry.id === active.id)?.canManageSubscription ? () => { if (confirmLeave()) setSubscription(active.id); } : undefined} onSettings={(details) => {
             setActive(current => current?.id === details.id ? { ...current, ...details } : current);
             setOrganizations((entries) => entries?.map((entry) => entry.id === details.id ? { ...entry, ...details } : entry) ?? null);
@@ -231,8 +252,25 @@ export function Workspace({ user, onLogout, onProfile }: {
         </section>}
         {loadError && <p role="alert" className="error">{loadError}</p>}
       </main>
+      {!inClinic && <nav className="glass" id="optical-bottomnav" aria-label="Navegação móvel"><div className="bn-row">
+        <button type="button" className={'bn-item' + (section === 'home' ? ' on' : '')} onClick={() => central('home')}><House size={19} /> Central</button>
+        <button type="button" className="bn-item" onClick={() => setSwitcher(true)}><Building2 size={19} /> Clínica</button>
+        <button type="button" className={'bn-item' + (section === 'agenda' ? ' on' : '')} onClick={() => central('agenda')}><CalendarDays size={19} /> Agenda</button>
+        <button type="button" className={'bn-item' + (section === 'notices' ? ' on' : '')} onClick={openNotices}><Bell size={19} /> Avisos</button>
+        <button type="button" className="bn-item" onClick={showNavigation}><Menu size={19} /> Mais</button>
+      </div></nav>}
+      {!inClinic && mobileNavigation && <dialog className="glass optical-menu" aria-label="Central pessoal"
+        ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => setMobileNavigation(false)}>
+        <h2>Central pessoal</h2>
+        <div className="list">{sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) =>
+          <button key={id} type="button" className="lrow" onClick={() => { setMobileNavigation(false); central(id); }}>{label}</button>)}
+          <button type="button" className="lrow" onClick={() => { setMobileNavigation(false); setAeroLab(true); }}>Laboratório Aero</button>
+          <button type="button" className="gel ghost sm" onClick={event => event.currentTarget.closest('dialog')?.close()}>Fechar</button>
+        </div>
+      </dialog>}
       {aeroLab && <AeroLab onClose={() => { setAeroLab(false); accountTrigger.current?.focus(); }} />}
-      {switcher && organizations && <ClinicSwitcher organizations={organizations} activeId={active?.id ?? ''} busy={busy} onClose={() => setSwitcher(false)} onSelect={target => {
+      {switcher && <ClinicSwitcher organizations={organizations ?? []} activeId={active?.id ?? ''} busy={busy} onDirectory={() => { setSwitcher(false); central('organizations'); }}
+        onInvitations={() => { setSwitcher(false); central('invitations'); }} onClose={() => setSwitcher(false)} onSelect={target => {
         setSwitcher(false);
         if (target.id !== active?.id) void open(target);
       }} />}

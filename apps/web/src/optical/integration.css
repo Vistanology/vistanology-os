@@ -1,0 +1,196 @@
+/* React layout, native dialogs and responsive safeguards for live content. */
+.optical { isolation: isolate; }
+.optical .optical-legacy { font-family: "Source Sans 3 Variable", "Segoe UI", sans-serif; }
+.optical .optical-clinic > .clinic-body.optical-legacy { flex: 1; min-width: 0; padding: 0 0 32px; }
+.optical > main > .optical-legacy { max-width: 1240px; padding: 0 clamp(14px,3vw,24px) 50px; margin-inline: auto; }
+@scope (.optical) to (.optical-legacy) {
+  :scope {
+    --blur: var(--aero-blur, 9px);
+    --aurora: var(--optical-glow, .25);
+    overflow-x: clip;
+  }
+  :where(button) { font-family: inherit; }
+  :where(.tb-logo, .seg-btn, .burger, .sd-item, .bn-item) { background: none; border: 0; }
+  :where(.optical-hub, .optical-dashboard, .optical-picker, .optical-menu) :where(h1,h2,h3,p,ul,ol) { margin: 0; }
+  :where(.optical-hub, .optical-dashboard, .optical-picker) :where(ul,ol) { padding: 0; list-style: none; }
+  :where(.hello, .ec-name, .lr-name, .lr-sub, .sp-label, .app-name, .sd-text, .sd-identity, .date-pill, .chip) { overflow-wrap: anywhere; }
+  .tb-logo { color: var(--ink); padding: 0; }
+  .logo-orb img { width: 100%; height: 100%; object-fit: contain; }
+  .orb img { position: relative; width: 78%; height: 78%; object-fit: contain; }
+  .tb-right { flex-shrink: 0; }
+  .optical-account > summary { min-height: 0; }
+  .optical-account .av-name { max-width: 18ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .optical-account .account-menu-items { background: var(--solid); border-color: var(--stroke2); border-radius: 18px; box-shadow: var(--shadow); }
+  #optical-main.workspace-content { width: 100%; max-width: none; margin: 0; padding-inline: 0; }
+  .optical-personal-nav { max-width: 1340px; margin: 0 auto 14px; width: calc(100% - 60px);
+    background: transparent; border: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 14px; }
+  .optical-personal-nav button { color: var(--ink2); min-height: 34px; padding: 5px 9px; }
+  .optical-personal-nav button[aria-current="page"] { color: var(--ink); border-color: var(--stroke2); }
+  .active-organization { background: transparent; }
+  .optical-clinic.clinic-panel { display: flex; margin: 0 auto; padding-block: 0 70px; }
+  .optical-clinic.clinic-panel[style] { padding-block-start: 0; }
+  .optical-clinic .clinic-body { flex: 1; min-width: 0; padding: 0; }
+  .optical-clinic .clinic-breadcrumb { gap: 8px; }
+  .optical-clinic #optical-sidebar { scrollbar-width: thin; min-height: 0; align-self: flex-start; }
+  .sd-collapse { display: flex; margin-inline-start: auto; }
+  .sd-item { border: 0; background-color: transparent; }
+  .sd-ico { color: #fff; background: radial-gradient(circle at 29% 20%,var(--h1),var(--h2) 70%); box-shadow: inset 0 1px 2px #fff9, inset 0 -4px 6px #12305c38; }
+  .sd-item.on .sd-ico { background: #ffffff25; }
+  .clinic-collapsed #optical-sidebar { width: 69px; }
+  .clinic-collapsed #optical-sidebar :is(.sd-label,.sd-text,.sd-identity,.sd-estab > .orb) { display: none; }
+  .clinic-collapsed #optical-sidebar :is(.sd-estab,.sd-item,.sd-collapse) { justify-content: center; padding-inline: 0; }
+  .clinic-collapsed #optical-sidebar .sd-collapse { margin-inline: auto; }
+  .hub-hero .date-pill { white-space: normal; }
+  .hub-hero .hello,.hero .hello { color: var(--ink); }
+  .hub-grid:not(:has(.estab-card ~ .estab-card)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ec-cta .gel { width: 100%; white-space: normal; }
+  .agora-label { text-transform: uppercase; letter-spacing: .14em; margin-bottom: 6px; }
+  .agora > div { min-width: 0; }
+  .compact-commitments h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; color: var(--ink2); }
+  .compact-commitments > p { font-size: 12px; color: var(--ink3); }
+  .compact-commitments .organization-list { background: transparent; border: 0; }
+  .compact-commitments .organization-list li { padding: 8px 0; gap: 8px; }
+  .agora > div > .lrow { margin-top: 9px; color: var(--ink); }
+  .optical-hub { padding-bottom: 24px; }
+  .optical-hub .hub-stats { margin-block: 18px 0; }
+  .stat-pill { color: var(--ink); text-decoration: none; }
+  .stat-pill span > span { display: block; }
+  .optical-target { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 12px; flex-wrap: wrap; max-width: 100%; }
+  .optical-target select, .optical-picker-search input { min-width: 0; max-width: 100%; padding: 8px 12px; color: var(--ink); background: var(--field); border: 1px solid var(--stroke2); border-radius: 12px; }
+  #optical-apps { scroll-margin-top: calc(var(--tb) + 14px); }
+  .apps-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .app-tile { color: var(--ink); width: auto; height: auto; }
+  .optical-hub-secondary, .hub-activity, .hub-footer-links { margin-top: 18px; }
+  .optical-hub .hub-panel { color: var(--ink); }
+  .optical-hub .hub-section-title { margin-bottom: 12px; }
+  .optical-hub .hub-footer-links button { overflow-wrap: anywhere; white-space: normal; }
+  .grid.g12 { grid-template-columns: repeat(12,minmax(0,1fr)); }
+  .dashboard-band { margin-top: 18px; }
+  .optical-dashboard :is(.lrow,.pend-row,.chip,.date-pill) { min-width: 0; }
+  .optical-dashboard :is(.lrow,.pend-row) { color: var(--ink); }
+  .optical-dashboard .chip { white-space: normal; }
+  .dashboard-band .kpi-num { display: block; }
+  .optical-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 8px; }
+  .optical-week li { display: grid; justify-items: center; grid-template-rows: auto 80px auto; gap: 5px; color: var(--ink2); min-width: 0; font-size: 12px; }
+  .optical-week li > span { width: min(26px,100%); height: max(3px,var(--bar)); align-self: end; border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(#8cdcff,#227acb); box-shadow: inset 0 1px #fff9; }
+  .optical-status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .optical-status .list { flex: 1; min-width: min(100%,120px); }
+  .optical-status li { justify-content: space-between; font-size: 12px; }
+  .optical-status li > i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .optical-status li > span { flex: 1; }
+  .optical-donut { border-radius: 50%; width: 86px; aspect-ratio: 1; display: grid; place-items: center; background: conic-gradient(var(--segments)); }
+  .optical-donut b { display: grid; place-items: center; width: 66%; aspect-ratio: 1; background: var(--solid); border-radius: 50%; font-size: 19px; }
+  .optical-picker[open] { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(460px, 100%); max-width: 100%; height: 100dvh; max-height: none;
+    color: var(--ink); padding: 0; transform: none; overflow: hidden; }
+  .optical-picker::backdrop,.optical-menu::backdrop { background: var(--scrim); }
+  .optical-dialog-heading,.optical-dialog-footer { padding: 18px; }
+  .optical-dialog-heading h2 { font-size: clamp(18px,4.5vw,23px); }
+  .optical-dialog-heading p { font-size: 12px; }
+  .optical-dialog-footer { border-top: 1px solid var(--stroke2); flex-wrap: wrap; }
+  .optical-picker-body { min-height: 0; flex: 1; overflow-y: auto; padding: 0 16px 16px; }
+  .optical-picker-body li { overflow-wrap: anywhere; }
+  .optical-picker-search { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+  .optical-picker-search input { flex: 1 1 100%; }
+  .optical-menu { color: var(--ink); background: var(--solid); width: min(440px,calc(100% - 24px)); max-height: min(82dvh,780px); padding: 16px; }
+  .optical-menu .optical-dialog-heading { padding: 0 0 12px; }
+  #optical-bottomnav .bn-item { min-width: 0; border: 0; }
+  .optical-menu .lrow { color: var(--ink); }
+  .aero-lab.glass { color: var(--ink); background: var(--solid); }
+  .aero-lab .aero-lab-card { color: var(--ink); }
+  .aero-lab .aero-themes { border-radius: 18px; }
+  .optical-dashboard .hero .row { position: relative; }
+  .bubble { left: calc(8% + mod(var(--bubble-index) * 23%, 86%)); width: calc(22px + var(--bubble-index) * 7px); aspect-ratio: 1; }
+  .a1, .a2, .a3, .c1, .c2, .c3, .flare, .live-dot, .optic-track, .kpi.hot .orb { animation: none; will-change: auto; }
+  :scope[data-optical-solid="true"] #optical-bubbles { display: none; }
+  :scope[data-optical-motion="false"] .bubble { bottom: calc(10% + mod(var(--bubble-index) * 21%, 76%)); animation: none; opacity: .65; }
+  :scope[data-optical-compact="true"] :is(.sd-item,.pend-row) { padding-block: 6px; }
+
+  @media (max-width: 1280px) and (min-width: 781px) {
+    .hub-grid:not(:has(.estab-card ~ .estab-card)) .agora { grid-column: auto; flex-direction: column; }
+  }
+  @media (max-width: 1100px) {
+    #optical-sidebar { display: none; }
+    .optical-clinic .clinic-body { width: 100%; }
+  }
+  @media (max-width: 900px) {
+    .apps-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .optical-personal-nav { width: calc(100% - 36px); }
+  }
+  @media (max-width: 780px) {
+    .hub-grid:not(:has(.estab-card ~ .estab-card)) { grid-template-columns: minmax(0,1fr); }
+    .optical-personal-nav.workspace-navigation { width: calc(100% - 24px); gap: 4px; scroll-margin-top: calc(var(--tb) + 12px); }
+    .optical-personal-nav-home.workspace-navigation { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; }
+    .optical-personal-nav-home button { flex: 0 0 auto; white-space: nowrap; }
+    .agora > div { width: 100%; }
+    .app-tile { min-height: 115px; }
+  }
+  @media (max-width: 480px) {
+    .apps-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .optical-dashboard .hero-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .optical-dashboard .hero-actions .gel { min-width: 0; padding-inline: 7px; }
+    .optical-dashboard .lrow { flex-wrap: wrap; gap: 7px; }
+    .optical-dashboard .lrow > .grow { flex-basis: 105px; }
+    .optical-picker-body .lrow > .orb { display: none; }
+    .optical-picker-body .gel { padding-inline: 9px; }
+    .optical-picker-body .gel svg { display: none; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #optical-bottomnav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bubble, .optic-core { animation: none; }
+    .bubble { bottom: calc(10% + mod(var(--bubble-index) * 21%, 76%)); opacity: .55; }
+    :is(.icon-btn,.gel,.app-tile,.app-orb,.estab-card,.shine), .glass::after { transition: none; }
+    :is(.gel,.app-tile,.app-orb,.estab-card,.stat-pill):hover { transform: none; }
+  }
+}
+
+@scope (.optical) {
+  .compact-commitments .an-row { width: 100%; text-align: left; color: var(--ink); }
+  .compact-commitments .an-row strong, .compact-commitments .an-row small { display: block; overflow-wrap: anywhere; }
+  .compact-commitments .an-row small { font-size: 11px; }
+  .compact-commitments .an-row .chip { flex-shrink: 0; }
+}
+@scope (.optical) {
+  #optical-topbar .badge { right: 0; }
+  #optical-topbar .tb-logo { min-width: 0; flex: 0 1 auto; }
+  #optical-topbar .logo-orb { flex: none; }
+  #optical-topbar .logo-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .optical-clinic.clinic-panel { padding-inline: 26px; }
+  .optical-clinic :is(.sd-estab,.sd-item) { overflow-wrap: anywhere; }
+  .aero-lab.glass[open], .optical-menu.glass[open] { position: fixed; inset: 0; margin: auto; }
+  .aero-lab.glass[open] { max-width: calc(100% - 24px); max-height: min(92dvh,920px); }
+  .aero-lab-heading > div { min-width: 0; }
+  .aero-lab .aero-close { flex: 0 0 40px; height: 40px; }
+  @media (max-width: 1100px) {
+    #optical-topbar .tb-clock { display: none; }
+    #optical-topbar .tb-right { margin-inline-start: auto; }
+  }
+  @media (max-width: 900px) {
+    .optical-clinic.clinic-panel { padding-inline: 18px; }
+  }
+  @media (max-width: 780px) {
+    .hub-grid .agora { display: flex; flex-direction: column; flex-wrap: nowrap; }
+    .hub-grid .agora > div { flex: none; width: 100%; }
+    .optical-account .av-name { display: none; }
+  }
+  @media (max-width: 480px) {
+    .optical-clinic.clinic-panel { padding-inline: 12px; }
+    #optical-topbar { gap: 5px; justify-content: space-between; }
+    #optical-topbar .tb-right { margin-inline-start: 0; }
+  }
+  @media (max-width: 350px) {
+    #optical-topbar .tb-right { gap: 3px; }
+    #optical-topbar .tb-right .icon-btn, #optical-topbar .tb-search { width: 29px; }
+  }
+}
+@scope (.optical) {
+  .aero-lab.glass[open] { inset: 50% auto auto 50%; translate: -50% -50%; margin: 0; height: fit-content; }
+  .aero-lab-heading h2 { white-space: normal; overflow-wrap: anywhere; }
+  .optical-clinic-menu.glass[open] { inset: calc(var(--tb) + 12px) auto auto 12px; max-height: calc(100dvh - var(--tb) - 24px);
+    width: min(310px,calc(100% - 24px)); overflow: auto; }
+  @media (min-width: 781px) and (max-width: 1280px) {
+    .hub-grid .agora > div { flex: 1 1 225px; min-width: min(100%,225px); }
+  }
+}

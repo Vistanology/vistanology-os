@@ -56,9 +56,10 @@ export const noticeDestination: Record<NoticeCategory, ClinicMode> = {
   finance: 'finance', reports: 'reports', commercial: 'overview',
 };
 
-export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId, canInvite, onDirtyChange, confirmLeave, onAccount, onSubscription }: {
+export function ClinicPanel({ organizationId, initial, onSettings, firstName, accountId, canInvite, onDirtyChange, confirmLeave, onAccount, onSubscription, roles, organizationCategory, onSwitch, onCentral, mobileNavigation, onMobileNavigation }: {
   organizationId: string; canInvite: boolean; initial?: { mode: ClinicMode; resource: string };
-  firstName: string; accountId: string;
+  firstName: string; accountId: string; roles: string[]; organizationCategory: string;
+  onSwitch: () => void; onCentral: () => void; mobileNavigation: boolean; onMobileNavigation: (open: boolean) => void;
   onDirtyChange: (state: { dirty: boolean; busy: boolean }) => void; confirmLeave: () => boolean; onAccount: () => void; onSubscription?: () => void;
   onSettings: (details: { id: string; name: string; timeZone: string }) => void;
 }) {
@@ -157,14 +158,15 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />
   </div>;
 
-  return <div className={'clinic-panel' + (collapsed ? ' clinic-collapsed' : '')}
+  return <div className={'clinic-panel clinic optical-clinic' + (collapsed ? ' clinic-collapsed' : '')}
     style={clinic.accentColor ? { '--clinic-accent': clinic.accentColor } as CSSProperties : undefined}>
     <NoticeToast organizationId={organizationId} />
-    <ClinicNavigation groups={groups} current={screen} navigate={navigate} collapsed={collapsed} onToggle={() => {
+    <ClinicNavigation organization={{ name: clinic.organization.name, logoImage: clinic.logoImage, category: organizationCategory, roles }}
+      onSwitch={onSwitch} onCentral={onCentral} mobileOpen={mobileNavigation} onMobile={onMobileNavigation} groups={groups} current={screen} navigate={navigate} collapsed={collapsed} onToggle={() => {
       setCollapsed(!collapsed); localStorage.setItem(preference, collapsed ? '0' : '1');
     }} />
-    <div className="clinic-body">
-      <p className="clinic-breadcrumb"><span>Vista Saúde</span><span aria-hidden="true">/</span>{destination?.[1] ?? 'Visão da clínica'}</p>
+    <div className={'clinic-body content' + (screen === 'overview' ? ' optical-dashboard-body' : ' optical-legacy')}>
+      <p className="clinic-breadcrumb crumb"><span>Vista Saúde</span><span aria-hidden="true">/</span>{destination?.[1] ?? 'Visão da clínica'}</p>
       {screen === 'overview' && setupCompleted && <section className="product-panel setup-next" aria-labelledby="setup-next-title">
         <h3 id="setup-next-title" tabIndex={-1} ref={setupConfirmation}>Configuração inicial concluída</h3>
         <p>Cadastre os serviços e organize a equipe antes dos primeiros agendamentos.</p>
@@ -173,10 +175,12 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
           {clinic.canManageTeam && <button className="secondary" type="button" onClick={() => navigate('team')}>Organizar equipe</button>}
         </div>
       </section>}
-      {screen === 'overview' && clinic.today?.own && clinic.canAttend && <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} />}
-      {screen === 'overview' && !(clinic.today?.own && clinic.canAttend) && <ClinicOverview id={organizationId} name={clinic.organization.name} timeZone={clinic.organization.timeZone}
-        firstName={firstName} today={clinic.today} logo={clinic.logoImage} professionals={clinic.professionals} finance={clinic.canUseFinance}
-        returns={clinic.canUseAgenda} schedule={clinic.canAccessSchedule} navigate={navigate} />}
+      {screen === 'overview' && <ClinicOverview id={organizationId} name={clinic.organization.name} timeZone={clinic.organization.timeZone}
+        firstName={firstName} today={clinic.today} roles={roles} professionals={clinic.professionals} finance={clinic.canUseFinance}
+        returns={clinic.canUseAgenda} schedule={clinic.canAccessSchedule}
+        destinations={groups.flatMap(([, items]) => items).map(([id]) => id)} navigate={navigate} />}
+      {screen === 'overview' && clinic.today?.own && clinic.canAttend && <div className="optical-legacy">
+        <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} /></div>}
     {screen === 'doctor' && clinic.canAttend && <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} />}
     {screen === 'onboarding' && needsSetup && clinic.setup &&
       <Onboarding organization={clinic.organization} step={clinic.setup.step} onSaved={refresh} />}

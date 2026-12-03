@@ -73,12 +73,11 @@ test('mantém acesso por teclado e layout sem rolagem horizontal nas dez largura
   await page.getByRole('button', { name: 'Abrir Cali Saúde', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Cali Saúde', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Agenda', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => ({
-    institutional: getComputedStyle(document.querySelector('.workspace-header')!).fontFamily,
-    operations: getComputedStyle(document.querySelector('.clinic-panel')!).fontFamily,
-  }))).toMatchObject({ institutional: expect.stringContaining('Source Sans 3'), operations: expect.stringContaining('Source Sans 3') });
+  await expect(page.getByRole('banner')).toHaveCSS('font-family', /Segoe UI Variable/);
+  await expect(page.locator('.optical-dashboard')).toHaveCSS('font-family', /Segoe UI Variable/);
   await page.getByRole('button', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toHaveCSS('font-family', /Source Sans 3/);
   await page.locator('.agenda-filters > summary').click();
   await expect(page.getByLabel('Filtrar por profissional')).toBeVisible();
   for (const width of widths) {
