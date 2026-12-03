@@ -3,9 +3,11 @@ import type { FormEvent } from 'react';
 import { request } from './api.js';
 
 type Invitation = { id: string; organization: string; role: string; expiresAt: string };
+type InvitationHistory = { id: string; organization: string; role: string; status: 'accepted' | 'expired'; occurredAt: string };
 
 export function Inbox({ onAccepted, compact = false }: { onAccepted: () => void; compact?: boolean }) {
   const [invitations, setInvitations] = useState<Invitation[] | null>(null);
+  const [history, setHistory] = useState<InvitationHistory[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -17,6 +19,13 @@ export function Inbox({ onAccepted, compact = false }: { onAccepted: () => void;
       .then(setInvitations).catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar seus convites.'); });
     return () => controller.abort();
   }, [reload]);
+  useEffect(() => {
+    if (compact) return;
+    const controller = new AbortController();
+    request<InvitationHistory[]>('/account/invitations/history', 'GET', undefined, controller.signal)
+      .then(setHistory).catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar o histórico de convites.'); });
+    return () => controller.abort();
+  }, [compact, reload]);
 
   async function accept(invitation: Invitation) {
     setBusy(true);
@@ -25,6 +34,7 @@ export function Inbox({ onAccepted, compact = false }: { onAccepted: () => void;
     try {
       await request('/account/invitations/' + invitation.id + '/accept', 'POST');
       setInvitations((current) => current?.filter((item) => item.id !== invitation.id) ?? []);
+      setReload(value => value + 1);
       setMessage('Convite aceito. ' + invitation.organization + ' está em seus estabelecimentos.');
       onAccepted();
     } catch {
@@ -48,6 +58,14 @@ export function Inbox({ onAccepted, compact = false }: { onAccepted: () => void;
         <button type="button" className="secondary" disabled={busy} onClick={() => void accept(invitation)}>Aceitar</button>
       </li>)}
     </ul>}
+    {!compact && <section className="hub-invitation-history" aria-label="Histórico de convites"><h2>Convites anteriores</h2>
+      {history === null && !error && <p role="status">Carregando histórico…</p>}
+      {history?.length === 0 && <p>Nenhum convite aceito ou expirado.</p>}
+      {!!history?.length && <ul className="organization-list">{history.map(item => <li key={item.id}>
+        <strong>{item.organization}</strong><span>{item.role} · {item.status === 'accepted' ? 'Aceito' : 'Expirado'}</span>
+        <small>{new Date(item.occurredAt).toLocaleDateString('pt-BR')}</small>
+      </li>)}</ul>}
+    </section>}
   </div>;
 }
 

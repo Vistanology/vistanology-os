@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { request } from './api.js';
 import type { Identity, Organization } from './api.js';
 import { AccountPanel } from './account.js';
-import { ClinicPanel, noticeDestination } from './clinic.js';
+import { ClinicPanel } from './clinic.js';
 import type { ClinicMode } from './clinic.js';
-import { NoticePanel, PersonalAgenda } from './communication.js';
+import { PersonalAgenda } from './communication.js';
 import { SubscriptionPanel } from './platform.js';
 import { ControlCenter } from './control-center.js';
+import { HubHome } from './hub-home.js';
+import { HubNotices } from './hub-notices.js';
 import { Inbox } from './invitations.js';
 import { ClinicSwitcher } from './clinic-switcher.js';
 import { greetingName } from './greeting.js';
@@ -14,7 +16,7 @@ import { AppearancePreference } from './appearance.js';
 import { Bell, ChevronDown, Grid2X2 } from 'lucide-react';
 
 type Detail = Omit<Organization, 'products'> & { canInvite: boolean };
-const sections = [['organizations', 'Estabelecimentos'], ['account', 'Conta'], ['invitations', 'Convites'], ['notices', 'Notificações'], ['agenda', 'Compromissos'], ['platform', 'Administração Vistanology']] as const;
+const sections = [['home', 'Início'], ['organizations', 'Estabelecimentos'], ['agenda', 'Compromissos'], ['notices', 'Notificações'], ['invitations', 'Convites'], ['account', 'Conta'], ['platform', 'Administração Vistanology']] as const;
 
 export function Workspace({ user, onLogout, onProfile }: {
   user: Identity; onLogout: () => void; onProfile: (user: Identity) => void;
@@ -28,10 +30,11 @@ export function Workspace({ user, onLogout, onProfile }: {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
-  const environmentHeading = useRef<HTMLHeadingElement>(null);
   const openRequest = useRef<AbortController | null>(null);
   useEffect(() => () => openRequest.current?.abort(), []);
   const [organizations, setOrganizations] = useState<Organization[] | null>(null);
+  const [organizationSearch, setOrganizationSearch] = useState('');
+  const [directoryLimit, setDirectoryLimit] = useState(24);
   const [active, setActive] = useState<Detail | null>(null);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,7 +51,7 @@ export function Workspace({ user, onLogout, onProfile }: {
     } catch { return {}; }
   });
   const [section, setSection] = useState<typeof sections[number][0]>(() =>
-    new URLSearchParams(location.search).get('central') === 'avisos' ? 'notices' : 'organizations');
+    new URLSearchParams(location.search).get('central') === 'avisos' ? 'notices' : 'home');
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
@@ -125,8 +128,9 @@ export function Workspace({ user, onLogout, onProfile }: {
     }
   }
 
-  const available = organizations?.filter(entry => entry.products.includes('vista-saude')) ?? [];
   const inClinic = section === 'organizations' && active !== null && !subscription;
+  const matchingOrganizations = organizations?.filter(entry =>
+    (entry.name + ' ' + entry.slug + ' ' + entry.roles.join(' ')).toLocaleLowerCase('pt-BR').includes(organizationSearch.trim().toLocaleLowerCase('pt-BR'))) ?? [];
   function central(next: typeof section) {
     if (!confirmLeave()) return;
     openRequest.current?.abort();
@@ -144,7 +148,7 @@ export function Workspace({ user, onLogout, onProfile }: {
           {inClinic && <button type="button" className="icon-button" aria-label="Notificações" onClick={() => { setNoticeOrg(active.id); central('notices'); }}><Bell size={19} /></button>}
           <details className="account-menu" onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}><summary aria-label="Menu da conta"><span className="account-avatar">{greetingName(user.name).slice(0, 2).toUpperCase()}</span><span className="account-name">{user.name}</span></summary>
             <div className="account-menu-items"><strong>{user.name}</strong><AppearancePreference /><button type="button" onClick={() => central('account')}>Minha conta e sessões</button>
-              <button type="button" onClick={() => central('organizations')}>Central Vistanology OS</button>
+              <button type="button" onClick={() => central('home')}>Central Vistanology OS</button>
               {inClinic && organizations?.find(entry => entry.id === active.id)?.canManageSubscription && <button type="button" onClick={() => { if (confirmLeave()) setSubscription(active.id); }}>Assinatura e recuperação</button>}
               <button type="button" onClick={() => void signOut()} disabled={busy}>Sair</button>
             </div>
@@ -153,51 +157,41 @@ export function Workspace({ user, onLogout, onProfile }: {
       </header>
       {!inClinic && <nav className="workspace-navigation" aria-label="Central pessoal">
         {sections.filter(([id]) => id !== 'platform' || operator).map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
-          onClick={() => { setSection(id); setLoadError(''); }} disabled={busy}>{label}</button>)}
+          onClick={() => central(id)} disabled={busy}>{label}</button>)}
       </nav>}
+      {!inClinic && <span className="workspace-nav-hint" aria-hidden="true">Deslize para ver mais →</span>}
       <main className="workspace-content">
+        {section === 'home' && <HubHome user={user} organizations={organizations} operator={operator} recent={recent} busy={busy}
+          onOpen={(organization, destination) => void open(organization, destination)} onSection={central}
+          onNotice={(organizationId) => { setNoticeOrg(organizationId); central('notices'); }}
+          onAccepted={() => setReload(number => number + 1)} />}
         {section === 'account' && <AccountPanel user={user} onProfile={onProfile} />}
         {section === 'invitations' && <Inbox onAccepted={() => setReload((number) => number + 1)} />}
-        {section === 'agenda' && <PersonalAgenda />}
+        {section === 'agenda' && <PersonalAgenda onOpen={entry => {
+          const organization = organizations?.find(item => item.id === entry.organizationId);
+          if (organization) void open(organization, { mode: 'doctor', resource: entry.id });
+        }} />}
         {section === 'platform' && operator && <ControlCenter />}
-        {section === 'notices' && <>
-          <h1>Central de notificações</h1>
-          <label>Estabelecimento<select value={noticeOrg} onChange={(event) => setNoticeOrg(event.target.value)}>
-            <option value="">Selecione</option>
-            {organizations?.filter((entry) => entry.products.includes('vista-saude')).map((entry) =>
-              <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-          </select></label>
-          {noticeOrg && <NoticePanel key={noticeOrg} organizationId={noticeOrg} onOpen={(category, resource) => {
-            const organization = organizations?.find((entry) => entry.id === noticeOrg);
-            if (organization) void open(organization, { mode: noticeDestination[category], resource });
-          }} />}
-        </>}
+        {section === 'notices' && <HubNotices organizations={organizations} initialOrganizationId={noticeOrg}
+          onOpen={(organization, destination) => void open(organization, destination)} />}
         {section === 'organizations' && subscription && <SubscriptionPanel key={subscription} organizationId={subscription}
           onClose={() => setSubscription(null)} />}
         {section === 'organizations' && !active && !subscription && <>
-        <div className="os-welcome"><img className="aurora-symbol" src="/aurora-symbol.svg" alt="" aria-hidden="true" /><p className="eyebrow">Vistanology OS · Aurora</p>
-          <h1>Olá, {greetingName(user.name)}.</h1><p>Escolha seu ambiente e cuide do que importa.</p>
-          <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</span>
-        </div>
-        {available.length > 0 && <section className="os-apps" aria-label="Aplicativos"><p className="eyebrow">Seu aplicativo</p>
-          <button type="button" className="os-app-button" onClick={() => { environmentHeading.current?.focus(); environmentHeading.current?.scrollIntoView({ block: 'start' }); }}>
-            <span className="app-tile"><img src="/vista-saude-mark.svg" alt="" /></span><span><strong>Vista Saúde</strong><small>{available.length} {available.length === 1 ? 'estabelecimento disponível' : 'estabelecimentos disponíveis'}</small></span><span aria-hidden="true">→</span>
-          </button>
-        </section>}
-        {available.some(entry => recent[entry.id]) && <section className="os-recents" aria-label="Acessos recentes"><p className="eyebrow">Continue de onde parou · Neste navegador</p><div>
-          {[...available].filter(entry => recent[entry.id]).sort((a, b) => Date.parse(recent[b.id]!) - Date.parse(recent[a.id]!)).slice(0, 3).map(entry => <button key={entry.id} type="button" className="secondary" disabled={busy} onClick={() => void open(entry)}>{entry.name}<span aria-hidden="true"> ↗</span></button>)}
-        </div></section>}
-        <h2 className="os-environments-title" ref={environmentHeading} tabIndex={-1}>Meus estabelecimentos</h2>
+        <div className="hub-directory-heading"><p className="eyebrow">Seus vínculos</p><h1>Meus estabelecimentos</h1><p>Escolha uma clínica para abrir o Vista Saúde ou consultar a assinatura autorizada.</p></div>
+        {!!organizations?.length && <div className="hub-directory-tools"><label>Buscar estabelecimento<input value={organizationSearch} maxLength={120}
+          onChange={event => { setOrganizationSearch(event.target.value); setDirectoryLimit(24); }} /></label>
+          <span>{matchingOrganizations.length} {matchingOrganizations.length === 1 ? 'estabelecimento' : 'estabelecimentos'} nesta seleção</span></div>}
         {organizations === null && !loadError && <p role="status">Carregando estabelecimentos…</p>}
         {organizations === null && loadError && <button type="button" onClick={() => { setLoadError(''); setReload(reload + 1); }}>Tentar novamente</button>}
         {organizations?.length === 0 && <p className="notice">Sua conta ainda não tem acesso a um estabelecimento.</p>}
-        {!!organizations?.length && (
+        {!!organizations?.length && matchingOrganizations.length === 0 && <p>Nenhum estabelecimento encontrado.</p>}
+        {matchingOrganizations.length > 0 && (
           <ul className="organization-list os-environments" aria-label="Estabelecimentos disponíveis">
-            {organizations.map((organization) => {
+            {matchingOrganizations.slice(0, directoryLimit).map((organization) => {
               const enabled = organization.products.includes('vista-saude');
               return <li key={organization.id}>
                 <div className="environment-identity"><span className="app-tile" aria-hidden="true"><img src={organization.logoImage ?? '/vista-saude-mark.svg'} alt="" /></span><strong>{organization.name}</strong>
-                  <span>{enabled ? 'Vista Saúde' : 'Acesso indisponível'} · {organization.category === 'clinica_pequena' ? 'Clínica' : organization.category === 'autonomo' ? 'Profissional autônomo' : 'Estabelecimento de saúde'}</span>
+                  <span>{organization.status === 'suspended' ? 'Suspenso' : organization.status === 'closed' ? 'Encerrado' : enabled ? 'Vista Saúde' : 'Acesso indisponível'} · {organization.category === 'clinica_pequena' ? 'Clínica' : organization.category === 'autonomo' ? 'Profissional autônomo' : 'Estabelecimento de saúde'}</span>
                   <span className="environment-role">{organization.roles.length ? organization.roles.join(' · ') : 'Vínculo ativo'}</span>
                   {recent[organization.id] && <small className="environment-recent">Último acesso {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(recent[organization.id]!))}</small>}</div>
                 <div className="clinic-actions">
@@ -210,8 +204,7 @@ export function Workspace({ user, onLogout, onProfile }: {
             })}
           </ul>
         )}
-        <div className="os-personal-grid"><div className="os-personal-panel"><PersonalAgenda compact /><button type="button" className="text-button" onClick={() => setSection('agenda')}>Ver todos os compromissos</button></div>
-          <div className="os-personal-panel"><Inbox compact onAccepted={() => setReload((number) => number + 1)} /></div></div>
+        {matchingOrganizations.length > directoryLimit && <button type="button" className="secondary hub-more" onClick={() => setDirectoryLimit(value => value + 24)}>Mostrar mais estabelecimentos</button>}
         </>}
         {section === 'organizations' && active && !subscription && <section className="active-organization" aria-label="Estabelecimento em uso">
           <h1 className="visually-hidden">{active.name}</h1>

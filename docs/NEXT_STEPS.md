@@ -1,3 +1,7 @@
-# Próxima tarefa — avaliação do checkpoint FIN-D e depois FIN-E
+# Próxima tarefa — FIN-F
 
-FIN-D Control Center fechado localmente em 02/12/2026: fixture mensal determinística, 44/44 integração, 30 E2E Edge, 3 PWA, lint/typecheck/build/db:check, migrations e restauração aprovados. Administração global, filtros/páginas/totais, 401 pós-logout, 403 para contas clínicas e modo vazio verificados. Supervisão `npm run dev:local` reinicia worker interrompido; `npm run dev:status` mostra presença dos processos. Vista_dev: 133 programados, 0 disponíveis, 0 atrasados, 0 falhas. Capturas Light/Night e relatório em `reports/v1.2-aurora-final/`. A avaliação visual do fundador vem antes de iniciar FIN-E Hub, conforme ordem deste lote. Aurora segue parcial, sem RC; FIN-I/H/J e outros itens continuam pendentes. Checkpoint: consultar `git log -1`.
+O Aurora Hub está no checkpoint FIN-E. Consulte AI_HANDOFF.md, V1.2_ACCEPTANCE.md e o relatório em reports/v1.2-aurora-final/verification.md.
+
+A próxima fase é o polimento operacional e do onboarding previsto nas seções 13–20 da ordem vigente. O fundador aprovou o Control Center para avançar e seus ajustes visuais estão em V1.2_VISUAL_AUDIT.md. Depois seguem FIN-G (acabamento e acessibilidade), FIN-H (benchmarks), FIN-I (auditoria) e FIN-J (aceite e galeria final).
+
+Aurora permanece em implementação. A próxima galeria integral deverá comparar Light e Night sobre a mesma fotografia lógica dos dados sintéticos.

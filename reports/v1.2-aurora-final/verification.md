@@ -18,7 +18,7 @@ requirements-methodology.json leu2242 linhas de origem, não2242 funcionalidades
 
 ## Pendências
 
-FIN-D a FIN-J, avaliação final de FIN-A/FIN-B/FIN-C, segurança independente, benchmarks representativos e acessibilidade ampliada. Homologação e produção não preparadas.
+FIN-F a FIN-J, incluindo segurança independente, benchmarks representativos, acessibilidade ampliada e aceite final. Homologação e produção seguem como etapas posteriores.
 
 ## FIN-B — Pacientes
 
@@ -37,3 +37,17 @@ Falha 43/44 reproduzida isoladamente: a fixture chamava o agendador global no m�
 O worker estava ausente após reinício da sessão. `dev:local` agora mantém API, worker e web sob supervisão em primeiro plano; encerramento forçado do worker foi detectado e recuperado em três segundos. `dev:status` confirmou os três processos ativos e, após encerrar a supervisão, inativos. O modo supervisionado não envia Web Push externo. Leitura agregada de vista_dev após a prova: 133 futuros, 0 disponíveis, 0 atrasados e 0 falhas; nenhum evento futuro foi excluído ou marcado artificialmente. A supervisão exige reinício manual após reiniciar o Windows; não é serviço de produção.
 
 Dezesseis capturas focadas: `desktop-light/control-{overview,organizations,events,products,contracts,payments,support,audit}.png` e `mobile-dark/control-{overview,organizations,events,products,contracts,payments,support,audit}.png`. Capturas de vista_test têm fixtures sintéticas acumuladas e fila própria sem o worker de desenvolvimento. A primeira imagem da visão geral foi detectada vazia por captura prematura; a jornada passou a aguardar indicadores carregados e as imagens foram refeitas. Auditoria de segurança FIN-I, benchmark FIN-H e aceite visual do fundador seguem pendentes. Aurora não é RC.
+
+## FIN-E — Aurora Hub, 03/12/2026
+
+Base 77b46ec, aprovada visualmente pelo fundador para avançar ao Hub. O polimento do Control Center está registrado em `docs/V1.2_VISUAL_AUDIT.md`.
+
+O Hub reúne estabelecimentos e papéis, aplicativos autorizados, agenda pessoal, avisos recentes, convites e atividade da conta. A central de notificações agrega históricos por organização e categoria, em páginas de 30. As preferências e a marcação de leitura continuam nas operações da clínica. O histórico pessoal de convites apresenta os 100 aceitos ou expirados mais recentes.
+
+As migrations 0053 e 0054 projetam somente metadados dos avisos recebidos e ações da própria conta, com verificação de vínculo, permissão e produto para dados clínicos. As consultas usam a identidade da sessão. A troca de clínica valida o acesso novamente e abre o módulo canônico. O PostgreSQL confirmou isolamento de destinatário, exclusão após revogação, acesso por identidade aos convites e aceite idempotente.
+
+Lint, TypeScript, build e verificação de migrations passaram. Migrations aplicadas em vista_test e vista_dev. A restauração confirmou 55 migrations, 63 tabelas FORCE RLS, 4 organizações, 30 pacientes, 213 agendamentos e 9 obrigações. A suíte unitária e de integração passou 45/45.
+
+A suíte Edge completa passou 34/34 antes da inclusão dos históricos. Na revisão final, 4/4 jornadas focadas passaram a 1440 px e 390 px com os históricos, a troca de contexto, as permissões e o aceite do convite. PWA passou 3/3 no build final. As tentativas de repetir a suíte completa com os históricos sofreram interrupções do servidor local durante disputa pelas portas do Playwright. A validação final de navegador foi a rodada focada, executada em série com PWA.
+
+As 14 capturas `hub-*.png` em `desktop-light` e `mobile-dark` usam dados sintéticos de vista_test. A galeria final terá uma fotografia lógica única da base. Os avisos internos operam no ambiente local e as entregas externas permanecem fora desta validação.

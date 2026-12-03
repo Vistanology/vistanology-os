@@ -293,6 +293,43 @@ describe('auditoria e fila persistente', () => {
 });
 
 describe('central pessoal e convites', () => {
+  it('agrega somente avisos e atividade do ator com acesso vigente ao produto', async () => {
+    const clinic = await createClinicFixture(admin.db, professional);
+    const owner = await credentials(demo.professional.email);
+    const other = await credentials(demo.receptionist.email);
+    const notice = randomUUID();
+    const audit = randomUUID();
+    await admin.db.insert(schema.staffNotices).values({
+      id: notice, organizationId: clinic.id, userId: professional, category: 'agenda', event: 'appointment.booked',
+      resourceId: randomUUID(), sourceId: randomUUID(),
+    });
+    await admin.db.insert(schema.auditEvents).values({
+      id: audit, organizationId: clinic.id, actorId: professional, action: 'organization.renamed',
+      resourceId: clinic.id, correlationId: randomUUID(),
+    });
+    const url = '/api/account/hub';
+    expect((await server.inject({ url })).statusCode).toBe(401);
+    const read = await server.inject({ url, headers: owner });
+    expect(read.statusCode, read.payload).toBe(200);
+    expect(read.json()).toMatchObject({ unread: expect.any(Number),
+      notices: expect.arrayContaining([expect.objectContaining({ id: notice, organizationId: clinic.id })]),
+      activity: expect.arrayContaining([expect.objectContaining({ id: audit, organizationId: clinic.id })]) });
+    expect(read.json().notices.find((item: { id: string }) => item.id === notice)).not.toHaveProperty('patientName');
+    const noticesUrl = '/api/account/notices?organizationId=' + clinic.id + '&category=agenda';
+    const history = await server.inject({ url: noticesUrl, headers: owner });
+    expect(history.statusCode, history.payload).toBe(200);
+    expect(history.json()).toMatchObject({ matched: 1, unread: 1, page: 1, hasNext: false, items: [{ id: notice }] });
+    expect((await server.inject({ url: noticesUrl, headers: other })).json()).toMatchObject({ matched: 0, items: [] });
+    const foreign = (await server.inject({ url, headers: other })).json<{ notices: { id: string }[]; activity: { id: string }[] }>();
+    expect(foreign.notices.some(item => item.id === notice)).toBe(false);
+    expect(foreign.activity.some(item => item.id === audit)).toBe(false);
+    await admin.db.update(schema.memberships).set({ status: 'inactive' }).where(eq(schema.memberships.id, clinic.membershipId));
+    const revoked = (await server.inject({ url, headers: owner })).json<{ notices: { id: string }[]; activity: { id: string }[] }>();
+    expect(revoked.notices.some(item => item.id === notice)).toBe(false);
+    expect(revoked.activity.some(item => item.id === audit)).toBe(false);
+    expect((await server.inject({ url: noticesUrl, headers: owner })).json()).toMatchObject({ matched: 0, items: [] });
+  });
+
   it('altera perfil e preferência, lista sessões sem tokens e encerra somente a sessão escolhida', async () => {
     const headers = await credentials(demo.professional.email);
     const second = await credentials(demo.professional.email);
@@ -382,6 +419,14 @@ describe('central pessoal e convites', () => {
       expect(response.json()).toEqual({ organizationId: cali });
     }
     expect((await server.inject({ url: '/api/account/invitations', headers })).json()).toEqual([]);
+    const historyUrl = '/api/account/invitations/history';
+    const history = await server.inject({ url: historyUrl, headers });
+    expect(history.statusCode, history.payload).toBe(200);
+    expect(history.json()).toEqual([
+      expect.objectContaining({ id: valid.id, status: 'accepted' }),
+      expect.objectContaining({ id: invitation.id, status: 'expired' }),
+    ]);
+    expect((await server.inject({ url: historyUrl, headers: other })).json()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: valid.id })]));
     expect((await server.inject({ url: '/api/organizations/' + cali, headers })).json()).toMatchObject({ canInvite: false });
     expect((await server.inject({ url: '/api/organizations/' + missFortune, headers })).statusCode).toBe(404);
     const audits = await admin.db.select().from(schema.auditEvents).where(and(

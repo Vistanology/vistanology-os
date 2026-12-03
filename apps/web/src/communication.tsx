@@ -14,7 +14,7 @@ const timestamp = (value: string) => new Date(value).toLocaleString('pt-BR', { d
 const messageFor = (failure: unknown) => failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.';
 
 type Commitment = { id: string; organizationId: string; name: string; service: string; startsAt: string; timeZone: string };
-export function PersonalAgenda({ compact = false }: { compact?: boolean }) {
+export function PersonalAgenda({ compact = false, onOpen }: { compact?: boolean; onOpen?: (entry: Commitment) => void }) {
   const [entries, setEntries] = useState<Commitment[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -28,11 +28,11 @@ export function PersonalAgenda({ compact = false }: { compact?: boolean }) {
     {entries === null && !error && <p role="status">Carregando…</p>}
     {entries?.length === 0 && <p>Nenhum compromisso confirmado para os próximos 90 dias.</p>}
     <ul className="organization-list">{(compact ? entries?.slice(0, 3) : entries)?.map((entry) => <li key={entry.id}><div>
-      <strong>{entry.service}</strong><span>{entry.name}</span>
+      <strong>{entry.service}</strong><span>{entry.name} · Profissional responsável</span>
       <time dateTime={entry.startsAt}>{new Date(entry.startsAt).toLocaleString('pt-BR', {
         dateStyle: 'short', timeStyle: 'short', timeZone: entry.timeZone,
       })}</time>
-    </div></li>)}</ul>
+    </div>{onOpen && <button type="button" className="secondary" onClick={() => onOpen(entry)}>Abrir clínica</button>}</li>)}</ul>
   </section>;
 }
 
@@ -52,8 +52,8 @@ const events: Record<string, string> = {
 };
 const noticeLabel = (item: Notice) => events[item.event] ?? labels[item.category];
 
-export function NoticePanel({ organizationId, onOpen }: {
-  organizationId: string; onOpen: (category: NoticeCategory, resource: string) => void;
+export function NoticePanel({ organizationId, onOpen, preferencesOnly = false }: {
+  organizationId: string; onOpen?: (category: NoticeCategory, resource: string) => void; preferencesOnly?: boolean;
 }) {
   const path = '/organizations/' + organizationId + '/notices';
   const [data, setData] = useState<Notices | null>(null);
@@ -81,31 +81,34 @@ export function NoticePanel({ organizationId, onOpen }: {
   }
 
   return <section className="clinic-section" aria-label="Notificações">
-    <h3>Notificações</h3>
+    <h3>{preferencesOnly ? 'Preferências da clínica' : 'Notificações'}</h3>
+    {!preferencesOnly && <>
     <label>Categoria<select value={selected} onChange={(event) => setSelected(event.target.value as NoticeCategory | '')}>
       <option value="">Todas</option>{categories.map((key) => <option key={key} value={key}>{labels[key]}</option>)}
     </select></label>
     {error && <p className="error" role="alert">{error}</p>}
     {data && <p>{data.unread} não lidas {selected && 'nesta categoria'}</p>}
     <button className="secondary" type="button" onClick={() => void update('read', {})}>Marcar todas como lidas</button>
+    </>}
+    {preferencesOnly && error && <p className="error" role="alert">{error}</p>}
     <DeviceNotices organizationId={organizationId} />
     <details><summary>Preferências de avisos na tela</summary>
       {categories.map((key) => <label key={key}>
         <input type="checkbox" checked={data?.preferences.find((entry) => entry.category === key)?.toast ?? true}
-          onChange={(event) => void update('preferences', { category: key, toast: event.target.checked })} /> {labels[key]}
+          disabled={!data} onChange={(event) => void update('preferences', { category: key, toast: event.target.checked })} /> {labels[key]}
       </label>)}
     </details>
-    <ul className="organization-list">
+    {!preferencesOnly && <ul className="organization-list">
       {data?.entries.length === 0 && <li>Nenhum aviso disponível.</li>}
       {data?.entries.map((item) => <li key={item.id}>
         <div><strong>{noticeLabel(item)}</strong><time dateTime={item.createdAt}>{timestamp(item.createdAt)}</time></div>
         <div className="clinic-actions"><button type="button" onClick={() => {
           if (!item.readAt) void update('read', { id: item.id });
-          onOpen(item.category, item.resourceId);
+          onOpen?.(item.category, item.resourceId);
         }}>Abrir</button>
         {!item.readAt && <button type="button" className="secondary" onClick={() => void update('read', { id: item.id })}>Marcar como lida</button>}</div>
       </li>)}
-    </ul>
+    </ul>}
   </section>;
 }
 

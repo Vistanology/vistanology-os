@@ -25,6 +25,18 @@ export function listInvitations(db: Database, actorId: string) {
   });
 }
 
+export function listInvitationHistory(db: Database, actorId: string) {
+  return db.transaction(async tx => {
+    await setActor(tx, actorId);
+    const { rows } = await tx.execute(sql`select * from vista_private.personal_invitation_history()`);
+    return z.object({ id: z.uuid(), organization_name: z.string(), role_name: z.string(),
+      status: z.enum(['accepted', 'expired']), occurred_at: z.coerce.date() }).array().parse(rows).map(item => ({
+      id: item.id, organization: item.organization_name, role: item.role_name,
+      status: item.status, occurredAt: item.occurred_at,
+    }));
+  });
+}
+
 export function issueInvitation(
   db: Database, actorId: string, organizationId: string,
   request: { email: string; role: z.infer<typeof invitationRole> }, correlationId: string,

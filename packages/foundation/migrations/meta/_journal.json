@@ -372,6 +372,20 @@
       "version": "7",
       "when": 1796300000000,
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "tag": "0053_personal_hub",
+      "version": "7",
+      "when": 1796400000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "tag": "0054_personal_hub_history",
+      "version": "7",
+      "when": 1796500000000,
+      "breakpoints": true
     }
   ]
 }

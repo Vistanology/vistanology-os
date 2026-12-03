@@ -1,5 +1,11 @@
 # Handoff — Aurora Finalization
 
+## Atualização 03/12/2026 — FIN-E Aurora Hub
+
+O fundador aprovou visualmente o Control Center para avançar ao FIN-E. A home do Hub reúne lançador por estabelecimento e permissão, vínculos, compromissos pessoais, avisos, convites, atalhos e atividade da conta. As migrations 0053 e 0054 introduzem projeções de leitura limitadas ao titular, com vínculo e produto vigentes para avisos e atividade clínica. O histórico de convites usa o e-mail verificado e, para os aceitos, a identidade que aceitou. Destinos e ações usam os módulos existentes.
+
+Consulte a matriz de aceite, o relatório progressivo e as capturas focadas antes do FIN-F. O polimento do Control Center está registrado em V1.2_VISUAL_AUDIT.md. Aurora segue em implementação com FIN-F a FIN-J pendentes.
+
 ## Atualização 02/12/2026 — FIN-D fechado localmente
 
 Base 76e03b3. Fixture mensal usava apenas oito chamadas ao agendador global e perdia para backlog sintético de outras clínicas; agora constrói explicitamente a competência da clínica de teste pelo procedimento SQL real. 44/44 testes integração, 30/30 E2E Edge desktop/mobile, 3/3 PWA; lint, typecheck, build, db:check, migration e restore passaram (53 migrations, 63 FORCE RLS). Testes do Control Center cobrem acesso global, restrição clínica, filtros, totais, vazio e logout. A supervisão `npm run dev:local` inicia API/worker/web e reinicia worker morto; `npm run dev:status` informa PIDs vivos. Envio Web Push externo desabilitado no modo supervisionado. Após reinício do Windows, executar db:local e dev:local novamente; não há serviço do sistema. Vista_dev: 133 futuros, 0 disponíveis/atrasados/falhas. 16 capturas focadas Control Center Light desktop/Night mobile. Relatório em reports/v1.2-aurora-final/verification.md. Próximo: fundador avalia capturas; depois FIN-E Hub. Aurora não é RC. Preservar ZIPs/checkpoints anteriores.

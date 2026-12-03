@@ -1,7 +1,39 @@
 import { and, desc, eq, gt, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { setActor } from './access.js';
 import type { Database } from './database.js';
 import { session, userPreferences } from './schema.js';
+
+const hubStamp = z.iso.datetime({ offset: true });
+const hubFeed = z.object({
+  unread: z.number().int().nonnegative(),
+  notices: z.array(z.object({ id: z.uuid(), organizationId: z.uuid(), organizationName: z.string(),
+    category: z.string(), event: z.string(), resourceId: z.uuid(), createdAt: hubStamp, readAt: hubStamp.nullable() })),
+  activity: z.array(z.object({ id: z.uuid(), organizationId: z.uuid(), organizationName: z.string(),
+    action: z.string(), createdAt: hubStamp })),
+});
+
+export function readPersonalHub(db: Database, actorId: string) {
+  return db.transaction(async tx => {
+    await setActor(tx, actorId);
+    const { rows: [result] } = await tx.execute<{ value: unknown }>(sql`select vista_private.personal_hub() as value`);
+    return hubFeed.parse(result?.value);
+  });
+}
+
+const personalNotices = z.object({
+  items: hubFeed.shape.notices, matched: z.number().int().nonnegative(), unread: z.number().int().nonnegative(),
+  page: z.number().int().positive(), hasNext: z.boolean(),
+});
+
+export function readPersonalNotices(db: Database, actorId: string, category: string | null, organizationId: string | null, page: number) {
+  return db.transaction(async tx => {
+    await setActor(tx, actorId);
+    const { rows: [result] } = await tx.execute<{ value: unknown }>(sql`
+      select vista_private.personal_notices(${category}, ${organizationId}, ${page}) as value`);
+    return personalNotices.parse(result?.value);
+  });
+}
 
 export async function listAccountSessions(db: Database, userId: string, currentId: string) {
   const entries = await db.select({

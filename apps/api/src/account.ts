@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import {
-  acceptInvitation, findSessionToken, invitationRole, issueInvitation, listAccountSessions, listInvitations, personalAgenda, readPreferences, savePreferences,
+  acceptInvitation, findSessionToken, invitationRole, issueInvitation, listAccountSessions, listInvitations, listInvitationHistory,
+  personalAgenda, readPersonalHub, readPersonalNotices, readPreferences, savePreferences,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 
@@ -50,6 +51,20 @@ export function registerAccount(app: FastifyInstance, db: Database, auth: Auth, 
     if (self) return personalAgenda(db, self.user.id);
   });
 
+  app.get('/api/account/hub', async (request, reply) => {
+    const self = await authenticate(request, reply);
+    if (self) return readPersonalHub(db, self.user.id);
+  });
+
+  app.get('/api/account/notices', async (request, reply) => {
+    const self = await authenticate(request, reply);
+    if (!self) return;
+    const query = z.strictObject({ category: z.enum(['reception', 'agenda', 'schedule', 'chat', 'finance', 'reports', 'commercial']).optional(),
+      organizationId: z.uuid().optional(), page: z.coerce.number().int().min(1).max(100000).default(1) }).safeParse(request.query);
+    if (!query.success) return reply.code(400).send({ message: 'Confira os filtros das notificações.' });
+    return readPersonalNotices(db, self.user.id, query.data.category ?? null, query.data.organizationId ?? null, query.data.page);
+  });
+
   app.patch('/api/account/profile', async (request, reply) => {
     const self = await authenticate(request, reply);
     if (!self) return;
@@ -89,6 +104,11 @@ export function registerAccount(app: FastifyInstance, db: Database, auth: Auth, 
     const self = await authenticate(request, reply);
     if (!self) return;
     return listInvitations(db, self.user.id);
+  });
+
+  app.get('/api/account/invitations/history', async (request, reply) => {
+    const self = await authenticate(request, reply);
+    if (self) return listInvitationHistory(db, self.user.id);
   });
 
   app.post('/api/account/invitations/:id/accept', async (request, reply) => {

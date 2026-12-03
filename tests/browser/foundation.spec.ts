@@ -68,9 +68,10 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByLabel('Senha').fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
+  await expect(page.getByRole('heading', { name: 'Olá, Alex.' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Aplicativos habilitados' })).toContainText('Vista Saúde');
+  await page.getByRole('navigation', { name: 'Central pessoal' }).getByRole('button', { name: 'Estabelecimentos' }).click();
   await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeVisible();
-  await page.getByRole('region', { name: 'Aplicativos', exact: true }).getByRole('button').click();
-  await expect(page.getByRole('heading', { name: 'Meus estabelecimentos' })).toBeFocused();
   await page.getByRole('button', { name: 'Abrir Cali Saúde' }).click();
   const active = page.getByRole('region', { name: 'Estabelecimento em uso' });
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toBeVisible();
