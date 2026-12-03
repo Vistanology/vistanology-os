@@ -115,8 +115,12 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByLabel('Modalidades de atendimento').selectOption('both');
   await page.getByRole('button', { name: 'Salvar e continuar', exact: true }).click();
   await page.getByRole('button', { name: 'Concluir configuração', exact: true }).click();
+  const next = page.getByRole('region', { name: 'Configuração inicial concluída' });
+  await expect(next).toBeVisible();
+  const finF = join('reports', 'v1.2-aurora-final', testInfo.project.name === 'desktop' ? 'desktop-light' : 'mobile-light');
+  await page.screenshot({ path: join(finF, 'fin-f-primeiros-passos.png'), fullPage: true });
   await expect(page.getByRole('heading', { name: 'Profissionais', exact: true })).toBeVisible();
-  await clinicFunction(page, 'Catálogo de atendimento');
+  await next.getByRole('button', { name: 'Cadastrar serviços', exact: true }).click();
   await page.getByLabel('Nome do serviço').fill('Avaliação inicial');
   await page.getByLabel('Valor particular em reais').fill('100.00');
   await page.getByRole('button', { name: 'Adicionar serviço', exact: true }).click();
@@ -297,6 +301,27 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
     await checker.close();
   }
   await page.getByRole('button', { name: 'Recepção', exact: true }).click();
+  const arrival = page.getByRole('button', { name: 'Registrar chegada', exact: true });
+  await expect(arrival).toBeVisible();
+  const dateFilter = page.getByLabel('Data da recepção', { exact: true });
+  await page.getByText(/^Data e filtros/).click();
+  const today = await dateFilter.inputValue();
+  const pastRequest = '**/api/organizations/' + clinic.id + '/reception?day=2000-01-01';
+  const held = Promise.withResolvers<void>();
+  await page.route(pastRequest, async route => {
+    await held.promise;
+    await route.continue();
+  });
+  try {
+    await dateFilter.fill('2000-01-01');
+    await expect(page.getByText('Carregando fila…', { exact: true })).toBeVisible();
+    await expect(arrival).toHaveCount(0);
+  } finally {
+    held.resolve();
+  }
+  await expect(page.getByText('Nenhum atendimento nesta seleção.', { exact: true })).toBeVisible();
+  await page.unroute(pastRequest);
+  await dateFilter.fill(today);
   await page.getByRole('button', { name: 'Registrar chegada', exact: true }).click();
   await page.getByRole('button', { name: 'Iniciar atendimento', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Fila da recepção' })).toContainText('Em atendimento');

@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## FIN-F — revisão operacional
+
+A fila esconde os dados e ações anteriores ao trocar de data, atualiza na reconexão SSE e o dashboard descarta leituras antigas. O onboarding mostra as seis etapas e oferece os próximos passos ao concluir. A revisão por cargo em Edge e o fluxo integral de clínica foram repetidos nos dois tamanhos. Consulte o log de FIN-F e a matriz de aceite. Próximo lote FIN-G.
+
 ## Fechamento — regressão de entrada
 
 A [diretiva de fechamento](V1.2_AURORA_CLOSING_DIRECTIVE.md) autoriza FIN-F a FIN-J em sequência. A regressão integral pós-históricos do Hub passou 34/34 no Edge sobre `febd159`. O executor agora protege `vista_test` durante as suítes npm e verifica as portas de navegador antes de preparar os dados. Os novos comandos passaram 45/45 na integração e 3/3 na PWA. FIN-F permanece a etapa atual.

@@ -1,3 +1,5 @@
+> Checkpoint 03/12/2026. FIN-F revisado localmente com regressão integral pós-históricos, correções na recepção e onboarding, validação em Edge por cargo e restauração PostgreSQL. Próxima fase FIN-G.
+
 > Checkpoint 03/12/2026. FIN-E Aurora Hub implementado localmente após 77b46ec, com home pessoal, lançador autorizado, compromissos, notificações, convites e atividade da conta. Polimento do Control Center registrado após aprovação visual do fundador. Próxima fase FIN-F. Aurora segue em implementação.
 
 > Checkpoint02/12/2026: FIN-D Control Center concluído localmente após 76e03b3. Fixture mensal corrigida sem mudar produção; integração44/44, E2E30/30, PWA3/3, lint/typecheck/build/db:check, migrations e restore passaram. Worker supervisionado e recuperação testada; vista_dev com133 lembretes futuros e0 atrasados. 16 capturas focadas Light/Night. Avaliação visual do fundador precede FIN-E Hub. Aurora sem RC; ver AI_HANDOFF e relatório final progressivo.

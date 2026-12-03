@@ -57,3 +57,9 @@ As 14 capturas `hub-*.png` em `desktop-light` e `mobile-dark` usam dados sintét
 `npm run test:e2e` sobre `febd159` completou 34/34 jornadas em 3,2 min no Microsoft Edge, 17 desktop e 17 mobile. Ambas as jornadas do Hub passaram nos dois tamanhos. O PostgreSQL local estava ativo. Nenhum servidor escutava em 3001 ou 5173 antes da execução, e não havia supervisor de desenvolvimento ativo. Nenhum processo precisou ser encerrado para a rodada.
 
 O novo executor protege as suítes npm com uma reserva TCP exclusiva no loopback (35432) durante todo o uso de `vista_test`. Para Edge e PWA, verifica 3001 e 5173 antes da preparação do banco. Confirmada a recusa de ambas as condições em verificações separadas, sem encerrar os processos já ativos. As configurações do Playwright iniciam os servidores de teste diretamente e preservam a exigência de portas livres.
+
+## FIN-F — polimento operacional
+
+45/45 unitários e integração, 3/3 PWA, lint, typecheck, build e verificação de migrations aprovados. Restauração separada com 55 migrations e 63 tabelas FORCE RLS. Na rodada expandida passaram as 34 jornadas anteriores e falhou a nova fixture em dois tamanhos. Após corrigir a fixture e aguardar o conteúdo carregado nas capturas, as duas jornadas por cargos passaram. O percurso de onboarding e recepção corrigido também foi repetido com sucesso nos dois tamanhos. FIN-J repetirá tudo sobre o mesmo checkpoint.
+
+A recepção oculta a fila anterior durante a troca de data, atualiza na reconexão e o dashboard descarta respostas antigas. A implantação ganhou indicador das seis etapas, foco no título e atalhos reais ao concluir. Oito evidências focadas em `fin-f-*.png`. Situações exercitadas, detalhes e falhas intermediárias em `docs/development-log/2026-12-03-aurora-fin-f.md`.

@@ -38,7 +38,7 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
   organizationId: string; canBookReturns: boolean; services: { id: string; name: string }[]; initialTab?: 'queue' | 'returns'; ownOnly?: boolean;
 }) {
   const base = '/organizations/' + organizationId + '/reception';
-  const [queue, setQueue] = useState<Queue | null>(null);
+  const [loaded, setLoaded] = useState<{ selection: string; queue: Queue } | null>(null);
   const [day, setDay] = useState('');
   const [filter, setFilter] = useState<Stage | ''>('');
   const [search, setSearch] = useState('');
@@ -52,16 +52,23 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState('connecting');
+  const queue = loaded?.selection === day ? loaded.queue : null;
 
   useEffect(() => {
     const controller = new AbortController();
-    request<Queue>(base + '?' + new URLSearchParams({ ...(day ? { day } : {}), ...(ownOnly ? { own: '1' } : {}) }), 'GET', undefined, controller.signal).then(setQueue)
+    request<Queue>(base + '?' + new URLSearchParams({ ...(day ? { day } : {}), ...(ownOnly ? { own: '1' } : {}) }), 'GET', undefined, controller.signal)
+      .then(queue => { if (!controller.signal.aborted) setLoaded({ selection: day, queue }); })
       .catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar a recepção.'); });
     return () => controller.abort();
   }, [base, day, revision, ownOnly]);
   useEffect(() => {
     const stream = new EventSource('/api' + base + '/stream');
-    stream.addEventListener('open', () => setLive('live'));
+    let connected = false;
+    stream.addEventListener('open', () => {
+      setLive('live');
+      if (connected) setRevision(value => value + 1);
+      connected = true;
+    });
     stream.addEventListener('error', () => setLive('retry'));
     stream.addEventListener('reception', (event: MessageEvent<string>) => {
       const latest = (JSON.parse(event.data) as Notice[]).at(-1);

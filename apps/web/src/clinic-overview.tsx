@@ -25,14 +25,19 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, logo, fin
   const reception = Boolean(today);
   useEffect(() => {
     if (!reception) return;
-    const control = new AbortController();
-    const load = () => void request<{ rows: Visit[] }>(base + '/reception', 'GET', undefined, control.signal)
-      .then(({ rows }) => { setVisits(rows); setFailure(false); })
-      .catch(() => { if (!control.signal.aborted) setFailure(true); });
+    let inFlight: AbortController | undefined;
+    const load = () => {
+      inFlight?.abort();
+      const control = new AbortController();
+      inFlight = control;
+      void request<{ rows: Visit[] }>(base + '/reception', 'GET', undefined, control.signal)
+        .then(({ rows }) => { if (!control.signal.aborted) { setVisits(rows); setFailure(false); } })
+        .catch(() => { if (!control.signal.aborted) setFailure(true); });
+    };
     load();
     const stream = new EventSource('/api' + base + '/reception/stream');
     stream.addEventListener('reception', load);
-    return () => { control.abort(); stream.close(); };
+    return () => { inFlight?.abort(); stream.close(); };
   }, [base, reception]);
 
   useEffect(() => {

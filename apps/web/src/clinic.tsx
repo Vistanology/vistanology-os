@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { ApiError, request } from './api.js';
 import { AgendaPanel } from './agenda.js';
@@ -68,6 +68,13 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
   const [patientFinance, setPatientFinance] = useState<{ id: string; name: string } | null>(null);
   const [resource, setResource] = useState(initial?.resource);
   const [retries, setRetries] = useState(0);
+  const [setupCompleted, setSetupCompleted] = useState(false);
+  const setupConfirmation = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!setupCompleted || mode !== 'overview') return;
+    setupConfirmation.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [mode, setupCompleted]);
   const preference = 'vista.nav.collapsed.' + accountId;
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(preference) === '1');
   const path = '/organizations/' + organizationId + '/clinic';
@@ -82,7 +89,10 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
   async function refresh() {
     const updated = await request<ClinicData>(path);
     setClinic(updated);
-    if (updated.configured && mode === 'onboarding') setMode('overview');
+    if (updated.configured && mode === 'onboarding') {
+      setSetupCompleted(true);
+      setMode('overview');
+    }
   }
 
   if (error) return <><p role="alert" className="error">{error}</p>
@@ -155,6 +165,14 @@ export function ClinicPanel({ organizationId, initial, onSettings, firstName, ac
     }} />
     <div className="clinic-body">
       <p className="clinic-breadcrumb"><span>Vista Saúde</span><span aria-hidden="true">/</span>{destination?.[1] ?? 'Visão da clínica'}</p>
+      {screen === 'overview' && setupCompleted && <section className="product-panel setup-next" aria-labelledby="setup-next-title">
+        <h3 id="setup-next-title" tabIndex={-1} ref={setupConfirmation}>Configuração inicial concluída</h3>
+        <p>Cadastre os serviços e organize a equipe antes dos primeiros agendamentos.</p>
+        <div className="clinic-actions">
+          <button className="primary" type="button" onClick={() => navigate('catalog')}>Cadastrar serviços</button>
+          {clinic.canManageTeam && <button className="secondary" type="button" onClick={() => navigate('team')}>Organizar equipe</button>}
+        </div>
+      </section>}
       {screen === 'overview' && clinic.today?.own && clinic.canAttend && <ReceptionPanel organizationId={organizationId} ownOnly canBookReturns={false} services={clinic.services} />}
       {screen === 'overview' && !(clinic.today?.own && clinic.canAttend) && <ClinicOverview id={organizationId} name={clinic.organization.name} timeZone={clinic.organization.timeZone}
         firstName={firstName} today={clinic.today} logo={clinic.logoImage} professionals={clinic.professionals} finance={clinic.canUseFinance}

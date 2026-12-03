@@ -137,3 +137,10 @@
 .control-metrics strong { font-size: 1.5rem; }
 .control-metrics span { color: var(--text-secondary); font-size: .8rem; }
 @media(max-width:760px) { .control-header { padding: 24px 16px; } .control-content { padding: 16px; } .control-nav { flex-wrap: nowrap; overflow-x: auto; } .control-nav button { flex: none; } }
+.setup-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); list-style:none; gap:8px; margin:0 0 20px; padding:0; }
+.setup-steps li { display:flex; align-items:center; gap:8px; padding:8px; border:1px solid var(--line); border-radius:8px; font-size:.82rem; }
+.setup-steps li[aria-current=step] { border-color:var(--action-text); background:var(--surface-tint); font-weight:700; }
+.setup-steps li[data-complete=true] > span:first-child { color:var(--success-text); }
+.setup-next { margin-block-end:16px; padding:16px; }
+.setup-next h3 { margin:0; }
+@media (max-width:640px) { .setup-steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }

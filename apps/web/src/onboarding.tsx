@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { request } from './api.js';
 
@@ -67,6 +67,8 @@ export function Onboarding({
 }: { organization: { id: string; name: string; timeZone: string }; step: number; onSaved: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, [step]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,7 +95,14 @@ export function Onboarding({
   }
 
   return <section className="clinic-section" aria-labelledby="onboarding-heading">
-    <div className="clinic-heading"><h3 id="onboarding-heading">{titles[step - 1]}</h3><span>Etapa {step} de {titles.length}</span></div>
+    <ol className="setup-steps" aria-label="Etapas da configuração">
+      {titles.map((title, index) => <li key={title} aria-current={index === step - 1 ? 'step' : undefined}
+        data-complete={index < step - 1}>
+        <span aria-hidden="true">{index < step - 1 ? '✓' : index + 1}</span>{title}
+        {index < step - 1 && <span className="visually-hidden"> (salva)</span>}
+      </li>)}
+    </ol>
+    <div className="clinic-heading"><h3 id="onboarding-heading" tabIndex={-1} ref={heading}>{titles[step - 1]}</h3><span>Etapa {step} de {titles.length}</span></div>
     <progress max={titles.length} value={step - 1} aria-label="Etapas salvas" />
     {error && <p className="error" role="alert">{error}</p>}
     <form key={step} onSubmit={save} aria-busy={busy}>
