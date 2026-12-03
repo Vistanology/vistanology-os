@@ -386,6 +386,13 @@
       "version": "7",
       "when": 1796500000000,
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "tag": "0055_patient_read_scope",
+      "version": "7",
+      "when": 1796600000000,
+      "breakpoints": true
     }
   ]
 }

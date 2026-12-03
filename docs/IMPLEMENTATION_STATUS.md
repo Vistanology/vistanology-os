@@ -1,3 +1,5 @@
+> Checkpoint 03/12/2026. FIN-H executou os quatro volumes em PostgreSQL isolado e comparou a nova política de leitura de pacientes. FIN-I segue com a verificação sistemática.
+
 > Checkpoint 03/12/2026. FIN-F revisado localmente com regressão integral pós-históricos, correções na recepção e onboarding, validação em Edge por cargo e restauração PostgreSQL. Próxima fase FIN-G.
 
 > Checkpoint 03/12/2026. FIN-E Aurora Hub implementado localmente após 77b46ec, com home pessoal, lançador autorizado, compromissos, notificações, convites e atividade da conta. Polimento do Control Center registrado após aprovação visual do fundador. Próxima fase FIN-F. Aurora segue em implementação.

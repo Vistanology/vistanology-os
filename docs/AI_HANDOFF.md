@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## FIN-H — laboratório de desempenho
+
+Quatro volumes sintéticos isolados, API compilada e comparação SQL antes e depois. A migration 0055 reduz o custo da busca mantendo os direitos e o escopo por organização. Carregamento inicial divide o workspace autenticado. Integração, PWA e restauração com 56 migrations verificadas. Consulte `reports/v1.2-aurora-final/performance/README.md`. Próximo FIN-I.
+
 ## FIN-G — acabamento visual
 
 Control Center com controles de rolagem no mobile, identificação do estabelecimento no painel e auditoria com nomes legíveis e código original expansível. A navegação pessoal mantém a aba atual visível. O Hub distingue os atalhos de módulos do Vista Saúde. Edge e PWA passaram em dez larguras, com as limitações de emulação registradas no relatório. Próximo FIN-H, com build compilado e banco exclusivo.

@@ -1,0 +1,1294 @@
+{
+  "date": "2026-12-03T04:05:37.295Z",
+  "database": "vista_bench_c2f09c3620a24bbf9662211f8d3f0ba4",
+  "databaseBytes": 288883215,
+  "postgres": "18.7",
+  "hardware": {
+    "platform": "win32",
+    "version": "Windows 11 Home Single Language",
+    "release": "10.0.26300",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor             ",
+    "logicalCpus": 16,
+    "memoryBytes": 34283327488
+  },
+  "node": "v26.13.0",
+  "concurrency": 4,
+  "samplesPerOperation": 32,
+  "login": [
+    {
+      "ms": 179.6633,
+      "status": 200
+    },
+    {
+      "ms": 108.2287,
+      "status": 200
+    },
+    {
+      "ms": 99.4401,
+      "status": 200
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "Autônomo",
+      "category": "autonomo",
+      "professionals": 1,
+      "patients": 500,
+      "historical": 3000,
+      "additionalAppointmentsToday": 8,
+      "setupMs": 429
+    },
+    {
+      "name": "Clínica pequena",
+      "category": "clinica_pequena",
+      "professionals": 5,
+      "patients": 3000,
+      "historical": 20000,
+      "additionalAppointmentsToday": 40,
+      "setupMs": 3001
+    },
+    {
+      "name": "Clínica média",
+      "category": "clinica_media",
+      "professionals": 20,
+      "patients": 15000,
+      "historical": 100000,
+      "additionalAppointmentsToday": 160,
+      "setupMs": 16699
+    },
+    {
+      "name": "Clínica grande",
+      "category": "clinica_grande",
+      "professionals": 50,
+      "patients": 50000,
+      "historical": 300000,
+      "additionalAppointmentsToday": 400,
+      "setupMs": 48766
+    }
+  ],
+  "operations": [
+    {
+      "scenario": "Autônomo",
+      "operation": "Hub",
+      "firstRequest": {
+        "ms": 27.7602,
+        "status": 200,
+        "sqlCalls": 6
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 121,
+        "p50Ms": 6.49,
+        "p95Ms": 70.58,
+        "throughputPerSecond": 264.86,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 192
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Estabelecimentos",
+      "firstRequest": {
+        "ms": 30.8897,
+        "status": 200,
+        "sqlCalls": 36
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 245,
+        "p50Ms": 29.8,
+        "p95Ms": 38.54,
+        "throughputPerSecond": 130.41,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 1152
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Troca de contexto",
+      "firstRequest": {
+        "ms": 5.7851,
+        "status": 200,
+        "sqlCalls": 9
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 79,
+        "p50Ms": 9.59,
+        "p95Ms": 11.29,
+        "throughputPerSecond": 407.24,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 288
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Dashboard",
+      "firstRequest": {
+        "ms": 35.2506,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 178,
+        "p50Ms": 17.92,
+        "p95Ms": 45.54,
+        "throughputPerSecond": 179.82,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Agenda diária",
+      "firstRequest": {
+        "ms": 34.0433,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 173,
+        "p50Ms": 19.61,
+        "p95Ms": 32.11,
+        "throughputPerSecond": 184.86,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Agenda semanal",
+      "firstRequest": {
+        "ms": 33.2724,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 325,
+        "p50Ms": 39.74,
+        "p95Ms": 46.4,
+        "throughputPerSecond": 98.47,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Busca de pacientes",
+      "firstRequest": {
+        "ms": 7.288,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 82,
+        "p50Ms": 9.99,
+        "p95Ms": 12.72,
+        "throughputPerSecond": 389.61,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Paginação de pacientes",
+      "firstRequest": {
+        "ms": 6.0384,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 92,
+        "p50Ms": 10.9,
+        "p95Ms": 16.37,
+        "throughputPerSecond": 348.78,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Recepção",
+      "firstRequest": {
+        "ms": 11.1767,
+        "status": 200,
+        "sqlCalls": 11
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 122,
+        "p50Ms": 15.16,
+        "p95Ms": 18.07,
+        "throughputPerSecond": 262.05,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 352
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Financeiro",
+      "firstRequest": {
+        "ms": 32.5609,
+        "status": 200,
+        "sqlCalls": 13
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 147,
+        "p50Ms": 16.94,
+        "p95Ms": 28.03,
+        "throughputPerSecond": 217.95,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 416
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Lista de espera",
+      "firstRequest": {
+        "ms": 21.2632,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 136,
+        "p50Ms": 15.73,
+        "p95Ms": 22.45,
+        "throughputPerSecond": 235.12,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Conversas",
+      "firstRequest": {
+        "ms": 11.6173,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 84,
+        "p50Ms": 10,
+        "p95Ms": 17.19,
+        "throughputPerSecond": 382.83,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Avisos",
+      "firstRequest": {
+        "ms": 7.8439,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 89,
+        "p50Ms": 11.24,
+        "p95Ms": 12.67,
+        "throughputPerSecond": 359.81,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Autônomo",
+      "operation": "Relatórios",
+      "firstRequest": {
+        "ms": 7.6341,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 73,
+        "p50Ms": 8.69,
+        "p95Ms": 10.93,
+        "throughputPerSecond": 439.39,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Hub",
+      "firstRequest": {
+        "ms": 5.2678,
+        "status": 200,
+        "sqlCalls": 6
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 47,
+        "p50Ms": 5.31,
+        "p95Ms": 7.47,
+        "throughputPerSecond": 685.48,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 192
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Estabelecimentos",
+      "firstRequest": {
+        "ms": 14.781,
+        "status": 200,
+        "sqlCalls": 36
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 175,
+        "p50Ms": 21.32,
+        "p95Ms": 27.31,
+        "throughputPerSecond": 183.09,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 1152
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Troca de contexto",
+      "firstRequest": {
+        "ms": 3.4996,
+        "status": 200,
+        "sqlCalls": 9
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 53,
+        "p50Ms": 6.54,
+        "p95Ms": 7.32,
+        "throughputPerSecond": 609.38,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 288
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Dashboard",
+      "firstRequest": {
+        "ms": 15.2939,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 160,
+        "p50Ms": 20.25,
+        "p95Ms": 22.8,
+        "throughputPerSecond": 199.92,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Agenda diária",
+      "firstRequest": {
+        "ms": 31.1899,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 262,
+        "p50Ms": 31.09,
+        "p95Ms": 35.59,
+        "throughputPerSecond": 122.2,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Agenda semanal",
+      "firstRequest": {
+        "ms": 124.3838,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 1229,
+        "p50Ms": 150.36,
+        "p95Ms": 162.91,
+        "throughputPerSecond": 26.04,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Busca de pacientes",
+      "firstRequest": {
+        "ms": 12.5653,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 84,
+        "p50Ms": 10.19,
+        "p95Ms": 13.02,
+        "throughputPerSecond": 380.74,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Paginação de pacientes",
+      "firstRequest": {
+        "ms": 5.3672,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 85,
+        "p50Ms": 10.13,
+        "p95Ms": 13.4,
+        "throughputPerSecond": 374.64,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Recepção",
+      "firstRequest": {
+        "ms": 13.3274,
+        "status": 200,
+        "sqlCalls": 11
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 156,
+        "p50Ms": 18.73,
+        "p95Ms": 22.93,
+        "throughputPerSecond": 205.67,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 352
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Financeiro",
+      "firstRequest": {
+        "ms": 28.7601,
+        "status": 200,
+        "sqlCalls": 13
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 238,
+        "p50Ms": 29.95,
+        "p95Ms": 32.37,
+        "throughputPerSecond": 134.52,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 416
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Lista de espera",
+      "firstRequest": {
+        "ms": 17.6543,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 188,
+        "p50Ms": 23.26,
+        "p95Ms": 25.29,
+        "throughputPerSecond": 170.1,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Conversas",
+      "firstRequest": {
+        "ms": 5.3144,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 70,
+        "p50Ms": 8.39,
+        "p95Ms": 11.38,
+        "throughputPerSecond": 459.36,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Avisos",
+      "firstRequest": {
+        "ms": 6.9011,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 84,
+        "p50Ms": 10.29,
+        "p95Ms": 11.25,
+        "throughputPerSecond": 382.1,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Clínica pequena",
+      "operation": "Relatórios",
+      "firstRequest": {
+        "ms": 4.1638,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 64,
+        "p50Ms": 7.91,
+        "p95Ms": 8.63,
+        "throughputPerSecond": 497.15,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Hub",
+      "firstRequest": {
+        "ms": 3.3518,
+        "status": 200,
+        "sqlCalls": 6
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 41,
+        "p50Ms": 4.77,
+        "p95Ms": 7.13,
+        "throughputPerSecond": 779.73,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 192
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Estabelecimentos",
+      "firstRequest": {
+        "ms": 13.7531,
+        "status": 200,
+        "sqlCalls": 36
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 178,
+        "p50Ms": 21.58,
+        "p95Ms": 25.16,
+        "throughputPerSecond": 179.93,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 1152
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Troca de contexto",
+      "firstRequest": {
+        "ms": 3.7512,
+        "status": 200,
+        "sqlCalls": 9
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 61,
+        "p50Ms": 7.28,
+        "p95Ms": 8.99,
+        "throughputPerSecond": 523.22,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 288
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Dashboard",
+      "firstRequest": {
+        "ms": 24.673,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 266,
+        "p50Ms": 33.34,
+        "p95Ms": 37.79,
+        "throughputPerSecond": 120.34,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Agenda diária",
+      "firstRequest": {
+        "ms": 85.2531,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 808,
+        "p50Ms": 101.52,
+        "p95Ms": 107.66,
+        "throughputPerSecond": 39.61,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Agenda semanal",
+      "firstRequest": {
+        "ms": 486.4326,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 4807,
+        "p50Ms": 599.92,
+        "p95Ms": 638.52,
+        "throughputPerSecond": 6.66,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Busca de pacientes",
+      "firstRequest": {
+        "ms": 18.5366,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 145,
+        "p50Ms": 17.26,
+        "p95Ms": 22.09,
+        "throughputPerSecond": 221.41,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Paginação de pacientes",
+      "firstRequest": {
+        "ms": 7.7364,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 100,
+        "p50Ms": 12.25,
+        "p95Ms": 14.44,
+        "throughputPerSecond": 321.26,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Recepção",
+      "firstRequest": {
+        "ms": 31.0091,
+        "status": 200,
+        "sqlCalls": 11
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 273,
+        "p50Ms": 33.49,
+        "p95Ms": 35.96,
+        "throughputPerSecond": 117.3,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 352
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Financeiro",
+      "firstRequest": {
+        "ms": 114.9819,
+        "status": 200,
+        "sqlCalls": 13
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 1292,
+        "p50Ms": 162.39,
+        "p95Ms": 205.46,
+        "throughputPerSecond": 24.78,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 416
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Lista de espera",
+      "firstRequest": {
+        "ms": 42.517,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 415,
+        "p50Ms": 51.81,
+        "p95Ms": 58.93,
+        "throughputPerSecond": 77.12,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Conversas",
+      "firstRequest": {
+        "ms": 5.7275,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 73,
+        "p50Ms": 9.04,
+        "p95Ms": 10.34,
+        "throughputPerSecond": 436.66,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Avisos",
+      "firstRequest": {
+        "ms": 6.0591,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 79,
+        "p50Ms": 9.52,
+        "p95Ms": 11.89,
+        "throughputPerSecond": 403.57,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Clínica média",
+      "operation": "Relatórios",
+      "firstRequest": {
+        "ms": 4.6467,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 69,
+        "p50Ms": 8.22,
+        "p95Ms": 10.26,
+        "throughputPerSecond": 465.19,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Hub",
+      "firstRequest": {
+        "ms": 3.741,
+        "status": 200,
+        "sqlCalls": 6
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 40,
+        "p50Ms": 4.97,
+        "p95Ms": 6.03,
+        "throughputPerSecond": 800.49,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 192
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Estabelecimentos",
+      "firstRequest": {
+        "ms": 14.5748,
+        "status": 200,
+        "sqlCalls": 36
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 181,
+        "p50Ms": 22.07,
+        "p95Ms": 26.11,
+        "throughputPerSecond": 177.01,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 1152
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Troca de contexto",
+      "firstRequest": {
+        "ms": 3.5021,
+        "status": 200,
+        "sqlCalls": 9
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 62,
+        "p50Ms": 7.24,
+        "p95Ms": 10.64,
+        "throughputPerSecond": 518.99,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 288
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Dashboard",
+      "firstRequest": {
+        "ms": 47.2258,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 491,
+        "p50Ms": 60.38,
+        "p95Ms": 64.42,
+        "throughputPerSecond": 65.23,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Agenda diária",
+      "firstRequest": {
+        "ms": 215.8013,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 1917,
+        "p50Ms": 238.74,
+        "p95Ms": 251.62,
+        "throughputPerSecond": 16.69,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Agenda semanal",
+      "firstRequest": {
+        "ms": 1247.3228,
+        "status": 200,
+        "sqlCalls": 19
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 12469,
+        "p50Ms": 1543.33,
+        "p95Ms": 1646.48,
+        "throughputPerSecond": 2.57,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 608
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Busca de pacientes",
+      "firstRequest": {
+        "ms": 42.589,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 264,
+        "p50Ms": 32.47,
+        "p95Ms": 36.02,
+        "throughputPerSecond": 121.33,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Paginação de pacientes",
+      "firstRequest": {
+        "ms": 5.5346,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 90,
+        "p50Ms": 10.61,
+        "p95Ms": 14.81,
+        "throughputPerSecond": 355.93,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Recepção",
+      "firstRequest": {
+        "ms": 49.8777,
+        "status": 200,
+        "sqlCalls": 11
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 487,
+        "p50Ms": 59,
+        "p95Ms": 65.99,
+        "throughputPerSecond": 65.72,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 352
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Financeiro",
+      "firstRequest": {
+        "ms": 433.2754,
+        "status": 200,
+        "sqlCalls": 13
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 3890,
+        "p50Ms": 483.47,
+        "p95Ms": 499.64,
+        "throughputPerSecond": 8.23,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 416
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Lista de espera",
+      "firstRequest": {
+        "ms": 90.3619,
+        "status": 200,
+        "sqlCalls": 15
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 876,
+        "p50Ms": 107.68,
+        "p95Ms": 114.19,
+        "throughputPerSecond": 36.54,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 480
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Conversas",
+      "firstRequest": {
+        "ms": 7.1065,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 81,
+        "p50Ms": 9.6,
+        "p95Ms": 11.78,
+        "throughputPerSecond": 395.97,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Avisos",
+      "firstRequest": {
+        "ms": 6.0063,
+        "status": 200,
+        "sqlCalls": 12
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 90,
+        "p50Ms": 10.1,
+        "p95Ms": 15.96,
+        "throughputPerSecond": 355.37,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 384
+      }
+    },
+    {
+      "scenario": "Clínica grande",
+      "operation": "Relatórios",
+      "firstRequest": {
+        "ms": 6.5689,
+        "status": 200,
+        "sqlCalls": 10
+      },
+      "warm": {
+        "samples": 32,
+        "elapsedMs": 73,
+        "p50Ms": 9.11,
+        "p95Ms": 9.89,
+        "throughputPerSecond": 435.72,
+        "errorCount": 0,
+        "statuses": {
+          "200": 32
+        },
+        "sqlCalls": 320
+      }
+    }
+  ],
+  "cpuMicroseconds": {
+    "user": 10187000,
+    "system": 1547000
+  },
+  "memoryStartBytes": 129458176,
+  "peakRssBytes": 355483648,
+  "pool": {
+    "limit": 8,
+    "connections": 4,
+    "idle": 4,
+    "observedWaitingHighWatermark": 0
+  },
+  "worker": {
+    "deliveries": {
+      "delivered": 400,
+      "idle": 1
+    },
+    "elapsedMs": 1098.9469,
+    "sqlCalls": 3201,
+    "eventsPerSecond": 363.9848294762923
+  },
+  "durationMs": 113259,
+  "bundle": [
+    {
+      "file": "index-D94Lf9-y.js",
+      "bytes": 273720,
+      "gzipBytes": 82784
+    },
+    {
+      "file": "index-DLjbXjSD.css",
+      "bytes": 91729,
+      "gzipBytes": 18219
+    },
+    {
+      "file": "workspace-pvNls_xY.js",
+      "bytes": 229026,
+      "gzipBytes": 54437
+    }
+  ],
+  "limitations": [
+    "HTTP loopback e API compilada, sem rede externa",
+    "Primeira requisição sem reiniciar caches do disco ou PostgreSQL",
+    "SQL contabiliza chamadas do cliente, inclusive contexto e transações; não inclui instruções internas de funções SQL",
+    "CPU e RSS correspondem ao processo Node do benchmark, não a todo o host ou ao PostgreSQL",
+    "Agenda e pacientes têm carga representativa. Financeiro recebe 10% da carga histórica. Mensagens e lista de espera sem volume próprio",
+    "Worker executado isoladamente após as medições HTTP. p99 omitido pelo tamanho da amostra"
+  ]
+}

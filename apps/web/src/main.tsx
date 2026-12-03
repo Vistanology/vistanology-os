@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, request } from './api.js';
 import type { Identity } from './api.js';
 import { AuthPanel } from './auth.js';
 import { PublicBooking, ReservationManagement } from './public-booking.js';
 import { PublicOffer } from './waitlist.js';
-import { Workspace } from './workspace.js';
 import { AppConnection } from './pwa.js';
 import './style.css';
 import './communication.css';
@@ -18,6 +17,8 @@ import './module-experience.css';
 import './aurora.css';
 import './aurora-theme.css';
 import './hub.css';
+
+const Workspace = lazy(async () => ({ default: (await import('./workspace.js')).Workspace }));
 
 function App() {
   const [user, setUser] = useState<Identity | null>();
@@ -43,7 +44,9 @@ function App() {
   if (error) return <main className="service-message"><p role="alert">Não foi possível conectar à Vistanology.</p>
     <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Tentar novamente</button></main>;
   if (user === undefined) return <main className="service-message" role="status">Verificando sua sessão…</main>;
-  return user ? <Workspace key={user.id} user={user} onProfile={setUser} onLogout={() => setUser(null)} /> : <AuthPanel onLogin={setUser} />;
+  return user ? <Suspense fallback={<main className="service-message" role="status">Carregando sua central…</main>}>
+    <Workspace key={user.id} user={user} onProfile={setUser} onLogout={() => setUser(null)} />
+  </Suspense> : <AuthPanel onLogin={setUser} />;
 }
 
 const root = document.getElementById('root');
