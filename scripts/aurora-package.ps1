@@ -16,10 +16,12 @@ foreach ($item in $matrix.entries) {
 }
 foreach ($file in @('index.html', 'comparisons/index.html', 'verification.md', 'acceptance.md', 'CHECKPOINT.json', 'visual-matrix.json',
     'requirements-methodology.json', 'performance/README.md', 'performance/local-benchmark.json', 'performance/local-benchmark-after.json',
-    'performance/patient-plan-comparison.json', 'security/README.md', 'security/local-boundaries.json', 'accessibility/README.md')) {
+    'performance/patient-plan-comparison.json', 'security/README.md', 'security/local-boundaries.json', 'security/rc-boundaries.json', 'security/credential-scan.json',
+    'security/npm-audit-before-full.json', 'security/npm-audit-before-production.json', 'security/npm-audit-full.json',
+    'security/npm-audit-production.json', 'accessibility/README.md', 'accessibility/axe-results.json')) {
     $entries.Add($file, (Join-Path $report $file))
 }
-foreach ($file in @('GUIA_DO_FUNDADOR.md', 'DESMONSTRACAO.md', 'V1.2_ACCEPTANCE.md', 'V1.2_ENGINEERING_REVIEW.md', 'V1.2_VISUAL_AUDIT.md')) {
+foreach ($file in @('GUIA_DO_FUNDADOR.md', 'CHECKLIST_ACEITE_FUNDADOR.md', 'DESMONSTRACAO.md', 'V1.2_ACCEPTANCE.md', 'V1.2_ENGINEERING_REVIEW.md', 'V1.2_VISUAL_AUDIT.md')) {
     $entries.Add(('docs/' + $file), (Join-Path $project ('docs/' + $file)))
 }
 foreach ($path in $entries.Values) {

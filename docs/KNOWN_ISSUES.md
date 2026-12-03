@@ -1,6 +1,6 @@
 # Limitações atuais
 
-V1.2 Aurora segue em revisão local. O [aceite](V1.2_ACCEPTANCE.md) registra os resultados correntes. A checagem offline de dependências não trouxe advisories atualizados, e avaliação assistiva física e conformidade integral continuam sem evidência. A agenda semanal da clínica grande apresentou p95 de 1,65 s no benchmark exploratório.
+V1.2 Aurora está aprovada para demonstração local. O [aceite](V1.2_ACCEPTANCE.md) registra os resultados correntes. A consulta oficial de dependências foi concluída após correção do aviso de desenvolvimento. A avaliação assistiva em ferramenta e aparelho reais e a aceitação pessoal do fundador permanecem pendentes. A agenda semanal da clínica grande apresentou p95 de 1,65 s no benchmark exploratório.
 
 Um atendimento em aberto em data anterior impede iniciar outro para a mesma profissional. Na demonstração, use a data do atendimento anterior em **Data e filtros** da estação para retomá-lo pelo fluxo normal. A galeria usa o atendimento sintético atual de Davi.
 

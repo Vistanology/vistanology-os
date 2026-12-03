@@ -1,5 +1,5 @@
 {
-  "commit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2",
+  "commit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23",
   "browser": "Microsoft Edge",
   "scenarios": [
     {
@@ -32,7 +32,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:14.625Z",
-      "state": "Formulário vazio"
+      "state": "Formulário vazio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "hub",
@@ -46,7 +47,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:16.047Z",
-      "state": "Central pessoal e aplicativos permitidos"
+      "state": "Central pessoal e aplicativos permitidos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "dashboard",
@@ -59,8 +61,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:01:16.266Z",
-      "state": "Indicadores operacionais"
+      "capturedAt": "2026-12-03T15:44:02.832Z",
+      "state": "Indicadores preenchidos e próximos atendimentos carregados",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "seletor",
@@ -74,7 +77,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:16.349Z",
-      "state": "Lista pesquisável de vínculos"
+      "state": "Lista pesquisável de vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-dia",
@@ -88,7 +92,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:16.734Z",
-      "state": "Dia corrente"
+      "state": "Dia corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-semana",
@@ -102,7 +107,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:16.873Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-mes",
@@ -116,7 +122,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:17.055Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "recepcao",
@@ -130,7 +137,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:17.333Z",
-      "state": "Fila do dia atual"
+      "state": "Fila do dia atual",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "retornos",
@@ -144,7 +152,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:17.457Z",
-      "state": "Solicitações de acompanhamento"
+      "state": "Solicitações de acompanhamento",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "pacientes",
@@ -158,7 +167,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:17.652Z",
-      "state": "Lista e paginação"
+      "state": "Lista e paginação",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "importacao",
@@ -172,7 +182,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:17.827Z",
-      "state": "Entrada por arquivo sem envio"
+      "state": "Entrada por arquivo sem envio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "ficha",
@@ -186,7 +197,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:17.953Z",
-      "state": "Cadastro sintético identificado"
+      "state": "Cadastro sintético identificado",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "convenios",
@@ -200,7 +212,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:18.096Z",
-      "state": "Catálogo e plano sintético"
+      "state": "Catálogo e plano sintético",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "lista-espera",
@@ -214,7 +227,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:18.255Z",
-      "state": "Política e entradas selecionadas"
+      "state": "Política e entradas selecionadas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "financeiro",
@@ -227,8 +241,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:01:18.571Z",
-      "state": "Saldos e obrigações"
+      "capturedAt": "2026-12-03T15:44:04.280Z",
+      "state": "Saldos e obrigações",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "messenger",
@@ -242,7 +257,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:18.803Z",
-      "state": "Conversa da recepção"
+      "state": "Conversa da recepção",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "configuracoes",
@@ -256,7 +272,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:18.969Z",
-      "state": "Perfil e central especializada"
+      "state": "Perfil e central especializada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "equipe",
@@ -270,7 +287,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:19.117Z",
-      "state": "Membros e vínculos"
+      "state": "Membros e vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "permissoes",
@@ -283,8 +301,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:01:19.285Z",
-      "state": "Cargos e permissões delegáveis"
+      "capturedAt": "2026-12-03T15:44:04.818Z",
+      "state": "Cargos e permissões delegáveis",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "relatorios",
@@ -298,7 +317,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:19.405Z",
-      "state": "Competências da clínica"
+      "state": "Competências da clínica",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "auditoria",
@@ -311,8 +331,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:01:19.527Z",
-      "state": "Histórico clínico autorizado"
+      "capturedAt": "2026-12-03T15:44:05.425Z",
+      "state": "Histórico carregado com código original disponível",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "fila-profissional",
@@ -325,8 +346,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:01:20.185Z",
-      "state": "Minha estação de odontologia"
+      "capturedAt": "2026-12-03T15:44:06.147Z",
+      "state": "Fila carregada da estação de odontologia",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "atendimento",
@@ -340,7 +362,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:20.231Z",
-      "state": "Consulta sintética iniciada"
+      "state": "Consulta sintética iniciada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "finalizacao",
@@ -354,7 +377,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:20.295Z",
-      "state": "Etapa de planejamento do retorno"
+      "state": "Etapa de planejamento do retorno",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "onboarding",
@@ -368,7 +392,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:01:21.100Z",
-      "state": "Primeira etapa sem respostas"
+      "state": "Primeira etapa sem respostas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "control-center",
@@ -382,7 +407,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:22.894Z",
-      "state": "Visão global da plataforma"
+      "state": "Visão global da plataforma",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "contratos",
@@ -396,7 +422,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:23.089Z",
-      "state": "Contratos de demonstração"
+      "state": "Contratos de demonstração",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "eventos",
@@ -410,7 +437,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:23.214Z",
-      "state": "Fila agregada de eventos"
+      "state": "Fila agregada de eventos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agendamento-publico",
@@ -424,7 +452,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:23.457Z",
-      "state": "Escolha de modalidade"
+      "state": "Escolha de modalidade",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "gerenciar-reserva",
@@ -438,7 +467,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:23.705Z",
-      "state": "Mesma reserva sintética nas quatro capturas"
+      "state": "Mesma reserva sintética nas quatro capturas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "login",
@@ -452,7 +482,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:24.330Z",
-      "state": "Formulário vazio"
+      "state": "Formulário vazio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "hub",
@@ -466,7 +497,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:25.011Z",
-      "state": "Central pessoal e aplicativos permitidos"
+      "state": "Central pessoal e aplicativos permitidos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "dashboard",
@@ -479,8 +511,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:25.218Z",
-      "state": "Indicadores operacionais"
+      "capturedAt": "2026-12-03T15:45:11.022Z",
+      "state": "Indicadores preenchidos e próximos atendimentos carregados",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "seletor",
@@ -494,7 +527,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:25.315Z",
-      "state": "Lista pesquisável de vínculos"
+      "state": "Lista pesquisável de vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-dia",
@@ -508,7 +542,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:25.638Z",
-      "state": "Dia corrente"
+      "state": "Dia corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-semana",
@@ -522,7 +557,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:25.788Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-mes",
@@ -536,7 +572,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:25.957Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "recepcao",
@@ -550,7 +587,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.126Z",
-      "state": "Fila do dia atual"
+      "state": "Fila do dia atual",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "retornos",
@@ -564,7 +602,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.233Z",
-      "state": "Solicitações de acompanhamento"
+      "state": "Solicitações de acompanhamento",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "pacientes",
@@ -578,7 +617,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.393Z",
-      "state": "Lista e paginação"
+      "state": "Lista e paginação",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "importacao",
@@ -592,7 +632,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.561Z",
-      "state": "Entrada por arquivo sem envio"
+      "state": "Entrada por arquivo sem envio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "ficha",
@@ -606,7 +647,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.698Z",
-      "state": "Cadastro sintético identificado"
+      "state": "Cadastro sintético identificado",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "convenios",
@@ -620,7 +662,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.840Z",
-      "state": "Catálogo e plano sintético"
+      "state": "Catálogo e plano sintético",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "lista-espera",
@@ -634,7 +677,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:26.997Z",
-      "state": "Política e entradas selecionadas"
+      "state": "Política e entradas selecionadas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "financeiro",
@@ -647,8 +691,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:27.294Z",
-      "state": "Saldos e obrigações"
+      "capturedAt": "2026-12-03T15:45:12.436Z",
+      "state": "Saldos e obrigações",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "messenger",
@@ -662,7 +707,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:27.490Z",
-      "state": "Conversa da recepção"
+      "state": "Conversa da recepção",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "configuracoes",
@@ -676,7 +722,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:27.653Z",
-      "state": "Perfil e central especializada"
+      "state": "Perfil e central especializada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "equipe",
@@ -690,7 +737,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:27.800Z",
-      "state": "Membros e vínculos"
+      "state": "Membros e vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "permissoes",
@@ -703,8 +751,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:27.978Z",
-      "state": "Cargos e permissões delegáveis"
+      "capturedAt": "2026-12-03T15:45:12.886Z",
+      "state": "Cargos e permissões delegáveis",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "relatorios",
@@ -718,7 +767,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:28.116Z",
-      "state": "Competências da clínica"
+      "state": "Competências da clínica",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "auditoria",
@@ -731,8 +781,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:28.241Z",
-      "state": "Histórico clínico autorizado"
+      "capturedAt": "2026-12-03T15:45:13.490Z",
+      "state": "Histórico carregado com código original disponível",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "fila-profissional",
@@ -745,8 +796,9 @@
       "width": 1440,
       "height": 900,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:28.869Z",
-      "state": "Minha estação de odontologia"
+      "capturedAt": "2026-12-03T15:45:14.149Z",
+      "state": "Fila carregada da estação de odontologia",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "atendimento",
@@ -760,7 +812,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:28.913Z",
-      "state": "Consulta sintética iniciada"
+      "state": "Consulta sintética iniciada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "finalizacao",
@@ -774,7 +827,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:28.980Z",
-      "state": "Etapa de planejamento do retorno"
+      "state": "Etapa de planejamento do retorno",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "onboarding",
@@ -788,7 +842,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:29.659Z",
-      "state": "Primeira etapa sem respostas"
+      "state": "Primeira etapa sem respostas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "control-center",
@@ -802,7 +857,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:30.231Z",
-      "state": "Visão global da plataforma"
+      "state": "Visão global da plataforma",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "contratos",
@@ -816,7 +872,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:30.405Z",
-      "state": "Contratos de demonstração"
+      "state": "Contratos de demonstração",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "eventos",
@@ -830,7 +887,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:30.499Z",
-      "state": "Fila agregada de eventos"
+      "state": "Fila agregada de eventos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agendamento-publico",
@@ -844,7 +902,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:30.719Z",
-      "state": "Escolha de modalidade"
+      "state": "Escolha de modalidade",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "gerenciar-reserva",
@@ -858,7 +917,8 @@
       "height": 900,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:30.902Z",
-      "state": "Mesma reserva sintética nas quatro capturas"
+      "state": "Mesma reserva sintética nas quatro capturas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "login",
@@ -872,7 +932,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:31.323Z",
-      "state": "Formulário vazio"
+      "state": "Formulário vazio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "hub",
@@ -886,7 +947,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:32.418Z",
-      "state": "Central pessoal e aplicativos permitidos"
+      "state": "Central pessoal e aplicativos permitidos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "dashboard",
@@ -899,8 +961,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:32.554Z",
-      "state": "Indicadores operacionais"
+      "capturedAt": "2026-12-03T15:45:18.813Z",
+      "state": "Indicadores preenchidos e próximos atendimentos carregados",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "seletor",
@@ -914,7 +977,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:32.616Z",
-      "state": "Lista pesquisável de vínculos"
+      "state": "Lista pesquisável de vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-dia",
@@ -928,7 +992,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:32.818Z",
-      "state": "Dia corrente"
+      "state": "Dia corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-semana",
@@ -942,7 +1007,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:32.922Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-mes",
@@ -956,7 +1022,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.053Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "recepcao",
@@ -970,7 +1037,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.187Z",
-      "state": "Fila do dia atual"
+      "state": "Fila do dia atual",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "retornos",
@@ -984,7 +1052,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.282Z",
-      "state": "Solicitações de acompanhamento"
+      "state": "Solicitações de acompanhamento",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "pacientes",
@@ -998,7 +1067,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.413Z",
-      "state": "Lista e paginação"
+      "state": "Lista e paginação",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "importacao",
@@ -1012,7 +1082,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.530Z",
-      "state": "Entrada por arquivo sem envio"
+      "state": "Entrada por arquivo sem envio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "ficha",
@@ -1026,7 +1097,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.611Z",
-      "state": "Cadastro sintético identificado"
+      "state": "Cadastro sintético identificado",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "convenios",
@@ -1040,7 +1112,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.711Z",
-      "state": "Catálogo e plano sintético"
+      "state": "Catálogo e plano sintético",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "lista-espera",
@@ -1054,7 +1127,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:33.855Z",
-      "state": "Política e entradas selecionadas"
+      "state": "Política e entradas selecionadas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "financeiro",
@@ -1067,8 +1141,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:34.043Z",
-      "state": "Saldos e obrigações"
+      "capturedAt": "2026-12-03T15:45:20.202Z",
+      "state": "Saldos e obrigações",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "messenger",
@@ -1082,7 +1157,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:34.237Z",
-      "state": "Conversa da recepção"
+      "state": "Conversa da recepção",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "configuracoes",
@@ -1096,7 +1172,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:34.377Z",
-      "state": "Perfil e central especializada"
+      "state": "Perfil e central especializada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "equipe",
@@ -1110,7 +1187,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:34.502Z",
-      "state": "Membros e vínculos"
+      "state": "Membros e vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "permissoes",
@@ -1123,8 +1201,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:34.590Z",
-      "state": "Cargos e permissões delegáveis"
+      "capturedAt": "2026-12-03T15:45:20.656Z",
+      "state": "Cargos e permissões delegáveis",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "relatorios",
@@ -1138,7 +1217,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:34.724Z",
-      "state": "Competências da clínica"
+      "state": "Competências da clínica",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "auditoria",
@@ -1151,8 +1231,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:34.961Z",
-      "state": "Histórico clínico autorizado"
+      "capturedAt": "2026-12-03T15:45:21.049Z",
+      "state": "Histórico carregado com código original disponível",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "fila-profissional",
@@ -1165,8 +1246,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:35.607Z",
-      "state": "Minha estação de odontologia"
+      "capturedAt": "2026-12-03T15:45:21.701Z",
+      "state": "Fila carregada da estação de odontologia",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "atendimento",
@@ -1180,7 +1262,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:35.642Z",
-      "state": "Consulta sintética iniciada"
+      "state": "Consulta sintética iniciada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "finalizacao",
@@ -1194,7 +1277,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:35.692Z",
-      "state": "Etapa de planejamento do retorno"
+      "state": "Etapa de planejamento do retorno",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "onboarding",
@@ -1208,7 +1292,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:36.383Z",
-      "state": "Primeira etapa sem respostas"
+      "state": "Primeira etapa sem respostas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "control-center",
@@ -1222,7 +1307,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:36.941Z",
-      "state": "Visão global da plataforma"
+      "state": "Visão global da plataforma",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "contratos",
@@ -1236,7 +1322,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:37.051Z",
-      "state": "Contratos de demonstração"
+      "state": "Contratos de demonstração",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "eventos",
@@ -1250,7 +1337,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:37.150Z",
-      "state": "Fila agregada de eventos"
+      "state": "Fila agregada de eventos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agendamento-publico",
@@ -1264,7 +1352,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:37.331Z",
-      "state": "Escolha de modalidade"
+      "state": "Escolha de modalidade",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "gerenciar-reserva",
@@ -1278,7 +1367,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:37.489Z",
-      "state": "Mesma reserva sintética nas quatro capturas"
+      "state": "Mesma reserva sintética nas quatro capturas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "login",
@@ -1292,7 +1382,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:37.921Z",
-      "state": "Formulário vazio"
+      "state": "Formulário vazio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "hub",
@@ -1306,7 +1397,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:38.539Z",
-      "state": "Central pessoal e aplicativos permitidos"
+      "state": "Central pessoal e aplicativos permitidos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "dashboard",
@@ -1319,8 +1411,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:38.692Z",
-      "state": "Indicadores operacionais"
+      "capturedAt": "2026-12-03T15:45:25.494Z",
+      "state": "Indicadores preenchidos e próximos atendimentos carregados",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "seletor",
@@ -1334,7 +1427,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:38.756Z",
-      "state": "Lista pesquisável de vínculos"
+      "state": "Lista pesquisável de vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-dia",
@@ -1348,7 +1442,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:38.970Z",
-      "state": "Dia corrente"
+      "state": "Dia corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-semana",
@@ -1362,7 +1457,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.077Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agenda-mes",
@@ -1376,7 +1472,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.211Z",
-      "state": "Período corrente"
+      "state": "Período corrente",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "recepcao",
@@ -1390,7 +1487,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.347Z",
-      "state": "Fila do dia atual"
+      "state": "Fila do dia atual",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "retornos",
@@ -1404,7 +1502,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.476Z",
-      "state": "Solicitações de acompanhamento"
+      "state": "Solicitações de acompanhamento",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "pacientes",
@@ -1418,7 +1517,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.602Z",
-      "state": "Lista e paginação"
+      "state": "Lista e paginação",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "importacao",
@@ -1432,7 +1532,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.718Z",
-      "state": "Entrada por arquivo sem envio"
+      "state": "Entrada por arquivo sem envio",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "ficha",
@@ -1446,7 +1547,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.800Z",
-      "state": "Cadastro sintético identificado"
+      "state": "Cadastro sintético identificado",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "convenios",
@@ -1460,7 +1562,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:39.933Z",
-      "state": "Catálogo e plano sintético"
+      "state": "Catálogo e plano sintético",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "lista-espera",
@@ -1474,7 +1577,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:40.073Z",
-      "state": "Política e entradas selecionadas"
+      "state": "Política e entradas selecionadas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "financeiro",
@@ -1487,8 +1591,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:40.242Z",
-      "state": "Saldos e obrigações"
+      "capturedAt": "2026-12-03T15:45:26.879Z",
+      "state": "Saldos e obrigações",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "messenger",
@@ -1502,7 +1607,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:40.417Z",
-      "state": "Conversa da recepção"
+      "state": "Conversa da recepção",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "configuracoes",
@@ -1516,7 +1622,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:40.543Z",
-      "state": "Perfil e central especializada"
+      "state": "Perfil e central especializada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "equipe",
@@ -1530,7 +1637,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:40.653Z",
-      "state": "Membros e vínculos"
+      "state": "Membros e vínculos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "permissoes",
@@ -1543,8 +1651,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:40.738Z",
-      "state": "Cargos e permissões delegáveis"
+      "capturedAt": "2026-12-03T15:45:27.296Z",
+      "state": "Cargos e permissões delegáveis",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "relatorios",
@@ -1558,7 +1667,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:40.864Z",
-      "state": "Competências da clínica"
+      "state": "Competências da clínica",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "auditoria",
@@ -1571,8 +1681,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:40.986Z",
-      "state": "Histórico clínico autorizado"
+      "capturedAt": "2026-12-03T15:45:27.675Z",
+      "state": "Histórico carregado com código original disponível",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "fila-profissional",
@@ -1585,8 +1696,9 @@
       "width": 390,
       "height": 844,
       "scale": 1,
-      "capturedAt": "2026-12-03T15:02:41.633Z",
-      "state": "Minha estação de odontologia"
+      "capturedAt": "2026-12-03T15:45:28.330Z",
+      "state": "Fila carregada da estação de odontologia",
+      "applicationCommit": "4e1b508f9ea5c4c31b83c2bd8171081034720c23"
     },
     {
       "id": "atendimento",
@@ -1600,7 +1712,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:41.668Z",
-      "state": "Consulta sintética iniciada"
+      "state": "Consulta sintética iniciada",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "finalizacao",
@@ -1614,7 +1727,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:41.722Z",
-      "state": "Etapa de planejamento do retorno"
+      "state": "Etapa de planejamento do retorno",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "onboarding",
@@ -1628,7 +1742,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:42.426Z",
-      "state": "Primeira etapa sem respostas"
+      "state": "Primeira etapa sem respostas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "control-center",
@@ -1642,7 +1757,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:42.990Z",
-      "state": "Visão global da plataforma"
+      "state": "Visão global da plataforma",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "contratos",
@@ -1656,7 +1772,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:43.111Z",
-      "state": "Contratos de demonstração"
+      "state": "Contratos de demonstração",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "eventos",
@@ -1670,7 +1787,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:43.189Z",
-      "state": "Fila agregada de eventos"
+      "state": "Fila agregada de eventos",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "agendamento-publico",
@@ -1684,7 +1802,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:43.378Z",
-      "state": "Escolha de modalidade"
+      "state": "Escolha de modalidade",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     },
     {
       "id": "gerenciar-reserva",
@@ -1698,7 +1817,8 @@
       "height": 844,
       "scale": 1,
       "capturedAt": "2026-12-03T15:02:43.536Z",
-      "state": "Mesma reserva sintética nas quatro capturas"
+      "state": "Mesma reserva sintética nas quatro capturas",
+      "applicationCommit": "af64b4f68132ef07c9cc82053c2a06a4043d65c2"
     }
   ],
   "gaps": []

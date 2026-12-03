@@ -1,5 +1,7 @@
 # Em desenvolvimento — V1.2 Aurora
 
+- RC Gate: rotação de credencial demonstrativa, consulta de dependências atualizada, estados carregados na galeria, ajustes de financeiro mobile, grupos de permissões e auditoria clínica em linguagem direta.
+
 - FIN-F a FIN-J: polimento operacional, Control Center e navegação móvel, medição de desempenho em PostgreSQL isolado, melhoria da busca de pacientes, verificação de privilégios, regressão de revogação SSE, recuperação ampliada e experiência demonstrativa do fundador.
 
 - FIN-D parcial: shell Vistanology Control Center, agregados globais, auditoria da fila e visuais Light/Night; worker local retomado, fila vencida escoada. Avaliação final pendente.

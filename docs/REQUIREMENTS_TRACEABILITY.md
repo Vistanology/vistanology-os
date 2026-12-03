@@ -1,5 +1,7 @@
 # Matriz de rastreabilidade
 
+A matriz vigente de encerramento está em [aceite do checkpoint](../reports/v1.2-aurora-final/acceptance.md). A matriz FIN-A a FIN-J registra a cobertura por lote. A tabela A–G em V1.2_ACCEPTANCE é histórica. O [checklist](CHECKLIST_ACEITE_FUNDADOR.md) registra o que exige avaliação pessoal ou assistiva.
+
 O relatório de fechamento vincula a regressão, a matriz de 30 superfícies, o guia de demonstração, os quatro cenários de desempenho e as provas de isolamento aos lotes FIN-F a FIN-J. Consulte [aceite do checkpoint](../reports/v1.2-aurora-final/acceptance.md) e [manifesto visual](../reports/v1.2-aurora-final/visual-matrix.json).
 
 A V1.2 possui [aceite progressivo](V1.2_ACCEPTANCE.md) e [matriz Aurora](V1.2_REQUIREMENTS_TRACEABILITY.md); a diretiva integral permanece em V1.2_AURORA_DIRECTIVE.md. Estados históricos de cobertura agrupada não substituem aceite individual.

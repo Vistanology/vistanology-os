@@ -81,7 +81,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await expect(active.getByRole('heading', { name: 'Cali Saúde', exact: true })).toHaveCount(0);
   await page.screenshot({ path: evidence('estabelecimentos') });
 
-  await page.getByRole('button', { name: /Menu da conta/ }).click();
+  await page.locator('.account-menu > summary').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await page.getByLabel('E-mail').fill(clinic.ownerEmail);
   await page.getByLabel('Senha').fill(password);
@@ -182,7 +182,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('month');
   await expect(page.getByLabel('Calendário mensal')).toContainText('1 atendimento');
   await page.getByRole('combobox', { name: 'Visualização', exact: true }).selectOption('week');
-  const movable = page.getByRole('button', { name: '09:00 · Paciente Sintético de Navegador', exact: true });
+  const movable = page.getByRole('button', { name: /^09:00(?: · |–09:30 )Paciente Sintético de Navegador\b/ });
   await expect(movable).toBeVisible();
   await page.screenshot({ path: evidence('calendario'), fullPage: true });
   if (testInfo.project.name === 'desktop') await movable.dragTo(page.locator('[data-date="' + agendaDay + '"] > button').first());
@@ -407,7 +407,11 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   expect((await downloaded).suggestedFilename()).toContain(period);
   await page.screenshot({ path: evidence('relatorios'), fullPage: true });
   await clinicFunction(page, 'Auditoria');
-  await expect(page.getByText('report.exported', { exact: true })).toBeVisible();
+  const exported = page.getByRole('list', { name: 'Eventos de auditoria' }).getByRole('listitem')
+    .filter({ hasText: 'Relatório exportado' }).first();
+  await expect(exported.getByText('Relatório exportado', { exact: true })).toBeVisible();
+  await exported.getByText('Detalhes técnicos', { exact: true }).click();
+  await expect(exported.getByText('report.exported', { exact: true })).toBeVisible();
   await page.screenshot({ path: evidence('auditoria'), fullPage: true });
   await clinicFunction(page, 'Equipe e cargos');
   await page.getByText('Cargos e permissões', { exact: true }).click();
@@ -441,7 +445,7 @@ test('configura clínica, recebe reserva pública e antecipa pela lista de esper
   await page.getByRole('button', { name: 'Salvar preferência' }).click();
   await expect(page.getByRole('status')).toHaveText('Preferências atualizadas.');
 
-  await page.getByRole('button', { name: /Menu da conta/ }).click();
+  await page.locator('.account-menu > summary').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
   await page.reload();

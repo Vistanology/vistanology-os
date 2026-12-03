@@ -8,7 +8,8 @@ import { account, session, user } from '../packages/foundation/src/auth-schema.j
 
 const database = databaseConfig('migration');
 const url = new URL(database);
-if (!process.argv.includes('--apply') || url.hostname !== '127.0.0.1' || url.port !== '55432' || url.pathname !== '/vista_dev') {
+const [action, ...otherArguments] = process.argv.slice(2);
+if (action !== '--apply' || otherArguments.length || url.hostname !== '127.0.0.1' || url.port !== '55432' || url.pathname !== '/vista_dev') {
   throw new Error('A rotação exige --apply e a base local vista_dev.');
 }
 const accounts = new Set(['alex', 'rita', 'operacao', 'primeiro-dia', 'nina', 'davi', 'bia', 'leo', 'sol'].map(name => name + '@vista-demo.test'));

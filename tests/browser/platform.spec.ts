@@ -88,7 +88,7 @@ test('ativa uma clínica pelo painel comercial e encerra a sessão de operador',
   await expect(creation.getByText('platform.organization.created', { exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0 }));
   await page.screenshot({ path: join(folder, 'fin-g-auditoria.png'), fullPage: true });
-  await page.getByRole('button', { name: /Menu da conta/ }).click();
+  await page.locator('.account-menu > summary').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta', exact: true })).toBeVisible();
   expect((await page.request.get('/api/platform/control')).status()).toBe(401);

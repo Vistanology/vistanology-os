@@ -67,7 +67,7 @@ test('reúne contextos pessoais e mostra apenas aplicativos autorizados', async 
     await nav.evaluate(element => { element.scrollLeft = element.scrollWidth; });
     await expect(nav.getByRole('button', { name: 'Conta', exact: true })).toBeVisible();
   }
-  await page.getByRole('button', { name: /Menu da conta/ }).click();
+  await page.locator('.account-menu > summary').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await page.getByLabel('E-mail', { exact: true }).fill(demo.operator.email);
   await page.getByLabel('Senha', { exact: true }).fill(password);
@@ -79,7 +79,7 @@ test('reúne contextos pessoais e mostra apenas aplicativos autorizados', async 
   await page.screenshot({ path: join(folder, 'hub-global-admin.png'), fullPage: true });
   await adminLauncher.getByRole('button', { name: 'Abrir Administração Vistanology' }).click();
   await expect(page.getByRole('heading', { name: 'Vistanology Control Center' })).toBeVisible();
-  await page.getByRole('button', { name: /Menu da conta/ }).click();
+  await page.locator('.account-menu > summary').click();
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await page.getByLabel('E-mail', { exact: true }).fill(demo.receptionist.email);
   await page.getByLabel('Senha', { exact: true }).fill(password);

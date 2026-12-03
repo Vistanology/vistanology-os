@@ -1,5 +1,15 @@
 # FIN-I — revisão de engenharia local
 
+## RC Gate — consulta oficial e credencial sintética
+
+As consultas autorizadas de 03/12/2026 usaram `npm audit --json` e `npm audit --omit=dev --json` contra `registry.npmjs.org`. A rodada inicial reportou um aviso crítico de desenvolvimento e zero na árvore de produção. O aviso `GHSA-ghv9-86vm-4v8m` atingia `cross-spawn` de `7.0.0` a `7.0.6`, instalado como `eslint@10.15.0 → cross-spawn@7.0.6`. O risco se concentrava nas ferramentas de desenvolvimento em Windows. O lockfile passou a resolver `cross-spawn@7.1.0` por um override restrito ao ESLint. O npm retornou zero avisos nas duas árvores após a correção. Os quatro JSONs registram as duas rodadas. O resultado cobre os avisos reportados pelo registro para aquela árvore e data.
+
+Uma credencial sintética apareceu no log de uma execução anterior. A revisão local pesquisou o histórico pertinente, os arquivos de evidência, ZIPs, registros locais acessíveis, traces do Playwright, temporários e variáveis, sem escrever o valor nos relatórios. `credential-scan.json` registra os totais da busca local. A exposição conhecida em saída de sessão permanece registrada aqui. Nenhum log histórico foi apagado.
+
+Com autorização, dez senhas foram rotacionadas e 38 sessões foram revogadas exclusivamente em `vista_dev`. A verificação confirmou rejeição HTTP 401 da sessão e da senha antigas e sucesso de uma autenticação nova. As dez contas foram verificadas com o hash da credencial vigente. A senha foi gravada no arquivo privado do ambiente local. A rotação atua nas credenciais e sessões das identidades sintéticas e preserva os demais dados da demonstração.
+
+## Histórico dos achados do FIN-I
+
 | ID | Gravidade | Área e condição | Impacto | Correção e prova | Estado |
 |---|---|---|---|---|---|
 | AUR-I-01 | Média | Seletor de estabelecimentos, Escape com pesquisa preenchida | O navegador limpava a busca e deixava o operador no diálogo | Fechamento nativo explícito e anúncio de busca vazia. `tests/browser/accessibility.spec.ts` cobre o fluxo e o retorno do foco | Corrigido em Edge desktop e mobile |

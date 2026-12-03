@@ -13,6 +13,8 @@ O último comando mantém API, web e worker no mesmo terminal. Em outro terminal
 
 As contas abaixo usam a senha sintética criada no computador, em `%LOCALAPPDATA%\VistanologyOS\dev\demo-password.txt`. Use `Win+R` e cole o caminho para localizar o arquivo. Use perfis separados no Edge para manter mais de um cargo aberto.
 
+A senha foi substituída e as sessões anteriores das contas sintéticas foram revogadas. Entre novamente com a senha vigente. Registre a sua avaliação no [checklist de aceite](CHECKLIST_ACEITE_FUNDADOR.md).
+
 | Conta | Onde entrar | O que exercitar |
 |---|---|---|
 | `primeiro-dia@vista-demo.test` | Clínica Primeiro Dia · Demonstração | Propriedade e implantação de clínica vazia, com contrato sintético ativo |

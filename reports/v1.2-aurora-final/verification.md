@@ -91,3 +91,17 @@ O comando `npm run db:demo` criou a Clínica Primeiro Dia para uma proprietária
 A restauração final em uma base separada preservou 5 organizações, 31 pacientes, 222 agendamentos, 12 obrigações, 15 vínculos, 5 direitos de produto, 14 avisos, 4 notificações de recepção, 187 eventos, 56 migrations e 63 tabelas FORCE RLS. O acesso da recepção ao próprio estabelecimento funcionou e o escopo cruzado e o contexto ausente retornaram vazio. A leitura de `vista_dev` registrou 125 futuros, zero prontos, zero atrasados e zero falhas. Dump e hash ficaram no ambiente privado.
 
 Classificação do lote: demonstração local. Permanecem a revisão do fundador, o resultado atualizado de dependências e o alcance assistivo descrito nos relatórios. O pacote é portátil e contém somente dados de demonstração.
+
+## RC Gate — demonstração local aprovada
+
+A revisão das 120 imagens aprovou a demonstração local e encerrou o ciclo de redesign. O diff entre `af64b4f` e `7fa9456` está vazio em `apps/`, `packages/` e nos manifests npm. O commit posterior acrescentou preparação da demonstração, manutenção de testes e restauração, documentação e evidências. Esta rodada preservou o pacote original.
+
+As provas de painel e fila profissional agora aguardam registros carregados e verificam que os indicadores de carregamento desapareceram. Reproduzimos 20 imagens, quatro de cada uma de cinco superfícies. Mantivemos as 100 demais com a procedência original por imagem. O financeiro mobile passou de 3.560 para 2.730 pixels nos dois temas. As permissões foram agrupadas por domínio. A auditoria clínica mostra descrições e mantém os códigos originais nos detalhes.
+
+A consulta autorizada ao registro oficial do npm detectou `GHSA-ghv9-86vm-4v8m` na árvore de desenvolvimento. O override restrito ao ESLint resolve `cross-spawn@7.1.0`. A consulta repetida retornou zero avisos na árvore completa e na de produção. Dez credenciais sintéticas foram rotacionadas em `vista_dev` e 38 sessões anteriores revogadas. A senha anterior e uma sessão anterior foram rejeitadas. A autenticação nova funcionou. Consulte `security/README.md` para o escopo e os arquivos de auditoria.
+
+A regressão final passou com 46/46 unitários e integração (44,56 s), 38/38 jornadas Edge (3,6 min) e 3/3 PWA (16,0 s). Lint, typecheck, build, `db:check` e migrations passaram. Os testes foram ajustados para o nome acessível nativo da agenda móvel, a abertura do menu de conta e a descrição humana da auditoria. A asserção do evento técnico continuou após abrir os detalhes. A restauração manteve 56 migrations, 63 tabelas FORCE RLS, 5 organizações, 31 pacientes, 222 agendamentos e 12 obrigações. As credenciais efetivas e o isolamento passaram. O worker reiniciou após a falha simulada, com 125 eventos futuros e zero prontos, atrasados ou com falha na leitura de verificação. Foram confirmados oito perfis clínicos e um administrador global do guia.
+
+A varredura axe-core final registrou 48 verificações e zero ocorrências nas regras automatizadas selecionadas. Reflow, foco, teclado e movimento reduzido têm evidências locais. A revisão assistiva manual está no checklist.
+
+O RC local permanece sujeito ao aceite pessoal e ao checklist assistivo manual. A demonstração usa modo simulado. O [checklist](../../docs/CHECKLIST_ACEITE_FUNDADOR.md) reúne a avaliação por cargo, Edge a 200%, leitor de tela e teclado virtual físico.

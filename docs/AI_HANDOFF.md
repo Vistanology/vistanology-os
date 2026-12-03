@@ -1,5 +1,9 @@
 # Handoff — Aurora Finalization
 
+## RC Gate — demonstração aprovada, aceite pessoal pendente
+
+A revisão de `7fa9456` aprovou a demonstração local. A consulta oficial do npm e a rotação da credencial sintética foram executadas com autorização. As correções pontuais e os resultados estão na [verificação](../reports/v1.2-aurora-final/verification.md). O [checklist manual](CHECKLIST_ACEITE_FUNDADOR.md) guia a avaliação pessoal e assistiva do fundador.
+
 ## FIN-J — revisão local e pacote de evidências
 
 Use `reports/v1.2-aurora-final/CHECKPOINT.json` para o estado atual, `verification.md` para os resultados e `index.html` para a revisão comparável em Edge. `docs/GUIA_DO_FUNDADOR.md` reproduz os três perfis sem recriar o banco. A classificação permanece demonstração local até a avaliação do fundador, as verificações assistivas restantes e a consulta atualizada de advisories. Preserve o checkpoint e dirija a próxima etapa por `NEXT_STEPS.md`.

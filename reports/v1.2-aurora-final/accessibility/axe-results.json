@@ -1,0 +1,293 @@
+{
+  "version": "4.14.1",
+  "checks": [
+    {
+      "id": "login",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "hub",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "seletor",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "agenda-dia",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "recepcao",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "ficha",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "financeiro",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "messenger",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "finalizacao",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "onboarding",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "control-center",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "agendamento-publico",
+      "device": "desktop",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "login",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "hub",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "seletor",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "agenda-dia",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "recepcao",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "ficha",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "financeiro",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "messenger",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "finalizacao",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "onboarding",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "control-center",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "agendamento-publico",
+      "device": "desktop",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "login",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "hub",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "seletor",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "agenda-dia",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "recepcao",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "ficha",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "financeiro",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "messenger",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "finalizacao",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "onboarding",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "control-center",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "agendamento-publico",
+      "device": "mobile",
+      "appearance": "light",
+      "violations": []
+    },
+    {
+      "id": "login",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "hub",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "seletor",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "agenda-dia",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "recepcao",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "ficha",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "financeiro",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "messenger",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "finalizacao",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "onboarding",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "control-center",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    },
+    {
+      "id": "agendamento-publico",
+      "device": "mobile",
+      "appearance": "night",
+      "violations": []
+    }
+  ]
+}
