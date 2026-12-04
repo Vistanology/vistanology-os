@@ -5,6 +5,8 @@ import {
   confirmPublicAttendance, listSimulatedMessages, moveInput, movePublicReservation, publicAvailability, publicBookingInput, publicToken,
   readBookingSettings, saveBookingSettings, savePublicWhatsapp,
   slotsForManagedReservation, slotsForPublic, viewPublicReservation, daysForPublic, publicMonthAvailability,
+  changeSchedulingHold, createSchedulingHold, newSchedulingSession, readSchedulingPolicy, saveSchedulingPolicy,
+  schedulingHold, schedulingHoldInput, schedulingHoldMove, schedulingPolicyInput,
 } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope } from './guards.js';
@@ -87,6 +89,62 @@ export function registerPublicBooking(app: FastifyInstance, db: Database, auth: 
     const body = tokenBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ message: 'Confira o link da reserva.' });
     return confirmPublicAttendance(db, body.data.token, req.id);
+  });
+
+  const v1 = '/api/public/v1';
+  app.post(v1 + '/sessions', async (req, reply) => {
+    if (await allowed(req, reply, 'write')) return reply.code(201).send({ session: await newSchedulingSession(db, 'web') });
+  });
+  app.post(v1 + '/clinics/:slug/holds', async (req, reply) => {
+    if (!await allowed(req, reply, 'write')) return;
+    const params = slugParams.safeParse(req.params);
+    const session = publicToken.safeParse(req.headers['x-booking-session']);
+    const key = z.uuid().safeParse(req.headers['idempotency-key']);
+    const body = schedulingHoldInput.safeParse(req.body);
+    if (!params.success || !session.success || !key.success || !body.success) {
+      return reply.code(400).send({ message: 'Confira a sessão, a chave da solicitação e os dados da reserva.' });
+    }
+    const result = await createSchedulingHold(db, params.data.slug, body.data, key.data.toLowerCase(), {
+      session: session.data, channel: 'web', network: req.ip,
+    }, secret, req.id);
+    return reply.code(result.replayed ? 200 : 201).send(result.reservation);
+  });
+  app.post(v1 + '/reservations/view', async (req, reply) => {
+    if (!await allowed(req, reply)) return;
+    const body = tokenBody.safeParse(req.body);
+    if (!body.success) return reply.code(404).send({ message: 'Reserva indisponível.' });
+    return schedulingHold(db, body.data.token);
+  });
+  app.post(v1 + '/reservations/cancel', async (req, reply) => {
+    if (!await allowed(req, reply, 'write')) return;
+    const body = tokenBody.safeParse(req.body);
+    if (!body.success) return reply.code(404).send({ message: 'Reserva indisponível.' });
+    return changeSchedulingHold(db, body.data.token, req.id);
+  });
+  app.post(v1 + '/reservations/reschedule', async (req, reply) => {
+    if (!await allowed(req, reply, 'write')) return;
+    const body = schedulingHoldMove.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ message: 'Confira a reserva, a data e o horário.' });
+    const { token, ...appointment } = body.data;
+    return changeSchedulingHold(db, token, req.id, appointment);
+  });
+
+  const policyBase = '/api/organizations/:organizationId/services/:serviceId/scheduling-policy';
+  const policyParams = z.object({ serviceId: z.uuid() });
+  app.get(policyBase, async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = policyParams.safeParse(req.params);
+    if (!params.success) return reply.code(404).send({ message: 'Procedimento indisponível.' });
+    return readSchedulingPolicy(db, scope.actorId, scope.organizationId, params.data.serviceId);
+  });
+  app.put(policyBase, async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = policyParams.safeParse(req.params);
+    const body = schedulingPolicyInput.safeParse(req.body);
+    if (!params.success || !body.success) return reply.code(400).send({ message: 'Confira os dados da política comercial.' });
+    return saveSchedulingPolicy(db, scope.actorId, scope.organizationId, params.data.serviceId, body.data.policy, req.id);
   });
 
   const staffBase = '/api/organizations/:organizationId/public-booking';

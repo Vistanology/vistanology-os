@@ -1,4 +1,4 @@
-type Entry = { id: string; patientName: string | null; professionalId: string; startsAt: string; endsAt: string; serviceLabel: string; status: string };
+type Entry = { id: string; patientName: string | null; professionalId: string; startsAt: string; endsAt: string; serviceLabel: string; status: string; pendingReason?: string | null };
 export function AgendaMobile({ days, day, rows, staff, zone, onDay, onSelect }: {
   days: string[]; day: string; rows: Entry[]; staff: { id: string; name: string }[]; zone: string;
   onDay: (day: string) => void; onSelect: (entry: Entry) => void;
@@ -16,7 +16,7 @@ export function AgendaMobile({ days, day, rows, staff, zone, onDay, onSelect }: 
     <ul className="agenda-chronology" aria-label="Atendimentos do dia">{entries.map(row => <li key={row.id}><button type="button" onClick={() => onSelect(row)}>
       <time>{clock.format(new Date(row.startsAt))}–{clock.format(new Date(row.endsAt))}</time>
       <strong>{row.patientName ?? 'Paciente'}</strong><span>{staff.find(person => person.id === row.professionalId)?.name}</span>
-      <span>{row.serviceLabel}</span><small>{({ confirmed: 'Confirmado', pending: 'Aprovação pendente', cancelled: 'Cancelado', completed: 'Concluído', no_show: 'Falta', expired: 'Expirado' } as Record<string, string>)[row.status] ?? row.status}</small>
+      <span>{row.serviceLabel}</span><small>{row.status === 'pending' && row.pendingReason === 'payment_hold' ? 'Aguardando Pix' : ({ confirmed: 'Confirmado', pending: 'Aprovação pendente', cancelled: 'Cancelado', completed: 'Concluído', no_show: 'Falta', expired: 'Expirado' } as Record<string, string>)[row.status] ?? row.status}</small>
     </button></li>)}</ul>
   </div>;
 }

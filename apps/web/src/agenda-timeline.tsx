@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-type Entry = { id: string; professionalId: string; patientName: string | null; serviceLabel: string; startsAt: string; endsAt: string; status: string; insurancePlanId: string | null };
+type Entry = { id: string; professionalId: string; patientName: string | null; serviceLabel: string; startsAt: string; endsAt: string; status: string; pendingReason?: string | null; insurancePlanId: string | null };
 export function AgendaTimeline({ rows, staff, zone, onSelect, day, hours: workingHours, windows, blocks, clinicHours }: {
   day: string; hours: { professionalId: string; opensAt: string; closesAt: string }[];
   windows: { professionalId: string | null; type: 'block' | 'hours'; beginsAt: string; endsAt: string; reason: string }[];
@@ -60,7 +60,7 @@ export function AgendaTimeline({ rows, staff, zone, onSelect, day, hours: workin
             onClick={() => onSelect(entry)} aria-label={clock.format(new Date(entry.startsAt)) + ' · ' + entry.patientName}>
             <strong>{clock.format(new Date(entry.startsAt))} · {entry.patientName ?? 'Paciente'}</strong>
             <span>{entry.serviceLabel} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span>
-            <small>{entry.status === 'pending' ? 'Aguardando aprovação' : 'Confirmado'}</small>
+            <small>{entry.status === 'pending' ? (entry.pendingReason === 'payment_hold' ? 'Aguardando Pix' : 'Aguardando aprovação') : 'Confirmado'}</small>
           </button>)}
           {day === today
             && now >= start && now < end && <div className="timeline-now" style={{ top: (now - start) * scale }} aria-hidden="true" />}

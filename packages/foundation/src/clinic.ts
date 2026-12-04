@@ -57,7 +57,7 @@ export function readClinic(db: Database, actorId: string, organizationId: string
     const canSeeReception = grants.has(organizationPermissions.receptionView);
     const today = canSeeReception || grants.has(organizationPermissions.encounterOwn)
       ? await tx.execute<{ expected: number; waiting: number; active: number; completed: number }>(sql`
-        select count(*) filter (where stage in ('expected','pending'))::int as expected,
+        select count(*) filter (where stage in ('expected','pending','payment_hold'))::int as expected,
           count(*) filter (where stage = 'waiting')::int as waiting,
           count(*) filter (where stage = 'in_service')::int as active,
           count(*) filter (where stage = 'completed')::int as completed
@@ -162,6 +162,7 @@ export function saveService(
   db: Database, actorId: string, organizationId: string, input: z.infer<typeof serviceInput>, correlationId: string, id?: string,
 ) {
   return withOrganization(db, actorId, organizationId, organizationPermissions.configureClinic, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'agenda:' + organizationId}, 0))`);
     const [specialty] = await tx.select({ id: specialties.id }).from(specialties).where(and(
       eq(specialties.organizationId, organizationId), eq(specialties.id, input.specialtyId),
     ));

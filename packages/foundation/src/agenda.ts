@@ -37,6 +37,7 @@ const appointmentData = {
   id: appointments.id, patientId: appointments.patientId, serviceId: appointments.serviceId, serviceLabel: appointments.serviceLabel,
   professionalId: appointments.professionalId, startsAt: appointments.startsAt, endsAt: appointments.endsAt,
   status: appointments.status, insurancePlanId: appointments.insurancePlanId, approvalDeadline: appointments.approvalDeadline,
+  pendingReason: appointments.pendingReason, holdExpiresAt: appointments.holdExpiresAt,
 };
 
 function dayStart(day: string, timeZone: string) {
@@ -47,7 +48,7 @@ function dayEnd(day: string, timeZone: string) {
   return sql`((${day}::date + 1)::timestamp AT TIME ZONE ${timeZone})`;
 }
 
-function lockAgenda(tx: Transaction, organizationId: string) {
+export function lockAgenda(tx: Transaction, organizationId: string) {
   return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'agenda:' + organizationId}, 0))`);
 }
 
@@ -203,7 +204,9 @@ export function moveAppointment(
     const where = and(eq(appointments.organizationId, organizationId), eq(appointments.id, appointmentId));
     const [current] = await tx.select(appointmentData).from(appointments).where(where);
     if (!current) throw new AccessError('unavailable');
-    if (current.status !== 'confirmed' || current.startsAt <= new Date()) throw new ClinicConflict('O agendamento não pode ser reagendado.');
+    if (current.pendingReason === 'payment_hold' || current.status !== 'confirmed' || current.startsAt <= new Date()) {
+      throw new ClinicConflict('O agendamento não pode ser reagendado.');
+    }
     if (current.startsAt.getTime() === new Date(input.startsAt).getTime()) return current;
     await lockAppointmentShift(tx, organizationId, current.professionalId, input.day);
     const selected = await lockProfessionalSlot(tx, organizationId, {
@@ -226,12 +229,18 @@ export function cancelAppointment(
     const [current] = await tx.select(appointmentData).from(appointments).where(where);
     if (!current) throw new AccessError('unavailable');
     if (current.status === 'cancelled') return current;
+    if (current.pendingReason === 'payment_hold' && current.status === 'confirmed') {
+      throw new ClinicConflict('Esta reserva confirmada requer tratamento financeiro.', 'payment_hold');
+    }
     if (current.status === 'expired' || (current.status === 'pending' && current.approvalDeadline && current.approvalDeadline <= new Date())) {
       throw new ClinicConflict('A solicitação já expirou.');
     }
     if (current.startsAt <= new Date()) throw new ClinicConflict('O horário do agendamento já começou.');
-    const [updated] = await tx.update(appointments).set({ status: 'cancelled' }).where(where).returning(appointmentData);
-    if (!updated) throw new AccessError('unavailable');
+    const [updated] = await tx.update(appointments).set({ status: 'cancelled' }).where(and(where,
+      sql`${appointments.status} IN ('pending', 'confirmed') AND
+        (${appointments.status} <> 'pending' OR coalesce(${appointments.holdExpiresAt}, ${appointments.approvalDeadline}) > clock_timestamp())`,
+    )).returning(appointmentData);
+    if (!updated) throw new ClinicConflict('A solicitação não está disponível para cancelamento.');
     await recordAppointment(tx, organizationId, actorId, appointmentId, correlationId, 'cancelled', current.startsAt, null, reason);
     return updated;
   });
@@ -246,6 +255,7 @@ export function approveAppointment(
     const where = and(eq(appointments.organizationId, organizationId), eq(appointments.id, appointmentId));
     const [current] = await tx.select(appointmentData).from(appointments).where(where);
     if (!current) throw new AccessError('unavailable');
+    if (current.pendingReason === 'payment_hold') throw new ClinicConflict('Esta reserva aguarda pagamento verificado.', 'payment_hold');
     if (current.status === 'confirmed') return current;
     if (current.status !== 'pending' || !current.approvalDeadline || current.approvalDeadline <= new Date()) {
       throw new ClinicConflict('A solicitação não está mais pendente de aprovação.');

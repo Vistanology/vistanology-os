@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { request } from './api.js';
 import { FinishForm } from './encounter-finish.js';
 
-type Stage = 'pending' | 'cancelled' | 'expired' | 'expected' | 'waiting' | 'in_service' | 'completed' | 'no_show';
+type Stage = 'payment_hold' | 'pending' | 'cancelled' | 'expired' | 'expected' | 'waiting' | 'in_service' | 'completed' | 'no_show';
 export type Visit = {
   id: string; patient: string; professional: string; service: string; starts_at: string;
   arrival: string | null; opened: string | null; stopped: string | null;
@@ -19,7 +19,7 @@ type Return = {
 type Slot = { startsAt: string };
 
 const stages: Record<Stage, string> = {
-  pending: 'Aguardando aprovação', cancelled: 'Cancelado', expired: 'Expirado', expected: 'Esperado',
+  payment_hold: 'Aguardando Pix', pending: 'Aguardando aprovação', cancelled: 'Cancelado', expired: 'Expirado', expected: 'Esperado',
   waiting: 'Aguardando atendimento', in_service: 'Em atendimento', completed: 'Concluído', no_show: 'Falta registrada',
 };
 const messages: Record<string, string> = {
@@ -106,7 +106,7 @@ export function ReceptionPanel({ organizationId, canBookReturns, services, initi
   }
 
   const professionals = [...new Set(queue?.rows.map((visit) => visit.professional) ?? [])];
-  const priority: Record<Stage, number> = { waiting: 0, in_service: 1, expected: 2, pending: 3, no_show: 4, cancelled: 5, expired: 6, completed: 7 };
+  const priority: Record<Stage, number> = { waiting: 0, in_service: 1, expected: 2, pending: 3, payment_hold: 3, no_show: 4, cancelled: 5, expired: 6, completed: 7 };
   const rows = queue?.rows.filter((visit) => (!filter || visit.stage === filter)
     && (!professional || visit.professional === professional)
     && visit.patient.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')))

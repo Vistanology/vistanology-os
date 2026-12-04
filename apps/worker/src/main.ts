@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { cleanupCommunication, cleanupPush, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, processEvent, processMonthlyReport, webPushWorkerConfig } from '../../../packages/foundation/src/index.js';
+import { cleanupCommunication, cleanupPush, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, expireSchedulingHolds, expireSchedulingSessions, processEvent, processMonthlyReport, webPushWorkerConfig } from '../../../packages/foundation/src/index.js';
 
 import { sendStaffPush } from './push.js';
 
@@ -19,11 +19,15 @@ try {
       if (Date.now() >= nextCleanup) {
         await clearExpiredPatientImports(connection.db);
         await expirePublicReservations(connection.db);
+        for (let batch = 0; running && batch < 5; batch++) {
+          if (await expireSchedulingHolds(connection.db) < 200) break;
+        }
         await cleanupCommunication(connection.db);
         await cleanupPush(connection.db);
         for (let index = 0; index < 12; index++) {
           if (!await processMonthlyReport(connection.db)) break;
         }
+        await expireSchedulingSessions(connection.db);
         nextCleanup = Date.now() + 60_000;
       }
       const distributed = await distributeWaitlist(connection.db);

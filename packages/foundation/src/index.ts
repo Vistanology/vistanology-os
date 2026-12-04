@@ -18,6 +18,7 @@ export * from './patients.js';
 export * from './public-booking.js';
 export * from './reception.js';
 export * from './schedules.js';
+export * from './scheduling.js';
 export * from './team.js';
 export * from './waitlist.js';
 export * from './communication.js';

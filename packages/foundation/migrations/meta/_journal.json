@@ -393,6 +393,27 @@
       "version": "7",
       "when": 1796600000000,
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "tag": "0056_transactional_scheduling",
+      "version": "7",
+      "when": 1796700000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "tag": "0057_scheduling_projections",
+      "version": "7",
+      "when": 1796800000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "tag": "0058_scheduling_sessions",
+      "version": "7",
+      "when": 1796900000000,
+      "breakpoints": true
     }
   ]
 }

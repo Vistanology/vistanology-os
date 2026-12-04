@@ -12,6 +12,7 @@ type Option = { id: string; name: string };
 type Appointment = {
   id: string; patientName: string | null; professionalId: string; serviceId: string; serviceLabel: string;
   startsAt: string; endsAt: string; status: keyof typeof reservationStatus; insurancePlanId: string | null;
+  pendingReason: 'manual_approval' | 'payment_hold' | null;
 };
 type AgendaData = {
   hours: { professionalId: string; opensAt: string; closesAt: string }[];
@@ -135,6 +136,7 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
     setSelected(null);
     setCancelling(null);
     setError('');
+    if (item.pendingReason === 'payment_hold') { setBooking(null); setApproving(null); setSelected(item); return; }
     if (item.status === 'pending') { setBooking(null); setApproving(item); return; }
     setApproving(null);
     if (item.status !== 'confirmed' || Date.parse(item.startsAt) <= Date.now()) { setBooking(null); return; }
@@ -179,12 +181,12 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
       <p className="eyebrow">Agendamento</p><h4>{selected.patientName ?? 'Paciente'}</h4>
       <p className="appointment-detail-time">{dayInZone(new Date(selected.startsAt), timeZone).split('-').reverse().join('/')} · {time(selected.startsAt, timeZone)}–{time(selected.endsAt, timeZone)}</p>
       <dl className="appointment-facts"><dt>Procedimento</dt><dd>{selected.serviceLabel}</dd><dt>Profissional</dt><dd>{agenda.staff.find((person) => person.id === selected.professionalId)?.name ?? 'Profissional'}</dd>
-        <dt>Situação</dt><dd>{reservationStatus[selected.status]}</dd><dt>Modalidade</dt><dd>{selected.insurancePlanId ? 'Convênio' : 'Particular'}</dd></dl>
+        <dt>Situação</dt><dd>{selected.status === 'pending' && selected.pendingReason === 'payment_hold' ? 'Aguardando Pix' : reservationStatus[selected.status]}</dd><dt>Modalidade</dt><dd>{selected.insurancePlanId ? 'Convênio' : 'Particular'}</dd></dl>
       <div className="clinic-actions">
-        {selected.status === 'confirmed' && Date.parse(selected.startsAt) > Date.now() && <>
+        {selected.status === 'confirmed' && selected.pendingReason !== 'payment_hold' && Date.parse(selected.startsAt) > Date.now() && <>
           <button type="button" className="primary" onClick={() => { setDay(dayInZone(new Date(selected.startsAt), timeZone)); setView('day'); openBooking(selected); }}>Reagendar</button>
           <button type="button" className="secondary" onClick={() => { setCancelling(selected); setSelected(null); }}>Cancelar agendamento</button></>}
-        {selected.status === 'pending' && <button type="button" className="primary" onClick={() => { setApproving(selected); setSelected(null); }}>Aprovar reserva</button>}
+        {selected.status === 'pending' && selected.pendingReason !== 'payment_hold' && <button type="button" className="primary" onClick={() => { setApproving(selected); setSelected(null); }}>Aprovar reserva</button>}
         <button type="button" className="secondary" onClick={() => setSelected(null)}>Fechar detalhes</button>
       </div>
     </dialog>}
@@ -216,12 +218,12 @@ export function AgendaPanel({ organizationId, timeZone, specialties }: { organiz
         <div>{view === 'list' && <span>{dayInZone(new Date(entry.startsAt), timeZone).split('-').reverse().join('/')}</span>}
           <strong>{time(entry.startsAt, timeZone)} · {entry.patientName ?? 'Paciente'}</strong>
           <span>{entry.serviceLabel} · {agenda?.staff.find((person) => person.id === entry.professionalId)?.name ?? 'Profissional'}</span>
-          <span>{reservationStatus[entry.status]} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span></div>
-        {entry.status === 'confirmed' && new Date(entry.startsAt) > new Date() && <div className="clinic-actions">
+          <span>{entry.status === 'pending' && entry.pendingReason === 'payment_hold' ? 'Aguardando Pix' : reservationStatus[entry.status]} · {entry.insurancePlanId ? 'Convênio' : 'Particular'}</span></div>
+        {entry.status === 'confirmed' && entry.pendingReason !== 'payment_hold' && new Date(entry.startsAt) > new Date() && <div className="clinic-actions">
           <button type="button" className="secondary" onClick={() => openBooking(entry)}>Reagendar</button>
           <button type="button" className="secondary" onClick={() => { setBooking(null); setCancelling(entry); }}>Cancelar agendamento</button>
         </div>}
-        {entry.status === 'pending' && <div className="clinic-actions">
+        {entry.status === 'pending' && entry.pendingReason !== 'payment_hold' && <div className="clinic-actions">
           <button type="button" className="secondary" onClick={() => { setApproving(entry); setBooking(null); setCancelling(null); }}>Aprovar reserva</button>
           <button type="button" className="secondary" onClick={() => { setApproving(null); setCancelling(entry); setBooking(null); }}>Recusar reserva</button>
         </div>}

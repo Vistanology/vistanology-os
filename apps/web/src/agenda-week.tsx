@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DragEvent } from 'react';
 
-type Entry = { id: string; patientName: string | null; professionalId: string; serviceLabel: string; startsAt: string; endsAt: string; status: string };
+type Entry = { id: string; patientName: string | null; professionalId: string; serviceLabel: string; startsAt: string; endsAt: string; status: string; pendingReason?: string | null };
 type Group = { start: number; end: number; rows: Entry[] };
 
 // Connected overlap intervals form one readable group, never fractional patient columns.
@@ -78,7 +78,7 @@ export function AgendaWeek({ days, rows, staff, zone, onDay, onSelect, onMove }:
         <button type="button" onClick={() => { onSelect(row, selectedGroup.day); setSelectedGroup(null); }}>
           <time>{clock.format(new Date(row.startsAt))}–{clock.format(new Date(row.endsAt))}</time>
           <strong>{row.patientName ?? 'Paciente'}</strong><span>{staff.find((person) => person.id === row.professionalId)?.name} · {row.serviceLabel}</span>
-          <small>{row.status === 'pending' ? 'Aprovação pendente' : 'Confirmado'}</small>
+          <small>{row.status === 'pending' ? (row.pendingReason === 'payment_hold' ? 'Aguardando Pix' : 'Aprovação pendente') : 'Confirmado'}</small>
         </button>
       </li>)}</ul>
       <button type="button" className="secondary" onClick={() => setSelectedGroup(null)}>Fechar grupo</button>

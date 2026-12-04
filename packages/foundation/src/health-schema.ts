@@ -118,6 +118,13 @@ export const publicBookingSettings = pgTable('public_booking_settings', {
   check('public_approval_limit', sql`${t.approvalWorkMinutes} BETWEEN 15 AND 1440`),
 ]);
 
+export const schedulingSessions = pgTable('scheduling_session', {
+  sessionHash: text('session_hash').primaryKey(),
+  channel: text({ enum: ['web', 'whatsapp'] }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+}, (t) => [index('scheduling_session_expiry').on(t.expiresAt)]);
+
 export const appointments = pgTable('appointment', {
   id: uuid().defaultRandom().primaryKey(),
   organizationId: organizationId(),
@@ -135,6 +142,17 @@ export const appointments = pgTable('appointment', {
   status: appointmentStatus().notNull().default('confirmed'),
   bufferMinutes: integer('buffer_minutes').notNull().default(0),
   approvalDeadline: timestamp('approval_deadline', { withTimezone: true }),
+  bookingOrigin: text('booking_origin', { enum: ['administrative', 'web', 'whatsapp'] }).notNull().default('administrative'),
+  pendingReason: text('pending_reason', { enum: ['manual_approval', 'payment_hold'] }),
+  holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
+  schedulingPolicyVersion: integer('scheduling_policy_version'),
+  bookingPriceCents: integer('booking_price_cents'),
+  bookingDepositCents: integer('booking_deposit_cents'),
+  bookingTimeZone: text('booking_time_zone'),
+  holdSessionHash: text('hold_session_hash'),
+  holdNetworkHash: text('hold_network_hash'),
+  holdRequestHash: text('hold_request_hash'),
+  holdConfirmedAt: timestamp('hold_confirmed_at', { withTimezone: true }),
   manageHash: text('manage_hash').unique(),
   manageExpiresAt: timestamp('manage_expires_at', { withTimezone: true }),
   creationKey: uuid('creation_key').notNull(),
@@ -155,7 +173,9 @@ export const appointments = pgTable('appointment', {
   check('appointment_interval', sql`${t.endsAt} > ${t.startsAt}`),
   check('appointment_buffer_range', sql`${t.bufferMinutes} BETWEEN 0 AND 120`),
   check('appointment_management', sql`(${t.manageHash} IS NULL) = (${t.manageExpiresAt} IS NULL)
-    AND (${t.status} <> 'pending' OR ${t.approvalDeadline} IS NOT NULL)`),
+    AND (${t.status} <> 'pending' OR ${t.pendingReason} IS NOT NULL)
+    AND (${t.pendingReason} IS DISTINCT FROM 'manual_approval' OR ${t.approvalDeadline} IS NOT NULL)
+    AND (${t.pendingReason} IS DISTINCT FROM 'payment_hold' OR ${t.approvalDeadline} IS NULL)`),
 ]);
 
 export const appointmentHistory = pgTable('appointment_history', {

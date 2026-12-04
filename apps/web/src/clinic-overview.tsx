@@ -10,7 +10,7 @@ import { noticeLabel } from './communication.js';
 import type { Notice } from './communication.js';
 
 const stages: Record<string, string> = {
-  expected: 'Confirmado', pending: 'Aguardando aprovação', waiting: 'Chegou', in_service: 'Em atendimento',
+  expected: 'Confirmado', pending: 'Aguardando aprovação', payment_hold: 'Aguardando Pix', waiting: 'Chegou', in_service: 'Em atendimento',
   completed: 'Concluído', cancelled: 'Cancelado', expired: 'Expirado', no_show: 'Falta',
 };
 type Visit = { id: string; patient: string; professional: string; service: string; starts_at: string; stage: string };
@@ -91,12 +91,12 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, roles, fi
   }, [base, day, hasAgenda, own, timeZone]);
 
   const metrics = today && [
-    { name: 'Previstos', value: visits?.filter((v) => ['expected', 'pending'].includes(v.stage)).length ?? today.expected, icon: CalendarDays, tone: 'blue' },
+    { name: 'Previstos', value: visits?.filter((v) => ['expected', 'pending', 'payment_hold'].includes(v.stage)).length ?? today.expected, icon: CalendarDays, tone: 'blue' },
     { name: 'Aguardando', value: visits?.filter((v) => v.stage === 'waiting').length ?? today.waiting, icon: Clock3, tone: 'amber' },
     { name: 'Em atendimento', value: visits?.filter((v) => v.stage === 'in_service').length ?? today.active, icon: Activity, tone: 'violet' },
     { name: 'Concluídos', value: visits?.filter((v) => v.stage === 'completed').length ?? today.completed, icon: CheckCircle2, tone: 'green' },
   ];
-  const next = visits?.filter((item) => ['expected', 'pending', 'waiting', 'in_service'].includes(item.stage)).slice(0, 6);
+  const next = visits?.filter((item) => ['expected', 'pending', 'payment_hold', 'waiting', 'in_service'].includes(item.stage)).slice(0, 6);
   const time = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit' });
   const actions: [ClinicMode, string, LucideIcon][] = [
     ['agenda', 'Abrir agenda', CalendarDays], ['reception', 'Ir para recepção', Users], ['patients', 'Consultar pacientes', Users],
@@ -181,7 +181,7 @@ export function ClinicOverview({ id, name, timeZone, firstName, today, roles, fi
   </div>;
 }
 
-const statusColors: Record<string, string> = { completed: '#10b981', in_service: '#8b5cf6', waiting: '#f59e0b', expected: '#2563eb', pending: '#06b6d4', cancelled: '#ef4444' };
+const statusColors: Record<string, string> = { completed: '#10b981', in_service: '#8b5cf6', waiting: '#f59e0b', expected: '#2563eb', pending: '#06b6d4', payment_hold: '#f59e0b', cancelled: '#ef4444' };
 function weekDays(day: string) {
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(day + 'T12:00:00Z');

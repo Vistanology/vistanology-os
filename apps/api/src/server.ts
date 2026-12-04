@@ -50,6 +50,12 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
       });
     }
     if (error instanceof ClinicConflict) return reply.code(409).send({ message: error.message, code: error.code });
+    if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause
+      && (error.cause.code === '40P01' || error.cause.code === '40001')) {
+      return reply.header('Retry-After', '1').code(409).send({
+        code: 'concurrent_write', message: 'A agenda mudou durante a solicitação. Tente novamente com a mesma chave.',
+      });
+    }
     if (error instanceof Error && error.cause instanceof Error && 'code' in error.cause && error.cause.code === '23P01') {
       return reply.code(409).send({ message: 'Este horário está indisponível. Escolha outro horário.' });
     }
@@ -58,6 +64,27 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
       return reply.code(409).send({ message: 'A reserva já possui registro de recepção.' });
     }
     if (error instanceof Error && error.cause instanceof Error && 'constraint' in error.cause) {
+      if (error.cause.constraint === 'appointment_requires_deposit') {
+        return reply.code(409).send({ code: 'deposit_required', message: 'Este procedimento exige uma pré-reserva com sinal.' });
+      }
+      if (error.cause.constraint === 'appointment_requires_review') {
+        return reply.code(409).send({ code: 'review_required', message: 'Agende este procedimento com a equipe da clínica.' });
+      }
+      if (error.cause.constraint === 'appointment_hold_unavailable' || error.cause.constraint === 'appointment_hold_state') {
+        return reply.code(409).send({ code: 'hold_unavailable', message: 'A pré-reserva não está disponível nesta condição.' });
+      }
+      if (error.cause.constraint === 'appointment_idempotency_conflict') {
+        return reply.code(409).send({ code: 'idempotency_conflict', message: 'A chave já foi usada com outros dados.' });
+      }
+      if (error.cause.constraint === 'appointment_invalid_session') {
+        return reply.code(401).send({ code: 'invalid_scheduling_session', message: 'Inicie outra sessão de agendamento.' });
+      }
+      if (error.cause.constraint === 'appointment_hold_limit') {
+        return reply.header('Retry-After', '60').code(429).send({ code: 'hold_limit', message: 'Há muitas pré-reservas ativas. Aguarde ou cancele uma reserva.' });
+      }
+      if (error.cause.constraint === 'scheduling_policy_invalid') {
+        return reply.code(422).send({ code: 'invalid_scheduling_policy', message: 'Confira se o sinal é compatível com o preço e a política do procedimento.' });
+      }
       if (error.cause.constraint === 'commercial_feature_disabled') return reply.code(409).send({ message: 'Este recurso está desabilitado no contrato.' });
       if (error.cause.constraint === 'commercial_seat_limit') return reply.code(409).send({ message: 'O limite de vagas do contrato foi atingido.' });
     }

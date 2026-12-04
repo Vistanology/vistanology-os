@@ -3,6 +3,7 @@ import {
   boolean, check, date, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, time, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 import { memberships, organizations, user } from './core-schema.js';
+import type { SchedulingPolicy } from './scheduling-policy.js';
 
 const organizationId = () => uuid('organization_id').notNull().references(() => organizations.id);
 
@@ -67,6 +68,8 @@ export const services = pgTable('clinic_service', {
   key: text().notNull(),
   durationMinutes: integer('duration_minutes').notNull(),
   priceCents: integer('price_cents'),
+  schedulingPolicy: jsonb('scheduling_policy').$type<SchedulingPolicy>(),
+  schedulingPolicyVersion: integer('scheduling_policy_version').notNull().default(0),
   active: boolean().notNull().default(true),
 }, (t) => [
   unique().on(t.organizationId, t.id),
