@@ -1,4 +1,4 @@
-> Project Aline 001. O Nexus validou localmente o piloto bidirecional com assinatura, escopo de teste e sinal simulado. A conectividade oficial da conta Meta depende da atribuição e da credencial substituta. Consulte o [checkpoint Nexus](project-aline/nexus/CHECKPOINT.json).
+> Project Aline 001. O Nexus validou localmente o piloto bidirecional com assinatura, escopo de teste e sinal simulado. O fundador informou a atribuição da conta de teste com acesso total. A verificação oficial pela Graph depende do perfil com credenciais substitutas. Consulte o [checkpoint Nexus](project-aline/nexus/CHECKPOINT.json).
 
 > Project Aline 001. A trilha Infinity Omega verificou a demonstração local de agenda, sinal e recepção. A homologação externa da Meta e da InfinitePay está pendente. Consulte o [checkpoint Omega](project-aline/omega/CHECKPOINT.json).
 

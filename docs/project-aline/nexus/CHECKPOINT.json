@@ -2,6 +2,7 @@
   "project": "Project Aline 001 — Nexus",
   "baseline": "23a8cd7",
   "implementation": "154591a",
+  "finalConnectionBase": "922b286",
   "branch": "codex/project-aline-nexus",
   "date": "2026-12-04",
   "state": "piloto-local-validado-homologacao-externa-pendente",
@@ -10,7 +11,7 @@
     "NEXUS-01": "formulário DPAPI com metadados de teste preparados; segredos substitutos ausentes",
     "NEXUS-02": "sonda Meta estendida, contrato exercitado com transporte local e Graph alcançável sem autenticação",
     "NEXUS-03": "gateway e janela HTTPS preparados, nenhum túnel disponível no PATH",
-    "NEXUS-04": "atribuição e configuração oficial da Meta pendentes no painel autenticado",
+    "NEXUS-04": "fundador confirmou atribuição da WABA de teste com acesso total; verificação Graph autenticada pendente",
     "NEXUS-05": "jornada bidirecional sintética verificada com assinatura, fila, PostgreSQL e handoff",
     "NEXUS-06": "ordem InfinitePay de R$ 1,00 documentada; autorização específica pendente",
     "NEXUS-07": "agenda semanal, equipe e recepção refinadas com materiais Optical escopados",
@@ -18,7 +19,8 @@
     "NEXUS-09": "evidências e handoff registrados"
   },
   "verified": {
-    "integration": 88,
+    "integration": 89,
+    "integrationNode": "24.22.3",
     "edge": {
       "desktop": 22,
       "mobile": 22
@@ -50,11 +52,16 @@
     "graph": {
       "version": "v25.0",
       "httpStatus": 400,
+      "code": 100,
       "credentialTransmitted": false
     },
     "metaProtectedProfilePresent": false,
+    "assignedWabaReportedByFounder": true,
+    "assignedWabaReportedAccess": "full",
     "assignedWabaConfirmed": false,
     "verifiedCredentials": false,
+    "messagingHealthConfirmed": false,
+    "callbackConfigured": false,
     "messageAccepted": false,
     "messageDelivered": false,
     "webhookReceived": false,

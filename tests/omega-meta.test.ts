@@ -51,6 +51,29 @@ it('interrompe a inspeção diante de app, prazo ou escopo incompatível',async 
   }
 });
 
+it('identifica a etapa e os códigos da Graph sem propagar mensagens ou exceções externas',async () => {
+  const raw = 'texto privado retornado pela Graph';
+  const failedToken = await inspectMeta(settings,vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    error:{ code:190,error_subcode:463,message:settings.accessToken,fbtrace_id:raw },
+  },{ status:400 })));
+  expect(failedToken).toMatchObject({ token:'unavailable',graphFailures:{ token:{ kind:'http',status:400,code:190,subcode:463 } } });
+  expect(JSON.stringify(failedToken)).not.toContain(settings.accessToken);
+  expect(JSON.stringify(failedToken)).not.toContain(raw);
+
+  const partial = await inspectMeta(settings,vi.fn<typeof fetch>().mockImplementation(async input => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith('/debug_token')) return Response.json({ data:{ app_id:settings.appId,is_valid:true,scopes } });
+    if (url.pathname.endsWith('/phone_numbers')) return Response.json({ data:[{ id:settings.phone }] });
+    if (url.pathname.endsWith('/subscribed_apps')) throw new Error(raw);
+    if (url.searchParams.get('fields')==='id,health_status') return new Response(raw);
+    return Response.json({ id:settings.waba });
+  }));
+  expect(partial).toMatchObject({ token:'verified',phone:'verified',webhookSubscription:'unavailable',graphFailures:{
+    subscription:{ kind:'network' },messagingHealth:{ kind:'invalid-response' },
+  } });
+  expect(JSON.stringify(partial)).not.toContain(raw);
+});
+
 it('distingue titular do token, atribuição, modo de teste e inscrição de webhook',async () => {
   const business = '10000010', systemUser = '10000011', phoneDisplay = '+1 555 100 2000';
   const config = { ...settings,business,systemUser,phoneDisplay };
@@ -62,7 +85,13 @@ it('distingue titular do token, atribuição, modo de teste e inscrição de web
           app_id:settings.appId,user_id:other==='user' ? '10000012' : systemUser,is_valid:true,type:'SYSTEM_USER',
           scopes:[...scopes,'business_management'],
         } });
-        case '/v27.0/'+settings.waba: return Response.json({ id:other==='waba' ? '10000090' : settings.waba,health_status:{ can_send_message:'LIMITED' } });
+        case '/v27.0/'+settings.waba: return Response.json({ id:other==='waba' ? '10000090' : settings.waba,health_status:{
+          can_send_message:'LIMITED',entities:[
+            { entity_type:'WABA',id:settings.waba,can_send_message:'AVAILABLE' },
+            { entity_type:'BUSINESS',id:business,can_send_message:'LIMITED',
+              errors:[{ error_code:141010,error_description:'descrição privada',possible_solution:'link privado' }] },
+          ],
+        } });
         case '/v27.0/'+business+'/owned_whatsapp_business_accounts': return Response.json({ data:[{ id:settings.waba }] });
         case '/v27.0/'+business+'/system_users': return Response.json({ data:[{ id:systemUser,role:'ADMIN' }] });
         case '/v27.0/'+settings.waba+'/assigned_users':
@@ -81,7 +110,9 @@ it('distingue titular do token, atribuição, modo de teste e inscrição de web
     tokenType:'SYSTEM_USER',systemRole:'ADMIN',systemUser:'verified',business:'verified',assignment:'verified',
     phone:'verified',testNumber:'verified',webhookSubscription:'mismatch',messagingHealth:'LIMITED',
   });
+  expect(configured.messagingHealthIssues).toEqual([{ entity:'BUSINESS',status:'LIMITED',codes:[141010] }]);
   expect(JSON.stringify(configured)).not.toContain(phoneDisplay);
+  expect(JSON.stringify(configured)).not.toContain('privad');
   expect(await inspectMeta(config,scenario('user'))).toMatchObject({ systemUser:'mismatch',waba:'unverified' });
   expect(await inspectMeta(config,scenario('waba'))).toMatchObject({ waba:'mismatch',phone:'unverified' });
   expect(await inspectMeta(config,scenario('phone'))).toMatchObject({ phone:'mismatch',testNumber:'unverified' });

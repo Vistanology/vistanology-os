@@ -6,9 +6,17 @@ type Settings = Pick<z.infer<typeof metaProfile>,'graphVersion' | 'appId' | 'app
   'business' | 'systemUser' | 'phoneDisplay'>;
 type Decision = 'verified' | 'unavailable' | 'mismatch' | 'unverified';
 type Expiry = 'no-fixed-expiry' | 'expired' | 'valid' | 'unknown';
+type GraphCheck = 'token' | 'account' | 'phoneNumbers' | 'subscription' | 'messagingHealth' | 'businessOwnership' |
+  'systemUser' | 'assignment';
+type GraphFailure = { kind:'network' | 'invalid-response' } |
+  { kind:'http'; status:number; code?:number; subcode?:number };
+type GraphReader = <T>(check: GraphCheck, url: URL, schema: z.ZodType<T>, token?: string) => Promise<T | undefined>;
 
 const graphId = metaId.or(z.number().int().positive().max(Number.MAX_SAFE_INTEGER).transform(String).pipe(metaId));
-const graphStatus = z.string().regex(/^[A-Z_]{2,40}$/i).optional().catch(undefined);
+const statusName = z.string().regex(/^[A-Z_]{2,40}$/i);
+const graphStatus = statusName.optional().catch(undefined);
+const errorNumber = z.number().int().nonnegative().max(999999999).optional().catch(undefined);
+const graphError = z.object({ error:z.object({ code:errorNumber, error_subcode:errorNumber }) });
 const timestamp = z.number().int().nonnegative().optional();
 const inspection = z.object({ data:z.object({
   app_id:graphId.optional(), user_id:graphId.optional(), type:graphStatus, is_valid:z.boolean(), expires_at:timestamp,
@@ -16,8 +24,15 @@ const inspection = z.object({ data:z.object({
   granular_scopes:z.array(z.object({ scope:z.string(),target_ids:graphId.array().nullish() })).default([]),
 }) });
 const requiredScopes = ['whatsapp_business_management','whatsapp_business_messaging'] as const;
-const account = z.object({ id:graphId, business_verification_status:graphStatus,
-  health_status:z.object({ can_send_message:graphStatus }).optional().catch(undefined) });
+const account = z.object({ id:graphId, business_verification_status:graphStatus });
+const healthEntity = z.object({
+  entity_type:z.enum(['WABA','BUSINESS','APP','PHONE_NUMBER']).optional().catch(undefined),
+  can_send_message:graphStatus,
+  errors:z.object({ error_code:errorNumber }).array().max(20).optional().catch(undefined),
+});
+const healthStatus = z.object({ id:graphId, health_status:z.object({
+  can_send_message:statusName, entities:healthEntity.array().max(20).optional().catch(undefined),
+}) });
 const identity = z.object({ id:graphId });
 const phoneInfo = identity.extend({ code_verification_status:graphStatus,status:graphStatus,account_mode:graphStatus,
   display_phone_number:z.string().max(40).optional().catch(undefined) });
@@ -28,14 +43,27 @@ const paging = z.object({
   cursors:z.object({ after:z.string().max(1024) }).optional(),next:z.string().optional(),
 }).optional();
 
-async function readGraph<T>(http: typeof fetch, url: URL, token: string, schema: z.ZodType<T>) {
+async function readGraph<T>(http: typeof fetch, url: URL, token: string, schema: z.ZodType<T>,
+  recordFailure: (failure: GraphFailure) => void): Promise<T | undefined> {
+  let response: Response;
   try {
-    const response = await http(url,{ method:'GET', redirect:'error', signal:AbortSignal.timeout(5000),
+    response = await http(url,{ method:'GET', redirect:'error', signal:AbortSignal.timeout(5000),
       headers:{ authorization:'Bearer '+token } });
-    if (!response.ok) { await response.body?.cancel(); return undefined; }
-    const parsed = schema.safeParse(await response.json());
-    return parsed.success ? parsed.data : undefined;
-  } catch { return undefined; }
+  } catch {
+    recordFailure({ kind:'network' });
+    return undefined;
+  }
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const parsed = graphError.safeParse(body);
+    recordFailure({ kind:'http',status:response.status,
+      code:parsed.data?.error.code,subcode:parsed.data?.error.error_subcode });
+    return undefined;
+  }
+  const parsed = schema.safeParse(body);
+  if (parsed.success) return parsed.data;
+  recordFailure({ kind:'invalid-response' });
+  return undefined;
 }
 
 function assessExpiry(seconds: number|undefined, now: number): Expiry {
@@ -43,13 +71,13 @@ function assessExpiry(seconds: number|undefined, now: number): Expiry {
   return seconds===0 ? 'no-fixed-expiry' : seconds*1000<=now ? 'expired' : 'valid';
 }
 
-async function findGraph<T extends { id:string }>(http: typeof fetch, url: URL, token: string, row: z.ZodType<T>, expected?: string):
+async function findGraph<T extends { id:string }>(read: GraphReader, check: GraphCheck, url: URL, row: z.ZodType<T>, expected?: string):
 Promise<{ state:Decision; entry?:T }> {
   const schema = z.object({ data:z.array(row).max(100), paging });
   const distinct = new Map<string,T>();
   const cursors = new Set<string>();
   for (let page=0;page<5;page++) {
-    const response = await readGraph(http,url,token,schema);
+    const response = await read(check,url,schema);
     if (!response) return { state:'unavailable' };
     for (const item of response.data) distinct.set(item.id,item);
     const cursor = response.paging?.cursors?.after;
@@ -72,17 +100,23 @@ function graphUrl(base: string, path: string, params: Record<string,string> = {}
 
 export async function inspectMeta(settings: Settings, http: typeof fetch, now = Date.now()) {
   const base = 'https://graph.facebook.com/'+settings.graphVersion+'/';
+  const graphFailures: Partial<Record<GraphCheck,GraphFailure>> = {};
+  const read: GraphReader = (check,url,schema,token = settings.accessToken) => readGraph(http,url,token,schema,failure => {
+    graphFailures[check] = failure;
+  });
   const debugUrl = graphUrl(base,'debug_token',{ input_token:settings.accessToken });
-  const inspected = await readGraph(http,debugUrl,settings.appId+'|'+settings.appSecret,inspection);
+  const inspected = await read('token',debugUrl,inspection,settings.appId+'|'+settings.appSecret);
   const report: {
     token:Decision; expiry:Expiry; dataAccessExpiry:Expiry; scopes:Decision; businessScope:Decision; systemUser:Decision;
     business:Decision; assignment:Decision; waba:Decision; phone:Decision; testNumber:Decision; webhookSubscription:Decision;
     tokenType?:string; systemRole?:string; discoveredWaba?:string; discoveredPhone?:string; businessVerification?:string;
     phoneVerification?:string; phoneStatus?:string; phoneMode?:string; messagingHealth?:string;
+    messagingHealthIssues?: { entity:NonNullable<z.infer<typeof healthEntity>['entity_type']>; status?:string; codes:number[] }[];
+    graphFailures: typeof graphFailures;
   } = {
     token:'unavailable',expiry:'unknown',dataAccessExpiry:'unknown',scopes:'unverified',businessScope:'unverified',
     systemUser:'unverified',business:'unverified',assignment:'unverified',waba:'unverified',phone:'unverified',
-    testNumber:'unverified',webhookSubscription:'unverified',
+    testNumber:'unverified',webhookSubscription:'unverified',graphFailures,
   };
   if (!inspected) return report;
   const info = inspected.data;
@@ -108,22 +142,31 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
   if (requiredScopes.some(scope => targets(scope).length && !targets(scope).includes(waba))) {
     report.scopes = 'mismatch'; return report;
   }
-  const found = await readGraph(http,graphUrl(base,waba,{ fields:'id,business_verification_status' }),settings.accessToken,account);
+  const found = await read('account',graphUrl(base,waba,{ fields:'id,business_verification_status' }),account);
   report.waba = !found ? 'unavailable' : found.id===waba ? 'verified' : 'mismatch';
   if (report.waba!=='verified') return report;
   if (!settings.waba) report.discoveredWaba = waba;
   if (found?.business_verification_status) report.businessVerification = found.business_verification_status;
 
   const diagnostics = [
-    findGraph(http,graphUrl(base,waba+'/phone_numbers',{ fields:'id,display_phone_number,code_verification_status,status,account_mode' }),
-      settings.accessToken,phoneInfo,settings.phone),
-    findGraph(http,graphUrl(base,waba+'/subscribed_apps'),settings.accessToken,subscription,settings.appId),
-    readGraph(http,graphUrl(base,waba,{ fields:'id,health_status' }),settings.accessToken,account),
+    findGraph(read,'phoneNumbers',graphUrl(base,waba+'/phone_numbers',{ fields:'id,display_phone_number,code_verification_status,status,account_mode' }),
+      phoneInfo,settings.phone),
+    findGraph(read,'subscription',graphUrl(base,waba+'/subscribed_apps'),subscription,settings.appId),
+    read('messagingHealth',graphUrl(base,waba,{ fields:'id,health_status' }),healthStatus),
   ] as const;
   const [number, subscribed, health] = await Promise.all(diagnostics);
   report.phone = number.state;
   report.webhookSubscription = subscribed.state;
-  if (health?.id===waba && health.health_status?.can_send_message) report.messagingHealth = health.health_status.can_send_message;
+  if (health?.id===waba) {
+    report.messagingHealth = health.health_status.can_send_message;
+    const issues = health.health_status.entities?.flatMap(entity => {
+      if (!entity.entity_type) return [];
+      const codes = [...new Set((entity.errors ?? []).flatMap(error => error.error_code ?? []))];
+      if (!codes.length && (!entity.can_send_message || entity.can_send_message==='AVAILABLE')) return [];
+      return [{ entity:entity.entity_type,status:entity.can_send_message,codes }];
+    });
+    if (issues?.length) report.messagingHealthIssues = issues;
+  }
   if (number.entry) {
     const phone = number.entry;
     if (!settings.phone) report.discoveredPhone = phone.id;
@@ -140,11 +183,11 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
   if (settings.business && report.businessScope==='verified') {
     const business = settings.business;
     const [owned, user, assigned] = await Promise.all([
-      findGraph(http,graphUrl(base,business+'/owned_whatsapp_business_accounts',{ fields:'id' }),settings.accessToken,identity,waba),
-      settings.systemUser ? findGraph(http,graphUrl(base,business+'/system_users',{ fields:'id,role' }),
-        settings.accessToken,systemIdentity,settings.systemUser) : undefined,
-      settings.systemUser ? findGraph(http,graphUrl(base,waba+'/assigned_users',{ business }),
-        settings.accessToken,identity,settings.systemUser) : undefined,
+      findGraph(read,'businessOwnership',graphUrl(base,business+'/owned_whatsapp_business_accounts',{ fields:'id' }),identity,waba),
+      settings.systemUser ? findGraph(read,'systemUser',graphUrl(base,business+'/system_users',{ fields:'id,role' }),
+        systemIdentity,settings.systemUser) : undefined,
+      settings.systemUser ? findGraph(read,'assignment',graphUrl(base,waba+'/assigned_users',{ business }),
+        identity,settings.systemUser) : undefined,
     ]);
     report.business = owned.state;
     if (user?.entry?.role) report.systemRole = user.entry.role;

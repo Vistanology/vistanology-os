@@ -4,7 +4,11 @@ O gateway reutiliza a porta `3103` em loopback, com destino fixo na API local. O
 
 ## Janela externa proposta
 
-O túnel e a alteração de callback dependem de autorização separada. Nenhum cliente `cloudflared` ou `ngrok` foi encontrado no PATH. Caso um `cloudflared` oficial já esteja disponível e seu uso seja aprovado, a janela proposta é de 15 minutos:
+Com a Graph autenticada e um cliente oficial disponível, solicitar uma autorização para túnel, callback e inscrição de teste.
+
+> Autorizo uma janela de até 15 minutos para expor exclusivamente a rota `/api/webhooks/whatsapp` pelo gateway local `127.0.0.1:3103`, configurar o callback HTTPS de teste e habilitar o evento `messages` para o app Vistanology - Vista Pay na WABA de teste `1047208635058211`. Ao fim, encerre o túnel e restaure somente as configurações alteradas para esta janela. O primeiro envio exige autorização própria.
+
+Nenhum cliente `cloudflared` ou `ngrok` foi encontrado no PATH. Quando houver cliente oficial e a janela for autorizada, inicie o gateway.
 
 ```powershell
 $env:VISTA_SIMULATED_ONLY='1'

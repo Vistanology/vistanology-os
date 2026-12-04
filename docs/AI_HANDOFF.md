@@ -1,6 +1,6 @@
 # Handoff — Project Aline Nexus
 
-A [trilha Nexus](project-aline/nexus/CHECKPOINT.json) estende a sonda Meta e prepara o canal de teste para o destinatário expressamente autorizado, com pagamentos simulados. O [guia](project-aline/nexus/FOUNDER_GUIDE.md) indica a atribuição na Meta, a entrada mascarada, o callback temporário e a primeira mensagem. A Graph respondeu sem credencial. A verificação oficial do perfil, o webhook HTTPS e a mensagem continuam pendentes.
+A [trilha Nexus](project-aline/nexus/CHECKPOINT.json) registra que o fundador atribuiu **Test WhatsApp Account** a **VistaIntegration** com acesso total. A Graph `v25.0` respondeu sem credencial. O perfil DPAPI com os substitutos ainda está ausente. Com o perfil, a sonda verificará a atribuição e exibirá os códigos sanitizados de falha e restrições de saúde disponíveis. A janela HTTPS e o primeiro envio aguardam suas autorizações. O [guia do fundador](project-aline/nexus/FOUNDER_GUIDE.md) contém a entrada mascarada e a ordem do piloto.
 
 # Handoff — Project Infinity Omega
 
