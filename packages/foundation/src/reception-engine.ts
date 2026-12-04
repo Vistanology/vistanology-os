@@ -30,7 +30,8 @@ const service = z.object({
 const catalog = z.object({ name: z.string(), timeZone: z.string(), services: z.array(service) });
 const context = z.object({
   session: publicToken, selected: service.optional(), day: z.iso.date().optional(), start: z.iso.datetime().optional(),
-  menu: z.enum(['catalog','date','slots','identity','cancel','move_date','move_slots']).optional(),
+  menu: z.enum(['catalog','date','slots','identity','identity_phone','cancel','move_date','move_slots']).optional(),
+  customerName: publicBookingInput.shape.name.optional(),
   options: z.string().array().max(32).optional(),
   reservation: z.object({ kind: z.enum(['hold','standard']), token: publicToken }).optional(),
 });
@@ -72,14 +73,14 @@ function decrypt(secret: string, capability: string, value: string) {
 
 const welcome = 'Olá. Sou a recepção virtual da clínica. Você pode consultar procedimentos, marcar um horário ou pedir atendimento da equipe.';
 
-function understand(action: ReceptionAction, data: Context): ReceptionAction {
+function understand(action: ReceptionAction, data: Context, channel: Channel): ReceptionAction {
   if (action.kind !== 'text') return action;
   const text = action.text.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   if (/^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 32) return { kind: 'choice', number: Number(text) };
   if (z.iso.date().safeParse(text).success) return { kind: 'date', date: text };
   if (/^(confirmar cancelamento|sim,? cancelar)[.!]?$/.test(text)) return { kind: 'confirm_cancel' };
   if (/\b(dor|sintoma|contraindicacao|gravida|diagnostico|tratamento indicado|posso fazer|recomenda)\b/.test(text)) return { kind: 'handoff' };
-  if (/\b(humano|atendente|aline|falar com|profissional)\b/.test(text)) return { kind: 'handoff' };
+  if (/\b(humano|atendente|falar com|profissional)\b/.test(text) || text==='aline') return { kind: 'handoff' };
   if (/\b(reagendar|remarcar|mudar (?:o )?horario)\b/.test(text)) return { kind: 'reschedule' };
   if (/\b(cancelar|desistir)\b/.test(text)) return { kind: 'cancel' };
   if (/\b(pix|paguei|pagamento|pagar|sinal)\b/.test(text)) return { kind: 'payment' };
@@ -87,6 +88,10 @@ function understand(action: ReceptionAction, data: Context): ReceptionAction {
   if (/\b(preco|valor|quanto custa)\b/.test(text)) return { kind: 'price' };
   if (/\b(onde|endereco|localizacao)\b/.test(text)) return { kind: 'address' };
   if (/\b(marcar|agendar|horarios?|procedimentos?|catalogo|servicos?)\b/.test(text)) return { kind: 'catalog' };
+  if (channel==='whatsapp' && data.menu==='identity_phone' && data.customerName && /^[+\d().\s-]{8,32}$/.test(action.text)) {
+    const parsed = receptionAction.safeParse({ kind:'identity',name:data.customerName,phone:action.text,consent:true });
+    if (parsed.success) return parsed.data;
+  }
   if (data.menu === 'identity') {
     const [name, phone, extra] = action.text.split('|').map(s => s.trim());
     if (!extra && name && phone) {
@@ -140,9 +145,12 @@ export async function readReception(db: DatabaseTransactions, slug: string, toke
     const current = await currentReservation(tx, data, trace);
     const messages = z.array(z.object({ id: z.uuid(), created_at: z.coerce.date(),
       sender: z.enum(['virtual','staff']), message: z.string() })).parse(history?.messages ?? []);
-    return { id: chat.id, state: chat.state, serverTime: new Date().toISOString(), reservation: current?.reservation ?? null,
-      payment: current?.payment ?? null, messages, selection: data.selected
-        ? { service: data.selected.service, professional: data.selected.professional } : null };
+    const procedure = data.selected;
+    const publishedPrice = procedure && !current ? (await publicInfo(tx,slug,procedure.serviceId))?.price ?? null : null;
+    return { id: chat.id, state: chat.state, step:data.menu ?? null, serverTime: new Date().toISOString(), reservation: current?.reservation ?? null,
+      payment: current?.payment ?? null, messages, selection: procedure
+        ? { service:procedure.service, professional:procedure.professional, bookingMode:procedure.bookingMode, publishedPrice,
+          startsAt:data.menu==='identity' ? data.start : undefined } : null };
   });
 }
 
@@ -195,6 +203,9 @@ async function act(tx: Transaction, slug: string, chat: Chat, data: Context, act
     if (!available.length) return say('A equipe pode verificar os procedimentos oferecidos.');
     delete data.reservation;
     delete data.selected;
+    delete data.customerName;
+    delete data.start;
+    delete data.day;
     data.menu = 'catalog';
     data.options = available.map(s => s.serviceId + ':' + s.professionalId);
     return say('Escolha um procedimento e um profissional.', 'waiting_customer',
@@ -252,11 +263,23 @@ async function act(tx: Transaction, slug: string, chat: Chat, data: Context, act
     }
     data.start = choice;
     data.menu = 'identity';
-    return say('Para reservar, informe seu nome e telefone. No chat por texto, envie nome, barra vertical e telefone.', 'waiting_customer', undefined, 'identity');
+    return chat.channel==='whatsapp' ? say('Qual é o seu nome para a reserva?', 'waiting_customer')
+      : say('Preencha seus dados para reservar o horário.', 'waiting_customer', undefined, 'identity');
   }
-  if (action.kind === 'identity' && data.menu === 'identity' && data.start && data.day && data.selected && !data.reservation) {
+  if (action.kind==='text' && chat.channel==='whatsapp' && data.menu==='identity') {
+    const name = publicBookingInput.shape.name.safeParse(action.text);
+    if (!name.success || !/^[\p{L}\p{M}][\p{L}\p{M}\s'.’-]+$/u.test(name.data)) return say('Informe seu nome para a reserva.');
+    data.customerName = name.data;
+    data.menu = 'identity_phone';
+    return say('Agora, qual é seu telefone com DDD para contato sobre o agendamento?', 'waiting_customer');
+  }
+  if (action.kind==='text' && chat.channel==='whatsapp' && data.menu==='identity_phone') {
+    return say('Envie seu telefone com DDD para contato sobre o agendamento.');
+  }
+  if (action.kind === 'identity' && (data.menu==='identity' || data.menu==='identity_phone') && data.start && data.day && data.selected && !data.reservation) {
     const input = { name: action.name, phone: action.phone, email: null, day: data.day, startsAt: data.start,
       serviceId: data.selected.serviceId, professionalId: data.selected.professionalId };
+    delete data.customerName;
     if (data.selected.bookingMode === 'payment_hold') {
       const result = await createSchedulingHold(tx, slug, input, request.key, {
         channel: chat.channel, session: data.session, network: request.network,
@@ -288,9 +311,9 @@ export async function receptionTurn(db: DatabaseTransactions, slug: string, toke
     if (previous?.prior) {
       const prior = z.object({ inputDigest: z.string(), response: replyData }).parse(previous.prior);
       if (prior.inputDigest !== inputDigest) throw new ClinicConflict('Esta mensagem já foi identificada com outro conteúdo.', 'message_idempotency_conflict');
-      return { state: chat.state, ...(chat.state === 'human' ? { message: '' } : prior.response), replayed: true };
+      return { state: chat.state, ...(chat.state === 'human' ? { message: '' } : prior.response), step:data.menu ?? null, replayed: true };
     }
-    const instruction = understand(action, data);
+    const instruction = understand(action, data, channel);
     let result: Awaited<ReturnType<typeof act>>;
     let savedData = structuredClone(data);
     try {
@@ -310,11 +333,12 @@ export async function receptionTurn(db: DatabaseTransactions, slug: string, toke
       if (!(error instanceof AccessError || error instanceof ClinicConflict)) throw error;
       result = { state: chat.state, reply: { message: 'A ação ficou indisponível. Verifique os horários ou fale com a equipe.' } };
     }
-    const label = instruction.kind === 'identity' ? 'Identificação fornecida' : action.kind === 'text' ? action.text : action.kind;
+    const identifying = instruction.kind==='identity' || (action.kind==='text' && ['identity','identity_phone'].includes(data.menu ?? ''));
+    const label = identifying ? 'Identificação fornecida' : action.kind==='text' ? action.text : action.kind;
     const { rows: [row] } = await tx.execute(sql`select vista_private.reception_chat_turn(
       ${chat.id},${capability},${chat.version},${result.state},${encrypt(request.secret,capability,savedData)},${request.key},
       ${inputDigest},${label},${JSON.stringify(result.reply)}::jsonb,${request.trace}) as saved`);
     if (row?.saved !== true) throw new AccessError('unavailable');
-    return { state: result.state, ...result.reply, replayed: false };
+    return { state: result.state, ...result.reply, step:savedData.menu ?? null, replayed: false };
   });
 }

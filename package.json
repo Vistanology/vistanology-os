@@ -16,7 +16,7 @@
     "db:migrate": "tsx scripts/database.ts migrate",
     "db:seed": "tsx scripts/database.ts seed",
     "db:aline-demo": "tsx scripts/seed-aline-demo.ts",
-    "build:aline-demo": "vite build apps/web/aline --outDir ../../../dist/aline-demo",
+    "build:aline-demo": "vite build apps/web/aline --config apps/web/aline/vite.config.ts --outDir ../../../dist/aline-demo",
     "db:demo": "tsx scripts/database.ts demo",
     "db:verify-restore": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/postgres-restore-check.ps1",
     "db:check": "drizzle-kit check",
@@ -25,6 +25,8 @@
     "dev:worker": "tsx watch apps/worker/src/main.ts",
     "dev:infinitepay-webhook-proxy": "tsx scripts/infinitepay-webhook-proxy.ts",
     "dev:asaas-webhook-proxy": "tsx scripts/asaas-sandbox-webhook-proxy.ts",
+    "dev:meta-webhook-proxy": "tsx scripts/meta-webhook-proxy.ts",
+    "meta:probe": "tsx scripts/meta-probe.ts",
     "dev:pay": "tsx apps/worker/src/pay-main.ts",
     "dev:web": "npm run dev --workspace @vistanology/web",
     "dev:local": "node scripts/dev-local.mjs",
@@ -37,7 +39,7 @@
     "test:e2e": "node scripts/test-local.mjs e2e"
   },
   "overrides": {
-    "eslint": { "cross-spawn": "7.1.0" },
+    "eslint": { "cross-spawn": "7.1.1" },
     "exceljs": {
       "uuid": "11.1.1"
     },

@@ -12,10 +12,32 @@ import { ProviderFailure } from '../../../packages/foundation/src/pay-provider.j
 import { SimulatedPixProvider } from '../../../packages/foundation/src/pay-simulator.js';
 import { processPayJob } from '../../../packages/foundation/src/pay-worker.js';
 import type { PayConnection } from '../../../packages/foundation/src/pay-worker.js';
+import { protectedProfile } from '../../../packages/foundation/src/omega-secrets.js';
 
+const allowNetwork = process.env.VISTA_TEST !== '1' && process.env.VISTA_SIMULATED_ONLY !== '1';
+const sandboxPix = allowNetwork && process.env.VISTA_PAY_ASAAS_SANDBOX === '1';
+const productionCheckout = allowNetwork && process.env.VISTA_PAY_INFINITEPAY_PRODUCTION === '1';
 const configPath = join(localDirectory(), 'pay-providers.json');
-const credentials = z.record(z.string(), z.object({ apiKey: z.string(), account: z.string().optional(), webhookOrigin: z.string().optional(), webhookToken: checkoutWebhookToken.optional(), redirectUrl: z.string().optional() }))
-  .parse(existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) as unknown : {});
+const metadataShape = z.record(z.string(),z.object({ account:z.string().optional(),webhookOrigin:z.string().optional(),
+  webhookToken:checkoutWebhookToken.optional(),redirectUrl:z.string().optional() }));
+function providerMetadata() {
+  try {
+    return metadataShape.parse((sandboxPix || productionCheckout) && existsSync(configPath)
+      ? JSON.parse(readFileSync(configPath,'utf8')) as unknown : {});
+  } catch { throw new Error('Configuração privada dos provedores indisponível.'); }
+}
+const metadata = providerMetadata();
+const providerAliases = Object.keys(metadata);
+async function keysFor(enabled: boolean, provider: string, keyFormat: RegExp) {
+  const values = new Map<string,string>();
+  if (enabled) await Promise.all(providerAliases.map(async alias => {
+    const credential = await protectedProfile(provider+'-'+alias,z.object({ apiKey:z.string().regex(keyFormat) })).catch(() => undefined);
+    if (credential) values.set(alias,credential.apiKey);
+  }));
+  return values;
+}
+const asaasKeys = await keysFor(sandboxPix,'asaas',/^\$aact_hmlg_[A-Za-z0-9_$]{15,2048}$/);
+const checkoutKeys = await keysFor(productionCheckout,'infinitepay',/^inchk_[A-Za-z0-9_-]{15,256}$/);
 const simulations = new Map<string, SimulatedPixProvider>();
 
 function resolve(settings: PayConnection) {
@@ -28,19 +50,16 @@ function resolve(settings: PayConnection) {
     return provider;
   }
   if (settings.provider !== 'asaas' || settings.environment !== 'sandbox' || !settings.customerRef
-    || process.env.VISTA_PAY_ASAAS_SANDBOX !== '1' || process.env.VISTA_SIMULATED_ONLY === '1'
-    || process.env.VISTA_TEST === '1') throw new ProviderFailure('configuration');
-  const secret = credentials[settings.credentialRef];
-  if (!secret) throw new ProviderFailure('configuration');
-  return asaasSandbox(secret.apiKey, settings.customerRef);
+    || !sandboxPix) throw new ProviderFailure('configuration');
+  const apiKey = asaasKeys.get(settings.credentialRef);
+  if (!apiKey) throw new ProviderFailure('configuration');
+  return asaasSandbox(apiKey, settings.customerRef);
 }
 
-const productionCheckout = process.env.VISTA_PAY_INFINITEPAY_PRODUCTION === '1'
-  && process.env.VISTA_TEST !== '1' && process.env.VISTA_SIMULATED_ONLY !== '1';
-
 function resolveCheckout(job: CheckoutWork) {
-  const secret = credentials[job.credentialRef];
-  if (!productionCheckout || job.environment !== 'production' || !secret?.webhookOrigin || !secret.webhookToken || secret.account!==job.account) {
+  const secret = metadata[job.credentialRef];
+  const apiKey = checkoutKeys.get(job.credentialRef);
+  if (!productionCheckout || !apiKey || job.environment !== 'production' || !secret?.webhookOrigin || !secret.webhookToken || secret.account!==job.account) {
     throw new ProviderFailure('configuration');
   }
   const webhook = new URL(secret.webhookOrigin);
@@ -48,7 +67,7 @@ function resolveCheckout(job: CheckoutWork) {
     throw new ProviderFailure('configuration');
   }
   const webhookUrl = webhook.origin + '/api/webhooks/infinitepay/' + job.connection + '/' + secret.webhookToken;
-  return infinitePay({ account: job.account, apiKey: secret.apiKey, redirectUrl: secret.redirectUrl, webhookUrl }, fetch);
+  return infinitePay({ account: job.account, apiKey, redirectUrl: secret.redirectUrl, webhookUrl }, fetch);
 }
 
 const connection = connect(payDatabaseConfig(process.env.VISTA_TEST === '1'));

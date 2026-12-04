@@ -32,7 +32,7 @@ const publicAuth = new Set([
 
 export function createServer({ db, auth, origin, publicSecret, pushPublicKey, whatsApp, alineDemo }: {
   db: Database; auth: Auth; origin: string; publicSecret: string; pushPublicKey?: string; alineDemo?: boolean;
-  whatsApp?: { appSecret: string; verifyToken: string; dataSecret?: string; allowLive?: boolean };
+  whatsApp?: { appSecret: string; verifyToken: string; dataSecret?: string; allowLive?: boolean; binding?: { waba:string; phone:string } };
 }) {
   const app = Fastify({
     requestIdHeader: false,
@@ -181,7 +181,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey, wh
   registerPatients(app, db, auth, origin);
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
-  if (whatsApp) registerWhatsApp(app, db, whatsApp, whatsApp.dataSecret ?? publicSecret, whatsApp.allowLive);
+  if (whatsApp) registerWhatsApp(app, db, whatsApp, whatsApp.dataSecret ?? publicSecret, whatsApp.allowLive, whatsApp.binding);
   registerPay(app, db, auth, origin, publicSecret);
   registerReceptionEngine(app, db, auth, origin, publicSecret, alineDemo);
   registerWaitlist(app, db, auth, origin, publicSecret);

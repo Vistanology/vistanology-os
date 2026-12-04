@@ -32,9 +32,9 @@ test('agenda, simula sinal, confere ledger e atende pelo painel da equipe', asyn
     return persistentDemoPayment(worker.db,job.id,job.account);
   });
   await page.goto('/aline/');
-  await expect(page.getByRole('heading',{ name:'Seu próximo atendimento.' })).toBeVisible();
+  await expect(page.getByRole('heading',{ name:'Agende seu atendimento' })).toBeVisible();
+  await expect(page.getByRole('link',{ name:'Painel da equipe' })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole('button',{ name:'Iniciar atendimento' }).click();
   await page.getByRole('button',{ name:'Ver procedimentos' }).click();
   await page.getByRole('button',{ name:/Cuidado facial/ }).click();
   const day = await page.getByLabel('Data desejada').inputValue();
@@ -64,23 +64,29 @@ test('agenda, simula sinal, confere ledger e atende pelo painel da equipe', asyn
   await work();
   await expect(page.getByText('Recebimento registrado no Vista Pay.')).toBeVisible();
 
+  await page.getByRole('button',{ name:'Recepção da clínica' }).click();
   await page.getByRole('button',{ name:'Falar com a equipe' }).click();
   const team = await context.newPage();
   await team.goto('/aline/?equipe=1');
   await team.getByLabel('Senha').fill((await demoCredentials(localDirectory(),true)).password);
   await team.getByRole('button',{ name:'Entrar' }).click();
-  await team.getByLabel('Data da agenda').fill(day);
-  await expect(team.getByRole('heading',{name:'Integrações'})).toBeVisible();
+  await team.getByRole('navigation',{name:'Áreas da equipe'}).getByRole('button',{name:'Integrações'}).click();
+  await expect(team.getByRole('heading',{level:1,name:'Integrações'})).toBeVisible();
   await expect(team.getByText('Simulação local',{exact:true})).toBeVisible();
+  await team.getByRole('button',{name:'Agenda',exact:true}).click();
+  await team.getByLabel('Data da agenda').fill(day);
   const visit = team.getByRole('listitem').filter({hasText:name});
   await expect(visit).toContainText('Confirmado');
+  await team.getByRole('button',{name:'Vista Pay',exact:true}).click();
   await expect(team.getByText(/Recebido R\$\s*50,00 · Devolvido/).first()).toBeVisible();
+  await team.getByRole('button',{name:'Recepção',exact:true}).click();
   await team.getByRole('button',{ name:/Aguardando equipe/ }).first().click();
   await team.getByRole('button',{ name:'Assumir atendimento' }).click();
   await team.getByLabel('Resposta da equipe').fill('Olá. Estou acompanhando a sua reserva.');
   await team.getByRole('button',{ name:'Responder' }).click();
   await expect(page.getByText('Olá. Estou acompanhando a sua reserva.')).toBeVisible();
 
+  await team.getByRole('button',{name:'Agenda',exact:true}).click();
   await visit.getByRole('button',{ name:'Reagendar' }).click();
   await team.getByRole('button',{ name:'Buscar horários' }).click();
   await team.getByRole('group',{ name:'Horários para reagendar' }).getByRole('button').first().click();

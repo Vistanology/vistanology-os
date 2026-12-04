@@ -5,7 +5,7 @@ function end(res: ServerResponse, status: number) {
   res.writeHead(status, { 'cache-control':'no-store', 'content-length':'0' }).end();
 }
 
-async function body(req: IncomingMessage, maxBody: number): Promise<Buffer | null> {
+export async function readWebhookBody(req: IncomingMessage, maxBody: number): Promise<Buffer | null> {
   const declared = req.headers['content-length'];
   if (declared && (!/^\d+$/.test(declared) || Number(declared)>maxBody)) return null;
   const chunks: Buffer[] = [];
@@ -34,7 +34,7 @@ export function paymentWebhookProxy(config: {
         end(res,415); return;
       }
       try {
-        const data = await body(req,maxBody);
+        const data = await readWebhookBody(req,maxBody);
         if (!data) { res.setHeader('connection','close'); end(res,413); return; }
         const result = await http('http://127.0.0.1:3001' + path,{
           method:'POST',redirect:'error',signal:AbortSignal.timeout(4500),

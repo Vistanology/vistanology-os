@@ -1,20 +1,17 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { z } from 'zod';
 import { setTimeout } from 'node:timers/promises';
-import { cleanupCommunication, cleanupPush, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, expireSchedulingHolds, expireSchedulingSessions, processEvent, processMonthlyReport, localDirectory, webPushWorkerConfig } from '../../../packages/foundation/src/index.js';
+import { cleanupCommunication, cleanupPush, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, expireSchedulingHolds, expireSchedulingSessions, processEvent, processMonthlyReport, webPushWorkerConfig } from '../../../packages/foundation/src/index.js';
 
 import { notifyReceptionBooking } from '../../../packages/foundation/src/reception-handoff.js';
 import { processWhatsAppJob } from '../../../packages/foundation/src/whatsapp-channel.js';
-import { cloudCredentials, CloudSendError, whatsAppCloud } from '../../../packages/foundation/src/whatsapp-cloud.js';
+import { CloudSendError, whatsAppCloud } from '../../../packages/foundation/src/whatsapp-cloud.js';
+import { loadMetaProfile } from '../../../packages/foundation/src/omega-secrets.js';
 import { sendStaffPush } from './push.js';
 
 const isTest = process.env.VISTA_TEST === '1';
 const connection = connect(databaseConfig('worker', isTest));
 const push = isTest || process.env.VISTA_SIMULATED_ONLY === '1' ? undefined : webPushWorkerConfig();
 const metaEnabled = !isTest && process.env.VISTA_SIMULATED_ONLY !== '1' && process.env.VISTA_WHATSAPP_NETWORK === '1';
-const meta = metaEnabled ? z.object({ dataSecret: z.string().min(32), providers: z.record(z.string(),cloudCredentials) })
-  .parse(JSON.parse(await readFile(join(localDirectory(),'whatsapp-outbound.json'),'utf8')) as unknown) : undefined;
+const meta = metaEnabled ? await loadMetaProfile() : undefined;
 let running = true;
 let nextCleanup = 0;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -44,9 +41,8 @@ try {
       const sent = push ? await sendStaffPush(connection.db, push) : false;
       const bookingNotice = await notifyReceptionBooking(connection.db);
       const whatsapp = meta ? await processWhatsAppJob(connection.db, meta.dataSecret, job => {
-        const settings = meta.providers[job.credentialRef];
-        if (!settings) throw new CloudSendError('rejected');
-        return whatsAppCloud(settings, job.phone, fetch);
+        if (job.credentialRef!==meta.credentialRef || job.phone!==meta.phone) throw new CloudSendError('rejected');
+        return whatsAppCloud(meta, job.phone, fetch);
       }, true) : 'idle';
       if (result === 'idle' && distributed === -1 && !sent && whatsapp === 'idle' && !bookingNotice) await setTimeout(750);
       if (result === 'failed') console.error('Um evento atingiu o estado de falha permanente.');

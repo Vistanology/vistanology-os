@@ -123,6 +123,27 @@ it('restringe a sessão a clínica, origem e canal e encaminha perguntas clínic
   expect(stored?.context_ciphertext).not.toContain(a.chat.token);
 });
 
+it('identifica a cliente em duas mensagens do WhatsApp sem publicar nome ou telefone no histórico',async () => {
+  const { f } = await setup();
+  const chat = await openReception(runtime.db,f.clinic.slug,'whatsapp',secret);
+  const turn = (text:string) => receptionTurn(runtime.db,f.clinic.slug,chat.token,'whatsapp',{ kind:'text',text },{
+    key:trace(),secret,network:trace(),trace:trace(),
+  });
+  await turn('Quero marcar um horário');
+  await turn('1');
+  expect((await turn(f.day)).options?.length).toBeGreaterThan(0);
+  expect(await turn('1')).toMatchObject({ step:'identity',message:'Qual é o seu nome para a reserva?' });
+  const name = 'Pessoa Omega Sintética', phone = '(00) 90000-0456';
+  expect(await turn(name)).toMatchObject({ step:'identity_phone' });
+  expect(await turn('texto indefinido')).toMatchObject({ step:'identity_phone' });
+  expect(await turn(phone)).toMatchObject({ state:'waiting_payment' });
+  const view = await readReception(runtime.db,f.clinic.slug,chat.token,'whatsapp',secret,trace());
+  expect(view.reservation?.status).toBe('pending');
+  const result = await admin.db.execute(sql`select input_label, response from reception_conversation_message where conversation_id=${chat.id}`);
+  expect(JSON.stringify(result.rows)).not.toContain(name);
+  expect(JSON.stringify(result.rows)).not.toContain(phone);
+});
+
 it('serializa atendimento humano e retorna a automação somente após comando autorizado', async () => {
   const a = await setup(), b = await setup();
   await a.turn({ kind:'handoff' });

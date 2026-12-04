@@ -8,7 +8,9 @@ import {
 
 type Credentials = z.infer<typeof webhookCredentials>;
 
-export function registerWhatsApp(app: FastifyInstance, db: Database, secrets: Credentials, secret: string, allowLive = false) {
+export function registerWhatsApp(app: FastifyInstance, db: Database, secrets: Credentials, secret: string, allowLive = false,
+  binding?: { waba:string; phone:string },
+) {
   const path = '/api/webhooks/whatsapp';
   const settings = webhookCredentials.parse(secrets);
   app.register(async scope => {
@@ -26,7 +28,8 @@ export function registerWhatsApp(app: FastifyInstance, db: Database, secrets: Cr
       let events: ReturnType<typeof cloudEvents>;
       try { events = cloudEvents(JSON.parse(req.body.toString('utf8')) as unknown); }
       catch { return reply.code(400).send(); }
-      await receiveWhatsApp(db,events,secret,allowLive);
+      const scoped = allowLive ? events.filter(event => event.waba===binding?.waba && event.phone===binding.phone) : events;
+      await receiveWhatsApp(db,scoped,secret,allowLive);
       return reply.code(200).send({ accepted:true });
     });
   });

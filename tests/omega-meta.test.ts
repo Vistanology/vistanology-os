@@ -1,0 +1,110 @@
+import { createHmac } from 'node:crypto';
+import { once } from 'node:events';
+import { expect,it,vi } from 'vitest';
+import { inspectMeta } from '../packages/foundation/src/meta-readiness.js';
+import { metaWebhookProxy } from '../scripts/meta-webhook-proxy.js';
+
+const settings = {
+  graphVersion:'v27.0', appId:'10000001', waba:'10000002', phone:'10000003',
+  appSecret:'app-secret-sintetico-apenas-local', accessToken:'token-sintetico-apenas-local-de-teste',
+};
+const scopes = ['whatsapp_business_management','whatsapp_business_messaging'];
+
+it('valida vínculo Meta somente por leitura de Graph e retorna indicadores sem credenciais',async () => {
+  const transport = vi.fn<typeof fetch>().mockImplementation(async (input,init) => {
+    const url = new URL(String(input));
+    expect(url.origin).toBe('https://graph.facebook.com');
+    expect(init?.method).toBe('GET');
+    expect(init?.redirect).toBe('error');
+    switch (url.pathname) {
+      case '/v27.0/debug_token':
+        expect(url.searchParams.get('input_token')).toBe(settings.accessToken);
+        return Response.json({ data:{ app_id:settings.appId,is_valid:true,expires_at:0,scopes } });
+      case '/v27.0/'+settings.waba: return Response.json({ id:settings.waba });
+      case '/v27.0/'+settings.waba+'/phone_numbers':
+        if (url.searchParams.get('after')==='next') return Response.json({ data:[{ id:settings.phone }] });
+        return Response.json({ data:[{ id:'10000004' }],paging:{ cursors:{after:'next'},next:'https://example.invalid/leak' } });
+      default: throw new Error('rota inesperada');
+    }
+  });
+  const report = await inspectMeta(settings,transport);
+  expect(report).toEqual({ token:'verified',expiry:'no-fixed-expiry',scopes:'verified',waba:'verified',phone:'verified' });
+  expect(JSON.stringify(report)).not.toContain(settings.accessToken);
+  expect(transport).toHaveBeenCalledTimes(4);
+});
+
+it('interrompe a inspeção diante de app, prazo ou escopo incompatível',async () => {
+  for (const variant of [{app_id:'10000008'},{expires_at:1},{scopes:[]},{granular_scopes:[
+    { scope:scopes[0],target_ids:['10000009'] },
+  ]}]) {
+    const http = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      data:{ app_id:settings.appId,is_valid:true,expires_at:0,scopes,...variant },
+    }));
+    const report = await inspectMeta(settings,http);
+    expect(report.token==='mismatch' || report.scopes==='mismatch').toBe(true);
+    expect(report.waba).toBe('unverified');
+    expect(http).toHaveBeenCalledTimes(1);
+  }
+});
+
+it('descobre somente vínculos inequívocos sem selecionar um número comercial automaticamente',async () => {
+  const transport = vi.fn<typeof fetch>().mockImplementation(async input => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith('/debug_token')) return Response.json({ data:{
+      app_id:settings.appId,is_valid:true,expires_at:0,scopes,
+      granular_scopes:[{ scope:scopes[0],target_ids:[settings.waba] }],
+    } });
+    if (url.pathname.endsWith('/phone_numbers')) return Response.json({ data:[
+      { id:settings.phone,code_verification_status:'VERIFIED' },{ id:'10000004' },
+    ] });
+    return Response.json({ id:settings.waba,business_verification_status:'verified' });
+  });
+  const result = await inspectMeta({ ...settings,phone:undefined,waba:undefined },transport);
+  expect(result).toMatchObject({ discoveredWaba:settings.waba, businessVerification:'verified',phone:'unverified' });
+  expect(result.discoveredPhone).toBeUndefined();
+});
+
+it('limita ingresso local Meta ao desafio e ao corpo autenticado na rota WhatsApp',async () => {
+  const verifyToken = 'verify-token-sintetico-apenas-local';
+  const body = '{ "object": "whatsapp_business_account", "entry": [] }';
+  const signature = 'sha256='+createHmac('sha256',settings.appSecret).update(body).digest('hex');
+  const forward = vi.fn<typeof fetch>().mockResolvedValue(new Response(null,{status:200}));
+  const server = metaWebhookProxy({ verifyToken,appSecret:settings.appSecret },forward);
+  try {
+    server.listen(0,'127.0.0.1'); await once(server,'listening');
+    const address = server.address();
+    if (!address || typeof address==='string') throw new Error('Gateway não iniciou.');
+    const base = 'http://127.0.0.1:'+address.port;
+    const route = '/api/webhooks/whatsapp';
+    const post = (data:string, auth=signature, type='application/json', path=route) => fetch(base+path,{
+      method:'POST',body:data,headers:{'x-hub-signature-256':auth,'content-type':type,'authorization':'external'},
+    });
+    const query = '?hub.mode=subscribe&hub.challenge=123456&hub.verify_token=';
+    for (const path of ['/api/auth','/aline/','/api/webhooks/infinitepay','/api/webhooks/whatsapp/']) {
+      expect((await fetch(base+path+query+verifyToken)).status).toBe(404);
+    }
+    expect((await fetch(base+route,{method:'PUT'})).status).toBe(405);
+    expect((await fetch(base+route+query+'wrong')).status).toBe(403);
+    expect((await fetch(base+route+query+verifyToken+'&hub.challenge=123456')).status).toBe(403);
+    expect((await fetch(base+route+query+verifyToken+'?unexpected=1')).status).toBe(403);
+    const challenge = await fetch(base+route+query+verifyToken);
+    expect(challenge.status).toBe(200);
+    expect(await challenge.text()).toBe('123456');
+    expect((await post(body+' ')).status).toBe(401);
+    expect((await post(body,signature,'text/plain')).status).toBe(415);
+    expect((await post(body,signature,'application/json',route+'?unexpected=1')).status).toBe(404);
+    expect((await post('a'.repeat(131_073))).status).toBe(413);
+    expect(forward).not.toHaveBeenCalled();
+    expect((await post(body)).status).toBe(200);
+    expect(forward).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:3001'+route,expect.objectContaining({
+      method:'POST',redirect:'error',headers:{'content-type':'application/json','x-hub-signature-256':signature},
+      body:new Uint8Array(Buffer.from(body)),
+    }));
+    const burst = await Promise.all(Array.from({ length:36 },() => post(body,'invalid')));
+    expect(burst.some(response => response.status===429 && response.headers.get('retry-after')==='1')).toBe(true);
+    expect(forward).toHaveBeenCalledTimes(1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});

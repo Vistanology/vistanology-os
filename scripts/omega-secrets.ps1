@@ -1,0 +1,140 @@
+param(
+    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken')][string]$Action,
+    [ValidatePattern('^[a-z][a-z0-9-]{1,95}$')][string]$Profile
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA indisponível.' }
+$parent = Join-Path $env:LOCALAPPDATA 'VistanologyOS'
+$directory = Join-Path $parent 'secrets'
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent().User
+$system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
+$allowed = @($identity.Value, $system.Value)
+
+function Assert-Private([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirecionamento proibido.' }
+    $acl = Get-Acl -LiteralPath $Path
+    if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $identity.Value) {
+        throw 'O proprietário do arquivo protegido é diferente do usuário atual.'
+    }
+    $rules = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
+    foreach ($rule in $rules) {
+        if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -notin $allowed) {
+            throw 'Permissões inesperadas no armazenamento protegido.'
+        }
+    }
+}
+
+function Initialize-Directory {
+    if (-not (Test-Path -LiteralPath $parent)) { $null = New-Item -ItemType Directory -Path $parent }
+    if ((Get-Item -LiteralPath $parent -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw 'Diretório pai redirecionado.'
+    }
+    if (-not (Test-Path -LiteralPath $directory)) {
+        $acl = [Security.AccessControl.DirectorySecurity]::new()
+        $acl.SetOwner($identity)
+        $acl.SetAccessRuleProtection($true, $false)
+        foreach ($sid in @($identity, $system)) {
+            $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+                $sid, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
+        }
+        $null = [IO.Directory]::CreateDirectory($directory, $acl)
+    }
+    Assert-Private $directory
+}
+
+function Read-Profile([string]$Path) {
+    Assert-Private $Path
+    $secure = ConvertTo-SecureString (Get-Content -LiteralPath $Path -Raw).Trim()
+    try { return (New-Object System.Net.NetworkCredential('', $secure)).Password | ConvertFrom-Json }
+    finally { $secure.Dispose() }
+}
+
+function Write-Profile([string]$Path, [hashtable]$Data) {
+    $temporary = Join-Path $directory ([IO.Path]::GetRandomFileName())
+    $secure = ConvertTo-SecureString (ConvertTo-Json -InputObject $Data -Compress -Depth 6) -AsPlainText -Force
+    try {
+        [IO.File]::WriteAllText($temporary, (ConvertFrom-SecureString $secure))
+        Assert-Private $temporary
+        if (Test-Path -LiteralPath $Path) {
+            Assert-Private $Path
+            [IO.File]::Replace($temporary, $Path, $null)
+        } else { [IO.File]::Move($temporary, $Path) }
+    } finally {
+        $secure.Dispose()
+        if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary }
+    }
+}
+
+function Masked([string]$Prompt, [string]$Pattern) {
+    $secure = Read-Host $Prompt -AsSecureString
+    try {
+        $value = (New-Object System.Net.NetworkCredential('', $secure)).Password
+        if ($value -cnotmatch $Pattern) { throw 'Formato de credencial inválido.' }
+        return $value
+    } finally { $secure.Dispose() }
+}
+
+function Setting([string]$Prompt, [string]$Pattern) {
+    $value = Read-Host $Prompt
+    if ($value -cnotmatch $Pattern) { throw 'Formato de configuração inválido.' }
+    return $value
+}
+
+function New-Secret {
+    $raw = New-Object byte[] 32
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($raw); return [Convert]::ToBase64String($raw).TrimEnd('=').Replace('+','-').Replace('/','_') }
+    finally { $rng.Dispose(); [Array]::Clear($raw, 0, $raw.Length) }
+}
+
+Initialize-Directory
+if ($Action -eq 'Check') {
+    Write-Host 'Diretório protegido. Proprietário atual e regras limitadas ao usuário e ao sistema.'
+    exit
+}
+if ($Action -in @('SaveMeta','CopyVerifyToken','SaveAsaas','SaveInfinitePay') -and $Profile) {
+    throw 'Selecione o perfil com o comando apropriado.'
+}
+if ($Action -eq 'Read') {
+    if (-not $Profile -or -not [Console]::IsOutputRedirected) { throw 'Leitura reservada a processos locais.' }
+    Read-Profile (Join-Path $directory ($Profile + '.dpapi')) | ConvertTo-Json -Compress -Depth 6
+    exit
+}
+
+if ($Action -in @('SaveMeta','CopyVerifyToken')) {
+    $path = Join-Path $directory 'meta.dpapi'
+    if ($Action -eq 'CopyVerifyToken') {
+        Set-Clipboard -Value ((Read-Profile $path).verifyToken)
+        Write-Host 'Token de verificação copiado. Após colar no painel, limpe a área de transferência.'
+        exit
+    }
+    $previous = if (Test-Path -LiteralPath $path) { Read-Profile $path } else { $null }
+    $data = @{
+        appId = Setting 'App ID da Meta' '^\d{5,32}$'
+        graphVersion = Setting 'Versão Graph confirmada no painel (ex.: v27.0)' '^v\d{2}\.0$'
+        waba = Setting 'ID da conta do WhatsApp Business (Enter para tentar descobrir)' '^(\d{5,32})?$'
+        phone = Setting 'Phone Number ID de teste (Enter para tentar descobrir)' '^(\d{5,32})?$'
+        credentialRef = Setting 'Alias da configuração Meta no Vista' '^[a-z][a-z0-9-]{1,79}$'
+        appSecret = Masked 'App Secret substituto' '^[a-f0-9]{32}$'
+        accessToken = Masked 'Token de acesso substituto' '^\S{32,2048}$'
+        verifyToken = New-Secret
+        dataSecret = if ($null -ne $previous) { $previous.dataSecret } else { New-Secret }
+        templates = if ($null -ne $previous) { $previous.templates } else { @() }
+    }
+    Write-Profile $path $data
+} else {
+    $alias = Setting 'Alias da configuração financeira no Vista' '^[a-z][a-z0-9-]{1,79}$'
+    if ($Action -eq 'SaveAsaas') {
+        Write-Profile (Join-Path $directory ("asaas-" + $alias + '.dpapi')) @{
+            apiKey = Masked 'Nova chave Asaas Sandbox' '^\$aact_hmlg_[A-Za-z0-9_$]{15,2048}$'
+        }
+    } else {
+        Write-Profile (Join-Path $directory ("infinitepay-" + $alias + '.dpapi')) @{
+            apiKey = Masked 'Nova chave InfinitePay' '^inchk_[A-Za-z0-9_-]{15,256}$'
+        }
+    }
+}
+Write-Host 'Perfil protegido salvo para o usuário atual.'

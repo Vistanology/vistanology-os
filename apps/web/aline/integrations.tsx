@@ -13,6 +13,11 @@ export type Review = {id:string;intent_id:string|null;reason:string;last_at:stri
 const readinessLabel:Record<string,string>={
   unconfigured:'Configuração pendente',verification_pending:'Validação pendente',simulated:'Simulado',sandbox:'Sandbox configurado',
 };
+const verificationSteps = {
+  infinitepay:'Confirme a titularidade, a conta de recebimento e a autorização para um checkout controlado.',
+  asaas:'Valide a chave Sandbox e a entrega do webhook de teste.',
+  whatsapp:'Confirme o acesso à conta, o número de teste e o callback HTTPS autorizado.',
+};
 const reasonLabel:Record<string,string>={
   paid_reservation_cancelled:'Reserva paga cancelada',checkout_submission_unknown:'Emissão em análise',
   checkout_value_or_method_mismatch:'Divergência de valor ou modalidade',checkout_verification_unavailable:'Consulta ao provedor indisponível',
@@ -40,9 +45,9 @@ export function IntegrationCenter({base}:{base:string}) {
     </div>
     {error && <p className="feedback error" role="alert">{error}</p>}
     {readiness ? <dl className="integration-status">
-      <div><dt>InfinitePay</dt><dd>{readinessLabel[readiness.infinitepay]}</dd></div>
-      <div><dt>Asaas</dt><dd>{readinessLabel[readiness.asaas]}</dd></div>
-      <div><dt>WhatsApp</dt><dd>{readinessLabel[readiness.whatsapp]}</dd></div>
+      {([['infinitepay','InfinitePay'],['asaas','Asaas'],['whatsapp','WhatsApp']] as const).map(([key,label]) =>
+        <div key={key}><dt>{label}</dt><dd><strong>{readinessLabel[readiness[key]] ?? 'Indisponível'}</strong>
+          <p>{verificationSteps[key]}</p></dd></div>)}
       {readiness.simulatedPayments && <div><dt>Pagamentos desta clínica</dt><dd>Simulação local</dd></div>}
     </dl> : !error && <p role="status">Consultando integrações…</p>}
   </section>;
