@@ -62,6 +62,18 @@ export function webPushWorkerConfig() {
   return { ...enabled, privateKey: privateKey.data, subject: subject.data };
 }
 
+export function payDatabaseConfig(isTest = false) {
+  const path = join(localDirectory(), 'pay-db.env');
+  const file = existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
+  const env = { ...file, ...process.env };
+  const key = isTest ? 'TEST_PAY_DATABASE_URL' : 'PAY_DATABASE_URL';
+  const result = databaseUrl.safeParse(env[key]);
+  if (!result.success || new URL(result.data).username !== 'vista_pay') {
+    throw new Error('Configure a credencial separada do Vista Pay no ambiente privado.');
+  }
+  return verifyTestDatabase(result.data, isTest);
+}
+
 export function databaseConfig(role: 'worker' | 'migration', isTest = false) {
   const key = (isTest ? 'TEST_' : '') + role.toUpperCase() + '_DATABASE_URL';
   const result = databaseUrl.safeParse(roleEnvironment(role)[key]);

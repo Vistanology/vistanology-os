@@ -92,6 +92,16 @@ if ($LASTEXITCODE -ne 0) {
     Invoke-Checked $control @('start', '-D', $data, '-l', $log, '-o', $startup, '-w')
 }
 
+$payRoleConfig = Join-Path $local 'pay-db.env'
+if (-not (Test-Path -LiteralPath $payRoleConfig)) {
+    $payPassword = New-Secret
+    [IO.File]::WriteAllLines($payRoleConfig, @(
+        "PAY_DATABASE_URL=postgresql://vista_pay:$payPassword@127.0.0.1:$port/vista_dev"
+        "TEST_PAY_DATABASE_URL=postgresql://vista_pay:$payPassword@127.0.0.1:$port/vista_test"
+    ))
+}
+
+$previousPayPassword = $env:VISTA_BOOTSTRAP_PAY
 $previousPassword = $env:PGPASSWORD
 $previousAppPassword = $env:VISTA_BOOTSTRAP_APP
 $previousWorkerPassword = $env:VISTA_BOOTSTRAP_WORKER
@@ -102,6 +112,8 @@ try {
     [IO.File]::WriteAllLines((Join-Path $local 'app.env'), [string[]]($configLines -match '^(DATABASE_URL|TEST_DATABASE_URL|BETTER_AUTH_SECRET|APP_ORIGIN|API_PORT)='))
     [IO.File]::WriteAllLines((Join-Path $local 'worker.env'), [string[]]($configLines -match '^(WORKER_DATABASE_URL|TEST_WORKER_DATABASE_URL)='))
     [IO.File]::WriteAllLines((Join-Path $local 'migration.env'), [string[]]($configLines -match '^(MIGRATION_DATABASE_URL|TEST_MIGRATION_DATABASE_URL)='))
+    $paySettings = Get-Content -LiteralPath $payRoleConfig | ConvertFrom-StringData
+    $env:VISTA_BOOTSTRAP_PAY = ([uri]$paySettings.PAY_DATABASE_URL).UserInfo.Split(':')[1]
     $env:PGPASSWORD = [IO.File]::ReadAllText($passwordFile)
     $env:VISTA_BOOTSTRAP_APP = ([uri]$settings.DATABASE_URL).UserInfo.Split(':')[1]
     $env:VISTA_BOOTSTRAP_WORKER = ([uri]$settings.WORKER_DATABASE_URL).UserInfo.Split(':')[1]
@@ -112,6 +124,7 @@ try {
     )
 } finally {
     $env:PGPASSWORD = $previousPassword
+    $env:VISTA_BOOTSTRAP_PAY = $previousPayPassword
     $env:VISTA_BOOTSTRAP_APP = $previousAppPassword
     $env:VISTA_BOOTSTRAP_WORKER = $previousWorkerPassword
     $env:VISTA_BOOTSTRAP_MIGRATE = $previousMigratePassword

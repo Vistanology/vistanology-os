@@ -34,6 +34,9 @@ try {
         "'notices', (SELECT count(*) FROM staff_notice)," +
         "'receptionHistory', (SELECT count(*) FROM staff_notification)," +
         "'outbox', (SELECT count(*) FROM outbox_event)," +
+        "'payIntents', (SELECT count(*) FROM pay_intent)," +
+        "'payInbox', (SELECT count(*) FROM pay_inbox)," +
+        "'payLedger', (SELECT count(*) FROM pay_ledger)," +
         "'migrationCount', (SELECT count(*) FROM drizzle.__drizzle_migrations)," +
         "'forcedRls', (SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relforcerowsecurity))::text;"
     $vistaSourceRows = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname=vista_dev','--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaTables))
@@ -58,9 +61,13 @@ ROLLBACK;
 SET ROLE vista_app;
 SELECT 'empty-ok=' || (count(*) = 0)::text FROM patient;
 RESET ROLE;
+SELECT 'pay-permissions=' || (has_function_privilege('vista_pay','vista_private.pay_finish(uuid,uuid,jsonb)','execute')
+  AND NOT has_function_privilege('vista_worker','vista_private.pay_finish(uuid,uuid,jsonb)','execute')
+  AND NOT has_function_privilege('vista_app','vista_private.pay_finish(uuid,uuid,jsonb)','execute')
+  AND NOT has_table_privilege('vista_pay','public.appointment','update'))::text;
 '@
     $vistaPermissions = Invoke-VistaPostgres 'psql' ($vistaAuth + @('--dbname', $vistaTarget,'--tuples-only','--no-align','--set=ON_ERROR_STOP=1','--command', $vistaScopeCheck))
-    $vistaExpectedPermissions = @('empty-ok=true')
+    $vistaExpectedPermissions = @('empty-ok=true','pay-permissions=true')
     if ($vistaPermissions -contains 'demo=true') {
         $vistaExpectedPermissions += @('scope-ok=true','cross-ok=true')
     } else {

@@ -1,3 +1,11 @@
+# Próxima tarefa — Project Aline 001
+
+A implementação local da Phase 02 foi verificada. A revisão externa depende de conta e configuração autorizadas do Asaas Sandbox e de um webhook HTTPS de teste. Use o [roteiro de homologação](project-aline/phase-02/sandbox-homologation.md). A Phase 03 aguarda a verificação de ponta a ponta em Sandbox.
+
+## Trilha de aceite Aurora
+
+A tarefa original de aceite permanece registrada abaixo.
+
 # Próxima tarefa — aceite da demonstração local
 
 ## Aceite da primeira integração Optical

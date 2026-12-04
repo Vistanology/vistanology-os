@@ -26,11 +26,11 @@ type HoldCaller = {
   network: string;
 };
 
-function holdTokenHash(token: string) {
+export function holdTokenHash(token: string) {
   return createHash('sha256').update('vistanology-hold/manage/v1\0').update(token).digest('hex');
 }
 
-function schedulingSessionHash(session: string) {
+export function schedulingSessionHash(session: string) {
   return createHash('sha256').update('vistanology-hold/session/v1\0').update(session).digest('hex');
 }
 

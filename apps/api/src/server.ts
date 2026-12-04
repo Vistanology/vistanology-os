@@ -14,6 +14,7 @@ import { registerInsurance } from './insurance.js';
 import { registerPatients } from './patients.js';
 import { registerPatientImport } from './patient-import.js';
 import { registerPublicBooking } from './public-booking.js';
+import { registerPay } from './pay.js';
 import { registerPlatform } from './platform.js';
 import { registerPush } from './push.js';
 import { registerTeam } from './team.js';
@@ -78,6 +79,9 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
       }
       if (error.cause.constraint === 'appointment_invalid_session') {
         return reply.code(401).send({ code: 'invalid_scheduling_session', message: 'Inicie outra sessão de agendamento.' });
+      }
+      if (error.cause.constraint === 'pay_refund_conflict') {
+        return reply.code(409).send({ code: 'refund_conflict', message: 'O estorno conflita com o saldo ou com um pedido existente.' });
       }
       if (error.cause.constraint === 'appointment_hold_limit') {
         return reply.header('Retry-After', '60').code(429).send({ code: 'hold_limit', message: 'Há muitas pré-reservas ativas. Aguarde ou cancele uma reserva.' });
@@ -173,6 +177,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
   registerPatients(app, db, auth, origin);
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
+  registerPay(app, db, auth, origin, publicSecret);
   registerWaitlist(app, db, auth, origin, publicSecret);
   registerReception(app, db, auth, origin);
   registerFinance(app, db, auth, origin);
