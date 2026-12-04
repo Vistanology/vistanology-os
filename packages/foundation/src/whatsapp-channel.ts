@@ -82,7 +82,7 @@ async function ingest(db: Database, event: Event, input: Event['messages'][numbe
     if (body && result.options?.length) {
       body += '\n' + result.options.map((option,index) => (index+1) + '. ' + option).join('\n');
     }
-    if (body && result.input === 'date') body += ' Use AAAA-MM-DD.';
+    if (body && result.input === 'date') body += ' Você pode dizer “amanhã” ou informar a data no formato dia/mês/ano.';
     if (body && result.input === 'cancel') body += ' Responda Confirmar cancelamento.';
     if (body && result.state === 'waiting_payment') {
       const view = await readReception(tx,envelope.slug,token,'whatsapp',secret,envelope.id);
@@ -111,8 +111,19 @@ const jobSchema = z.object({
 });
 export type WhatsAppWork = z.infer<typeof jobSchema>;
 
-export async function processWhatsAppJob(db: Database, secret: string, resolve: (job: WhatsAppWork) => ReturnType<typeof whatsAppCloud>, live = false) {
-  const { rows: [row] } = await db.execute(sql`select vista_private.whatsapp_claim(${live}) as job`);
+export type WhatsAppPilotScope = { waba:string;phone:string;credentialRef:string;pilotRecipient:string };
+
+export async function assertWhatsAppPilot(db: Database, scope: Omit<WhatsAppPilotScope,'pilotRecipient'>) {
+  const { rows:[row] } = await db.execute(sql`select vista_private.whatsapp_pilot_bound(${scope.waba},${scope.phone},${scope.credentialRef}) as allowed`);
+  if (row?.allowed!==true) throw new Error('Vincule o número de teste ao ambiente sintético da Aline antes de iniciar o piloto.');
+}
+
+export async function processWhatsAppJob(db: Database, secret: string, resolve: (job: WhatsAppWork) => ReturnType<typeof whatsAppCloud>,
+  live = false, pilot?: WhatsAppPilotScope,
+) {
+  const { rows: [row] } = await db.execute(pilot
+    ? sql`select vista_private.whatsapp_claim_bound(${live},${pilot.waba},${pilot.phone},${pilot.credentialRef},${identity(secret,pilot.pilotRecipient)}) as job`
+    : sql`select vista_private.whatsapp_claim(${live}) as job`);
   if (!row?.job) return 'idle';
   const job = jobSchema.parse(row.job);
   let outcome: 'accepted' | 'retry' | 'unknown' | 'rejected';

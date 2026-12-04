@@ -68,11 +68,21 @@ test('agenda, simula sinal, confere ledger e atende pelo painel da equipe', asyn
   await page.getByRole('button',{ name:'Falar com a equipe' }).click();
   const team = await context.newPage();
   await team.goto('/aline/?equipe=1');
+  const { rows:[intent] } = await admin.db.execute<{ id:string; organization_id:string }>(sql`
+    select i.id,i.organization_id from pay_intent i join appointment a on a.id=i.appointment_id
+    join patient p on p.id=a.patient_id where p.name=${name}`);
+  if (!intent) throw new Error('Intenção demonstrativa ausente.');
+  const simulateFromTeam = '/api/organizations/'+intent.organization_id+'/vista-pay/intents/'+intent.id+'/simulate-receipt';
+  const submitSimulation = () => team.evaluate(async path => (await fetch(path,{
+    method:'POST',headers:{'content-type':'application/json'},body:'{}',
+  })).status,simulateFromTeam);
+  expect(await submitSimulation()).toBe(401);
   await team.getByLabel('Senha').fill((await demoCredentials(localDirectory(),true)).password);
   await team.getByRole('button',{ name:'Entrar' }).click();
   await team.getByRole('navigation',{name:'Áreas da equipe'}).getByRole('button',{name:'Integrações'}).click();
   await expect(team.getByRole('heading',{level:1,name:'Integrações'})).toBeVisible();
   await expect(team.getByText('Simulação local',{exact:true})).toBeVisible();
+  expect(await submitSimulation()).toBe(202);
   await team.getByRole('button',{name:'Agenda',exact:true}).click();
   await team.getByLabel('Data da agenda').fill(day);
   const visit = team.getByRole('listitem').filter({hasText:name});

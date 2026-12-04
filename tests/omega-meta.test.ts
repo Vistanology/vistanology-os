@@ -21,6 +21,8 @@ it('valida vínculo Meta somente por leitura de Graph e retorna indicadores sem 
         expect(url.searchParams.get('input_token')).toBe(settings.accessToken);
         return Response.json({ data:{ app_id:settings.appId,is_valid:true,expires_at:0,scopes } });
       case '/v27.0/'+settings.waba: return Response.json({ id:settings.waba });
+      case '/v27.0/'+settings.waba+'/subscribed_apps':
+        return Response.json({ data:[{ whatsapp_business_api_data:{ id:settings.appId } }] });
       case '/v27.0/'+settings.waba+'/phone_numbers':
         if (url.searchParams.get('after')==='next') return Response.json({ data:[{ id:settings.phone }] });
         return Response.json({ data:[{ id:'10000004' }],paging:{ cursors:{after:'next'},next:'https://example.invalid/leak' } });
@@ -28,13 +30,15 @@ it('valida vínculo Meta somente por leitura de Graph e retorna indicadores sem 
     }
   });
   const report = await inspectMeta(settings,transport);
-  expect(report).toEqual({ token:'verified',expiry:'no-fixed-expiry',scopes:'verified',waba:'verified',phone:'verified' });
+  expect(report).toMatchObject({
+    token:'verified',expiry:'no-fixed-expiry',scopes:'verified',waba:'verified',phone:'verified',webhookSubscription:'verified',
+  });
   expect(JSON.stringify(report)).not.toContain(settings.accessToken);
-  expect(transport).toHaveBeenCalledTimes(4);
+  expect(transport).toHaveBeenCalledTimes(6);
 });
 
 it('interrompe a inspeção diante de app, prazo ou escopo incompatível',async () => {
-  for (const variant of [{app_id:'10000008'},{expires_at:1},{scopes:[]},{granular_scopes:[
+  for (const variant of [{app_id:'10000008'},{is_valid:false},{expires_at:1},{data_access_expires_at:1},{scopes:[]},{granular_scopes:[
     { scope:scopes[0],target_ids:['10000009'] },
   ]}]) {
     const http = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
@@ -45,6 +49,42 @@ it('interrompe a inspeção diante de app, prazo ou escopo incompatível',async 
     expect(report.waba).toBe('unverified');
     expect(http).toHaveBeenCalledTimes(1);
   }
+});
+
+it('distingue titular do token, atribuição, modo de teste e inscrição de webhook',async () => {
+  const business = '10000010', systemUser = '10000011', phoneDisplay = '+1 555 100 2000';
+  const config = { ...settings,business,systemUser,phoneDisplay };
+  function scenario(other: 'none'|'user'|'waba'|'phone') {
+    return vi.fn<typeof fetch>().mockImplementation(async input => {
+      const url = new URL(String(input));
+      switch (url.pathname) {
+        case '/v27.0/debug_token': return Response.json({ data:{
+          app_id:settings.appId,user_id:other==='user' ? '10000012' : systemUser,is_valid:true,type:'SYSTEM_USER',
+          scopes:[...scopes,'business_management'],
+        } });
+        case '/v27.0/'+settings.waba: return Response.json({ id:other==='waba' ? '10000090' : settings.waba,health_status:{ can_send_message:'LIMITED' } });
+        case '/v27.0/'+business+'/owned_whatsapp_business_accounts': return Response.json({ data:[{ id:settings.waba }] });
+        case '/v27.0/'+business+'/system_users': return Response.json({ data:[{ id:systemUser,role:'ADMIN' }] });
+        case '/v27.0/'+settings.waba+'/assigned_users':
+          expect(url.searchParams.get('business')).toBe(business);
+          return Response.json({ data:[{ id:systemUser }] });
+        case '/v27.0/'+settings.waba+'/subscribed_apps': return Response.json({ data:[{ whatsapp_business_api_data:{ id:'10000099' } }] });
+        case '/v27.0/'+settings.waba+'/phone_numbers': return Response.json({ data:[{
+          id:other==='phone' ? '10000030' : settings.phone,display_phone_number:phoneDisplay,status:'LINKED',account_mode:'SANDBOX',
+        }] });
+        default: return new Response(null,{ status:404 });
+      }
+    });
+  }
+  const configured = await inspectMeta(config,scenario('none'));
+  expect(configured).toMatchObject({
+    tokenType:'SYSTEM_USER',systemRole:'ADMIN',systemUser:'verified',business:'verified',assignment:'verified',
+    phone:'verified',testNumber:'verified',webhookSubscription:'mismatch',messagingHealth:'LIMITED',
+  });
+  expect(JSON.stringify(configured)).not.toContain(phoneDisplay);
+  expect(await inspectMeta(config,scenario('user'))).toMatchObject({ systemUser:'mismatch',waba:'unverified' });
+  expect(await inspectMeta(config,scenario('waba'))).toMatchObject({ waba:'mismatch',phone:'unverified' });
+  expect(await inspectMeta(config,scenario('phone'))).toMatchObject({ phone:'mismatch',testNumber:'unverified' });
 });
 
 it('descobre somente vínculos inequívocos sem selecionar um número comercial automaticamente',async () => {

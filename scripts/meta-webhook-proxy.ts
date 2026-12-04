@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { loadMetaProfile } from '../packages/foundation/src/omega-secrets.js';
+import { loadEnabledMetaProfile } from '../packages/foundation/src/omega-secrets.js';
 import { challengeQuery, matchVerifyToken, signedByMeta } from '../packages/foundation/src/whatsapp-cloud.js';
 import { readWebhookBody } from './payment-webhook-proxy.js';
 
@@ -64,10 +64,9 @@ export function metaWebhookProxy(secrets: { appSecret:string; verifyToken:string
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  if (process.env.VISTA_WHATSAPP_WEBHOOK!=='1' || process.env.VISTA_SIMULATED_ONLY==='1' || process.env.VISTA_TEST==='1') {
-    throw new Error('Ative expressamente o gateway local Meta fora da simulação.');
-  }
-  metaWebhookProxy(await loadMetaProfile(),fetch).listen(3103,'127.0.0.1',() => {
+  const profile = await loadEnabledMetaProfile('VISTA_WHATSAPP_WEBHOOK');
+  if (!profile) throw new Error('Ative expressamente a entrada Meta antes de iniciar o gateway.');
+  metaWebhookProxy(profile,fetch).listen(3103,'127.0.0.1',() => {
     console.log('Gateway Meta disponível em loopback na porta 3103.');
   });
 }

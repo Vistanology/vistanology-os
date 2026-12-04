@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { cloudCredentials, metaId, webhookCredentials } from './whatsapp-cloud.js';
+import { cloudCredentials, metaId, senderNumber, webhookCredentials } from './whatsapp-cloud.js';
 
 const run = promisify(execFile);
 const alias = z.string().regex(/^[a-z][a-z0-9-]{1,79}$/);
@@ -12,6 +12,8 @@ const profileName = z.string().regex(/^[a-z][a-z0-9-]{1,95}$/);
 const liveMetaProfile = cloudCredentials.extend(webhookCredentials.shape).extend({
   appId: metaId, waba: metaId, phone: metaId, credentialRef: alias,
   dataSecret: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  business: metaId.optional(), systemUser: metaId.optional(),
+  phoneDisplay: z.string().regex(/^\+?[\d ()-]{7,24}$/).optional(), pilotRecipient: senderNumber.optional(),
 });
 const optionalMetaId = z.literal('').transform(() => undefined).or(metaId).optional();
 export const metaProfile = liveMetaProfile.extend({ waba:optionalMetaId,phone:optionalMetaId });
@@ -41,4 +43,19 @@ export function loadMetaProfile() {
 
 export function loadMetaInspectionProfile() {
   return protectedProfile('meta',metaProfile);
+}
+
+type MetaGate = 'VISTA_WHATSAPP_WEBHOOK' | 'VISTA_WHATSAPP_NETWORK';
+
+export async function loadEnabledMetaProfile(gate: MetaGate, env = process.env) {
+  if (env.VISTA_TEST==='1' || env[gate]!=='1') return undefined;
+  const pilot = env.VISTA_WHATSAPP_TEST_PILOT==='1';
+  const simulation = env.VISTA_SIMULATED_ONLY==='1';
+  if (pilot && !simulation) throw new Error('O piloto WhatsApp exige pagamentos em modo simulado.');
+  if (simulation && !pilot) return undefined;
+  const profile = await loadMetaProfile();
+  if (pilot && !(profile.pilotRecipient && profile.systemUser && profile.business && profile.phoneDisplay)) {
+    throw new Error('Configure o perfil protegido de teste e o único destinatário autorizado.');
+  }
+  return { ...profile, pilotRecipient:pilot ? profile.pilotRecipient : undefined };
 }

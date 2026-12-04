@@ -1,6 +1,7 @@
 ﻿param(
-    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveTemplates','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken')][string]$Action,
-    [ValidatePattern('^[a-z][a-z0-9-]{1,95}$')][string]$Profile
+    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveTemplates','SavePilotRecipient','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken')][string]$Action,
+    [ValidatePattern('^[a-z][a-z0-9-]{1,95}$')][string]$Profile,
+    [string]$MetaConfig
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -91,6 +92,7 @@ function New-Secret {
 }
 
 Initialize-Directory
+if ($MetaConfig -and $Action -ne 'SaveMeta') { throw 'MetaConfig é permitido somente ao salvar o perfil Meta.' }
 if ($Action -eq 'Check') {
     Write-Host 'Diretório protegido. Proprietário atual e regras limitadas ao usuário e ao sistema.'
     exit
@@ -104,42 +106,65 @@ if ($Action -eq 'Read') {
     exit
 }
 
-if ($Action -in @('SaveMeta','SaveTemplates','CopyVerifyToken')) {
+if ($Action -in @('SaveMeta','SaveTemplates','SavePilotRecipient','CopyVerifyToken')) {
     $path = Join-Path $directory 'meta.dpapi'
     if ($Action -eq 'CopyVerifyToken') {
         Set-Clipboard -Value ((Read-Profile $path).verifyToken)
         Write-Host 'Token de verificação copiado. Após colar no painel, limpe a área de transferência.'
         exit
     }
-    if ($Action -eq 'SaveTemplates') {
+    if ($Action -in @('SaveTemplates','SavePilotRecipient')) {
         $stored = Read-Profile $path
-        $entries = Setting 'Modelos aprovados separados por vírgula (nome:idioma, vazio para limpar)' '^([a-z0-9_]{1,100}:[a-z]{2,3}(_[A-Z]{2})?(,[a-z0-9_]{1,100}:[a-z]{2,3}(_[A-Z]{2})?){0,31})?$'
-        $templates = @(if ($entries) {
-            $entries.Split(',') | Sort-Object -Unique | ForEach-Object {
-                $label, $language = $_.Split(':')
-                @{ name=$label; language=$language }
-            }
-        })
         $data = @{}
         foreach ($property in $stored.PSObject.Properties) { $data[$property.Name] = $property.Value }
-        $data.templates = $templates
+        if ($Action -eq 'SavePilotRecipient') {
+            $data.pilotRecipient = Masked 'Destinatário autorizado do piloto, com DDI e somente dígitos' '^\d{7,15}$'
+        } else {
+            $entries = Setting 'Modelos aprovados separados por vírgula (nome:idioma, vazio para limpar)' '^([a-z0-9_]{1,100}:[a-z]{2,3}(_[A-Z]{2})?(,[a-z0-9_]{1,100}:[a-z]{2,3}(_[A-Z]{2})?){0,31})?$'
+            $data.templates = @(if ($entries) {
+                $entries.Split(',') | Sort-Object -Unique | ForEach-Object {
+                    $label, $language = $_.Split(':')
+                    @{ name=$label; language=$language }
+                }
+            })
+        }
         Write-Profile $path $data
-        Write-Host 'Lista de modelos salva no perfil protegido.'
+        Write-Host 'Configuração salva no perfil protegido.'
         exit
     }
     $previous = if (Test-Path -LiteralPath $path) { Read-Profile $path } else { $null }
-    $data = @{
-        appId = Setting 'App ID da Meta' '^\d{5,32}$'
-        graphVersion = Setting 'Versão Graph confirmada no painel (ex.: v27.0)' '^v\d{2}\.0$'
-        waba = Setting 'ID da conta do WhatsApp Business (Enter para tentar descobrir)' '^(\d{5,32})?$'
-        phone = Setting 'Phone Number ID de teste (Enter para tentar descobrir)' '^(\d{5,32})?$'
-        credentialRef = Setting 'Alias da configuração Meta no Vista' '^[a-z][a-z0-9-]{1,79}$'
-        appSecret = Masked 'App Secret substituto' '^[a-f0-9]{32}$'
-        accessToken = Masked 'Token de acesso substituto' '^\S{32,2048}$'
-        verifyToken = New-Secret
-        dataSecret = if ($null -ne $previous) { $previous.dataSecret } else { New-Secret }
-        templates = if ($null -ne $previous) { $previous.templates } else { @() }
+    if ($MetaConfig) {
+        $values = Get-Content -LiteralPath $MetaConfig -Raw | ConvertFrom-Json
+        $formats = @{
+            appId = '^\d{5,32}$'; graphVersion = '^v\d{2}\.0$'; waba = '^\d{5,32}$'; phone = '^\d{5,32}$'
+            credentialRef = '^[a-z][a-z0-9-]{1,79}$'; business = '^\d{5,32}$'; systemUser = '^\d{5,32}$'
+            phoneDisplay = '^\+?[\d ()-]{7,24}$'
+        }
+        $data = @{}
+        foreach ($name in $formats.Keys) {
+            $item = $values.PSObject.Properties[$name]
+            if ($null -eq $item -or $item.Value -isnot [string] -or $item.Value -cnotmatch $formats[$name]) {
+                throw 'Metadados públicos da Meta inválidos.'
+            }
+            $data[$name] = $item.Value
+        }
+    } else {
+        $data = @{
+            appId = Setting 'App ID da Meta' '^\d{5,32}$'
+            graphVersion = Setting 'Versão Graph confirmada no painel (ex.: v27.0)' '^v\d{2}\.0$'
+            waba = Setting 'ID da conta do WhatsApp Business (Enter para tentar descobrir)' '^(\d{5,32})?$'
+            phone = Setting 'Phone Number ID de teste (Enter para tentar descobrir)' '^(\d{5,32})?$'
+            credentialRef = Setting 'Alias da configuração Meta no Vista' '^[a-z][a-z0-9-]{1,79}$'
+        }
     }
+    $sameTarget = $null -ne $previous -and $previous.appId -eq $data.appId -and
+        $previous.waba -eq $data.waba -and $previous.phone -eq $data.phone
+    $data.appSecret = Masked 'App Secret substituto' '^[a-f0-9]{32}$'
+    $data.accessToken = Masked 'Token de acesso substituto' '^\S{32,2048}$'
+    $data.verifyToken = if ($sameTarget) { $previous.verifyToken } else { New-Secret }
+    $data.dataSecret = if ($null -ne $previous) { $previous.dataSecret } else { New-Secret }
+    $data.templates = if ($sameTarget) { $previous.templates } else { @() }
+    if ($sameTarget -and $previous.PSObject.Properties['pilotRecipient']) { $data.pilotRecipient = $previous.pilotRecipient }
     Write-Profile $path $data
 } else {
     $alias = Setting 'Alias da configuração financeira no Vista' '^[a-z][a-z0-9-]{1,79}$'

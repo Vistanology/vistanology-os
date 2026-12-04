@@ -232,3 +232,106 @@ it('recebe webhooks Meta assinados, vincula ao tenant e envia com transporte sim
   expect((await queue()).some(j => j.status==='suppressed')).toBe(true);
   expect(captured).toHaveLength(3);
 });
+
+it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebimento e atendimento humano',async () => {
+  const r = await setup();
+  const ids = () => String(Math.floor(Math.random()*1e11)+1e11);
+  const pilot = { waba:ids(),phone:ids(),credentialRef:'nexus-fixture',pilotRecipient:'00000000897' };
+  const other = '00000000898';
+  const server = createServer({ db:runtime.db,auth,origin:config.APP_ORIGIN,publicSecret:secret,whatsApp:{
+    ...meta,allowLive:true,binding:{ waba:pilot.waba,phone:pilot.phone,recipient:pilot.pilotRecipient },
+  } });
+  const unscoped = createServer({ db:runtime.db,auth,origin:config.APP_ORIGIN,publicSecret:secret,whatsApp:{
+    ...meta,allowLive:true,binding:pilot,
+  } });
+  const route = '/api/webhooks/whatsapp';
+  const binding = trace();
+  const now = Math.floor(Date.now()/1000)-30;
+  const sign = (body:string) => 'sha256='+createHmac('sha256',meta.appSecret).update(body).digest('hex');
+  const sendEvent = async (content:object, to=server, waba=pilot.waba,phone=pilot.phone) => {
+    const body = JSON.stringify({ object:'whatsapp_business_account',entry:[{ id:waba,
+      changes:[{ field:'messages',value:{ metadata:{phone_number_id:phone},...content } }],
+    }] });
+    return to.inject({ method:'POST',url:route,headers:{ 'content-type':'application/json','x-hub-signature-256':sign(body) },payload:body });
+  };
+  let sequence = 0;
+  const inbound = (text:string,from=pilot.pilotRecipient,when=now+sequence,id=trace()) => ({
+    messages:[{ id,from,timestamp:String(when),type:'text',text:{ body:text } }],
+  });
+  const responses: {id:string;body:string}[] = [];
+  const resolve = () => whatsAppCloud({ graphVersion:'v25.0',accessToken:'credencial-inteiramente-sintetica-para-teste',templates:[] },
+    pilot.phone,async (_,init) => {
+      const item = JSON.parse(String(init?.body)) as { to:string;text:{ body:string } };
+      expect(item.to).toBe(pilot.pilotRecipient);
+      const id = 'wamid.nexus.'+trace();
+      responses.push({id,body:item.text.body});
+      return Response.json({ messages:[{id}] });
+    },pilot.pilotRecipient);
+  const drain = () => processWhatsAppJob(worker.db,secret,resolve,true,pilot);
+  async function turn(text:string) {
+    sequence++;
+    expect((await sendEvent(inbound(text))).statusCode).toBe(200);
+    expect(await drain()).toBe('processed');
+    return responses.at(-1)!;
+  }
+  try {
+    await admin.db.execute(sql`insert into whatsapp_binding(id,organization_id,waba,phone_number,credential_ref,environment,enabled)
+      values(${binding},${r.f.clinic.id},${pilot.waba},${pilot.phone},${pilot.credentialRef},'live',true)`);
+    expect((await sendEvent(inbound('Oi'),server,ids())).statusCode).toBe(200);
+    expect((await sendEvent(inbound('Oi'),server,pilot.waba,ids())).statusCode).toBe(200);
+    expect((await sendEvent(inbound('Oi',other))).statusCode).toBe(200);
+    const storedCount = () => admin.db.execute<{ count:number }>(sql`select count(*)::int as count from whatsapp_inbox
+      where binding_id=${binding}`).then(result => result.rows[0]?.count);
+    expect(await storedCount()).toBe(0);
+    await sendEvent(inbound('Oi',other),unscoped);
+    expect(await drain()).toBe('idle');
+    expect((await turn('Oi')).body).toContain('ACEITO');
+    await turn('ACEITO');
+    expect((await turn('Oi, tudo bem?')).body).toContain('recepção virtual');
+    expect((await turn('Tem horário amanhã?')).body).toContain('Consulta demonstrativa');
+    expect((await turn('1')).body).toMatch(/horário/);
+    expect((await turn(r.f.day.split('-').reverse().join('/'))).body).toContain('Escolha um horário');
+    await sendEvent(inbound('1',pilot.pilotRecipient,now-10));
+    expect(await drain()).toBe('idle');
+    expect((await turn('1')).body).toContain('seu nome');
+    await turn('Pessoa Nexus Sintética');
+    const finalIdentity = inbound('(00) 90000-1542',pilot.pilotRecipient,now+(++sequence));
+    await Promise.all([sendEvent(finalIdentity),sendEvent(finalIdentity)]);
+    expect(await drain()).toBe('processed');
+    expect(responses.at(-1)?.body).toContain('Pré-reserva criada');
+    expect(await drain()).toBe('idle');
+    const { rows:[intent] } = await admin.db.execute<{ id:string;state:string }>(sql`select id,state from pay_intent where organization_id=${r.f.clinic.id}`);
+    expect(intent?.state).toBe('requested');
+    expect((await turn('Já paguei')).body).not.toContain('está confirmado');
+    await r.process();
+    await admin.db.execute(sql`update pay_job set available_at=clock_timestamp() where intent_id=${intent?.id}`);
+    await r.process();
+    const charge = [...r.provider.charges.keys()][0];
+    if (!charge) throw new Error('Cobrança sintética ausente.');
+    await r.receive(charge);
+    await r.process();
+    const confirmation = await turn('Minha reserva');
+    expect(confirmation.body).toContain('está confirmado');
+    await sendEvent({ statuses:[{ id:confirmation.id,status:'failed',timestamp:String(now+sequence),recipient_id:pilot.pilotRecipient }] });
+    const delivery = await admin.db.execute<{ status:string }>(sql`select status from whatsapp_outbox where external_ref=${confirmation.id}`);
+    expect(delivery.rows[0]?.status).toBe('failed');
+    expect((await turn('Quero falar com a Aline')).body).toContain('equipe');
+    const { rows:[thread] } = await admin.db.execute<{ conversation_id:string }>(sql`
+      select conversation_id from whatsapp_contact where binding_id=${binding} and conversation_id is not null`);
+    expect(thread?.conversation_id).toBeTruthy();
+    await changeHandoff(runtime.db,owner,r.f.clinic.id,thread!.conversation_id,{ action:'take',key:trace() },secret,trace());
+    await sendEvent(inbound('Preciso remarcar',pilot.pilotRecipient,now+(++sequence)));
+    expect(await drain()).toBe('idle');
+    await changeHandoff(runtime.db,owner,r.f.clinic.id,thread!.conversation_id,{ action:'send',key:trace(),message:'Vamos conferir sua reserva.' },secret,trace());
+    expect(await drain()).toBe('processed');
+    expect(responses.at(-1)?.body).toBe('Vamos conferir sua reserva.');
+    await changeHandoff(runtime.db,owner,r.f.clinic.id,thread!.conversation_id,{ action:'resume',key:trace() },secret,trace());
+    expect((await turn('Minha reserva')).body).toContain('está confirmado');
+    const ledger = await admin.db.execute<{ count:number }>(sql`select count(*)::int as count from pay_ledger
+      where intent_id=${intent?.id} and kind='receipt'`);
+    expect(ledger.rows[0]?.count).toBe(1);
+  } finally {
+    await Promise.all([server.close(),unscoped.close()]);
+    await admin.db.execute(sql`update whatsapp_outbox set status='suppressed' where binding_id=${binding} and status='queued'`);
+  }
+});

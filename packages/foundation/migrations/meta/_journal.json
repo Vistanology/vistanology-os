@@ -554,6 +554,20 @@
       "version": "7",
       "when": 1798900000000,
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "tag": "0079_vista_whatsapp_pilot_scope",
+      "version": "7",
+      "when": 1799000000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "tag": "0080_vista_whatsapp_inbound_order",
+      "version": "7",
+      "when": 1799100000000,
+      "breakpoints": true
     }
   ]
 }

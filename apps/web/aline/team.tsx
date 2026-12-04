@@ -1,23 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CalendarDays, ChartNoAxesCombined, CircleHelp, CreditCard, House, Link2, Settings, Users } from 'lucide-react';
+import { CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight, CircleHelp, CreditCard, House, Link2, Send, Settings, Users } from 'lucide-react';
+import { Gel, Orb } from '../src/optical/material.js';
 import { appointmentTime, brl, demoSlug, localDay, organizationApi, request, viewLabels, zone } from './api.js';
 
 import { IntegrationCenter,Reconciliation } from './integrations.js';
 import type { Review } from './integrations.js';
+import './team-optical.css';
 
-type Organization = { id:string; slug:string };
+type Organization = { id:string; slug:string; name:string };
 type Visit = { id:string; patientName:string; serviceId:string; professionalId:string; serviceLabel:string; startsAt:string; status:string; pendingReason:string|null };
-type PaymentRow = { id:string; appointment_id:string; state:string; expected_cents:number; received_cents:number; refunded_cents:number };
+type PaymentRow = { id:string; appointment_id:string; state:string; expected_cents:number; received_cents:number; refunded_cents:number;
+  environment?:string;provider?:string;provider_charge?:string|null };
 type Chat = { id:string; channel:string; state:string; updated_at:string };
 type History = { id:string; state:string; history:{ id:string; input_label:string; internal:boolean; staff_id:string|null; response:{ message:string } }[] };
 type Patient = { id:string; name:string };
 type Clinic = { organization:{ name:string;timeZone:string }; settings?:{ address?:string|null } };
 
 const areas = [
-  ['overview','Visão geral',House],['agenda','Agenda',CalendarDays],['inbox','Recepção',CircleHelp],
-  ['pay','Vista Pay',CreditCard],['review','Conciliação',ChartNoAxesCombined],['integrations','Integrações',Link2],
-  ['patients','Clientes',Users],['settings','Configurações',Settings],
+  ['overview','Visão geral',House,'aqua'],['agenda','Agenda',CalendarDays,'blue'],['inbox','Recepção',CircleHelp,'cyan'],
+  ['pay','Vista Pay',CreditCard,'amber'],['review','Conciliação',ChartNoAxesCombined,'teal'],['integrations','Integrações',Link2,'violet'],
+  ['patients','Clientes',Users,'green'],['settings','Configurações',Settings,'slate'],
 ] as const;
 type Area = (typeof areas)[number][0];
 const dateKey = new Intl.DateTimeFormat('sv-SE',{ timeZone:zone,dateStyle:'short' });
@@ -33,7 +36,7 @@ const intakeLabel:Record<string,string> = {
 };
 
 export function Team() {
-  const [organization,setOrganization] = useState<string>();
+  const [organization,setOrganization] = useState<Organization>();
   const [loading,setLoading] = useState(true);
   const [selected,setSelected] = useState<History>();
   const [day,setDay] = useState(localDay(3));
@@ -56,20 +59,25 @@ export function Team() {
   const [patients,setPatients] = useState<Patient[]>();
   const [clinic,setClinic] = useState<Clinic>();
   const [refreshKey,setRefreshKey] = useState(0);
+  const historyScroll = useRef<HTMLUListElement>(null);
+  const latestItem = selected?.history.at(-1)?.id;
 
   async function resolveIdentity() {
     try {
       const organizations = await request<Organization[]>('/api/organizations');
       const demo = organizations.find(item => item.slug===demoSlug);
-      if (demo) setOrganization(demo.id);
+      if (demo) setOrganization(demo);
     } catch { /* Login remains available when there is no session. */ }
     finally { setLoading(false); }
   }
   useEffect(() => { void resolveIdentity(); },[]);
   useEffect(() => {
+    if (historyScroll.current) historyScroll.current.scrollTop = historyScroll.current.scrollHeight;
+  },[latestItem,area]);
+  useEffect(() => {
     if (!organization) return;
     let valid = true;
-    const base = organizationApi(organization);
+    const base = organizationApi(organization.id);
     const range = agendaView==='day' ? day : day+'&through='+until(day,agendaView==='week' ? 6 : 30);
     const load = async () => {
       if (area==='agenda' || area==='overview') {
@@ -124,7 +132,7 @@ export function Team() {
     </section>
   </main>;
 
-  const base = organizationApi(organization);
+  const base = organizationApi(organization.id);
   const inbox = base + '/reception-conversations';
   const open = (id: string) => request<History>(inbox+'/'+id).then(setSelected);
   const command = (action: string) => selected && perform(async () => {
@@ -160,11 +168,13 @@ export function Team() {
 
   return <main className="team aline-workspace">
     <nav className="team-navigation" aria-label="Áreas da equipe">
-      {areas.map(([key,label,Icon]) => <button type="button" key={key} aria-current={key===area ? 'page' : undefined}
-        onClick={() => { setArea(key); setError(''); setNotice(''); }}><Icon size={18} aria-hidden="true" />{label}</button>)}
+      {areas.map(([key,label,Icon,tone]) => <button type="button" key={key} aria-current={key===area ? 'page' : undefined}
+        onClick={() => { setArea(key); setError(''); setNotice(''); }}><Orb size={30} tone={tone}><Icon size={15} /></Orb>{label}</button>)}
     </nav>
     <div className="team-content">
-      <header className="team-header"><p>Painel da equipe</p><h1>{title}</h1></header>
+      <header className="team-header"><div><p>Painel da equipe</p><h1>{title}</h1></div>
+        <p className="team-establishment">{organization.name}</p>
+      </header>
       {notice && <p role="status" className="feedback">{notice}</p>}
       {error && <p role="alert" className="feedback error">{error}</p>}
       {area==='overview' && <dl className="team-summary">
@@ -179,8 +189,12 @@ export function Team() {
           <label>Visualização<select value={agendaView} onChange={event => setAgendaView(event.target.value)}>
             <option value="day">Dia</option><option value="week">Semana</option><option value="list">Próximos 30 dias</option>
           </select></label>
+          {agendaView==='week' && <div className="team-week-nav" aria-label="Navegação semanal" role="group">
+            <Gel className="ghost" icon={ChevronLeft} onClick={() => setDay(until(day,-7))}>Anterior</Gel>
+            <Gel className="ghost" icon={ChevronRight} onClick={() => setDay(until(day,7))}>Próxima</Gel>
+          </div>}
         </div>
-        {agendaView==='week' ? <div className="team-week">{dayGroups.map(date => <section key={date}>
+        {agendaView==='week' ? <div className="team-week">{dayGroups.map(date => <section key={date} data-today={date===localDay()}>
           <h2>{new Intl.DateTimeFormat('pt-BR',{ weekday:'short', day:'numeric', month:'short',timeZone:'UTC' }).format(new Date(date))}</h2>
           {visits.some(visit => dateKey.format(new Date(visit.startsAt))===date)
             ? <ul className="records">{visits.filter(visit => dateKey.format(new Date(visit.startsAt))===date).map(visitRecord)}</ul>
@@ -207,6 +221,12 @@ export function Team() {
         <ul className="records">{payments.map(item => <li key={item.id}>
           <strong>{viewLabels[item.state] ?? item.state} · {brl(item.expected_cents)}</strong>
           <span>Recebido {brl(item.received_cents)} · Devolvido {brl(item.refunded_cents)}</span>
+          {item.provider==='simulated' && item.environment==='local' && item.state==='payable' && item.provider_charge &&
+            <Gel className="ghost" disabled={busy} onClick={() => void perform(async () => {
+              await request(base+'/vista-pay/intents/'+item.id+'/simulate-receipt','POST',{});
+              setNotice('Simulação enviada. O worker verifica o recebimento.');
+              setRefreshKey(value => value+1);
+            })}>Simular recebimento</Gel>}
         </li>)}</ul>
         {!payments.length && <p>Nenhum sinal registrado.</p>}
       </section>}
@@ -257,23 +277,22 @@ export function Team() {
           <button className="inbox-back" type="button" onClick={() => { setSelected(undefined); setResponse(''); }}>Voltar às conversas</button>
           <h2>{viewLabels[selected.state]}</h2>
           <div className="quick">
-            <button type="button" disabled={busy} onClick={() => void perform(() => open(selected.id))}>Atualizar conversa</button>
+            <Gel className="ghost" disabled={busy} onClick={() => void perform(() => open(selected.id))}>Atualizar conversa</Gel>
             {selected.state==='human' ? <>
-              <button type="button" disabled={busy} onClick={() => void command('resume')}>Retomar automação</button>
-              <button type="button" disabled={busy} onClick={() => void command('resolve')}>Encerrar atendimento</button>
-            </> : selected.state!=='resolved' && <button className="primary" type="button" disabled={busy}
-              onClick={() => void command('take')}>Assumir atendimento</button>}
+              <Gel className="ghost" disabled={busy} onClick={() => void command('resume')}>Retomar automação</Gel>
+              <Gel className="ghost" disabled={busy} onClick={() => void command('resolve')}>Encerrar atendimento</Gel>
+            </> : selected.state!=='resolved' && <Gel disabled={busy} onClick={() => void command('take')}>Assumir atendimento</Gel>}
           </div>
-          <ul className="records" aria-label="Histórico da conversa" tabIndex={0}>{selected.history.filter(item => !item.internal).map(item => <li key={item.id}>
-            {item.staff_id ? <p><strong>Equipe</strong> {item.response.message}</p> : <>
-              <span>Entrada: {intakeLabel[item.input_label] ?? item.input_label}</span>
-              {item.response.message && <p>Recepção virtual: {item.response.message}</p>}
-            </>}
-          </li>)}</ul>
+          <ul className="records team-dialogue" ref={historyScroll} aria-label="Histórico da conversa" tabIndex={0}>
+            {selected.history.filter(item => !item.internal).map(item => <li key={item.id} data-staff={Boolean(item.staff_id)}>
+              {!item.staff_id && <span>{intakeLabel[item.input_label] ?? item.input_label}</span>}
+              {item.response.message && <p><strong>{item.staff_id ? 'Equipe' : 'Recepção virtual'}</strong>{item.response.message}</p>}
+            </li>)}
+          </ul>
           {selected.state==='human' && <form className="composer" onSubmit={event => { event.preventDefault(); void command('send'); }}>
             <label className="sr-only" htmlFor="staff-message">Resposta da equipe</label>
             <input id="staff-message" required maxLength={500} value={response} onChange={event => setResponse(event.target.value)}
-              placeholder="Resposta da equipe" /><button className="primary" disabled={busy}>Responder</button>
+              placeholder="Resposta da equipe" /><Gel type="submit" icon={Send} disabled={busy}>Responder</Gel>
           </form>}
         </div>}
       </section>}

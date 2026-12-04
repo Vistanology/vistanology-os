@@ -1,13 +1,17 @@
-import { loadMetaProfile } from '../../../packages/foundation/src/omega-secrets.js';
+import { loadEnabledMetaProfile } from '../../../packages/foundation/src/omega-secrets.js';
+import { assertWhatsAppPilot } from '../../../packages/foundation/src/whatsapp-channel.js';
 import { join } from 'node:path';
 import { appConfig, connect, createAuth, localDirectory, webPushConfig, writeLocalMail } from '../../../packages/foundation/src/index.js';
 import { createServer } from './server.js';
 
 const isTest = process.env.VISTA_TEST === '1';
 const settings = appConfig(isTest);
-const metaEnabled = !isTest && process.env.VISTA_SIMULATED_ONLY !== '1' && process.env.VISTA_WHATSAPP_WEBHOOK === '1';
-const meta = metaEnabled ? await loadMetaProfile() : undefined;
+const meta = await loadEnabledMetaProfile('VISTA_WHATSAPP_WEBHOOK');
 const connection = connect(settings.DATABASE_URL);
+if (meta?.pilotRecipient) {
+  try { await assertWhatsAppPilot(connection.db,meta); }
+  catch (error) { await connection.close(); throw error; }
+}
 const auth = createAuth(connection.db, {
   origin: settings.APP_ORIGIN,
   secret: settings.BETTER_AUTH_SECRET,
@@ -17,7 +21,7 @@ const app = createServer({
   db: connection.db, auth, origin: settings.APP_ORIGIN, publicSecret: settings.BETTER_AUTH_SECRET,
   alineDemo: isTest ? process.env.VISTA_ALINE_DEMO === '1' : process.env.VISTA_SIMULATED_ONLY === '1',
   whatsApp: meta ? { appSecret:meta.appSecret, verifyToken:meta.verifyToken, dataSecret:meta.dataSecret, allowLive:true,
-    binding:{ waba:meta.waba,phone:meta.phone } } : undefined,
+    binding:{ waba:meta.waba,phone:meta.phone,recipient:meta.pilotRecipient } } : undefined,
   pushPublicKey: isTest ? undefined : webPushConfig('app')?.publicKey,
 });
 app.addHook('onClose', () => connection.close());

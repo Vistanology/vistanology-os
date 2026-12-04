@@ -61,11 +61,12 @@ type WhatsAppMessage =
   { kind: 'text'; text: string; serviceWindow: boolean }
   | { kind: 'template'; name: string; language: string; consent: boolean };
 
-export function whatsAppCloud(settings: z.infer<typeof cloudCredentials>, phone: string, http: typeof fetch) {
+export function whatsAppCloud(settings: z.infer<typeof cloudCredentials>, phone: string, http: typeof fetch, allowedRecipient?: string) {
   const { graphVersion, accessToken, templates } = cloudCredentials.parse(settings);
   const endpoint = 'https://graph.facebook.com/' + graphVersion + '/' + metaId.parse(phone) + '/messages';
   return async (to: string, message: WhatsAppMessage) => {
     const recipient = whatsappRecipient.parse(to);
+    if (allowedRecipient && recipient!==allowedRecipient) throw new CloudSendError('rejected');
     if (message.kind === 'text' && (!message.serviceWindow || !message.text.trim() || message.text.length > 4096)) {
       throw new CloudSendError('rejected');
     }

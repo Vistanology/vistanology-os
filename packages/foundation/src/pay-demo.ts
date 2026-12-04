@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
-import type { Database } from './database.js';
+import { AccessError, organizationPermissions, withOrganization } from './access.js';
+import type { Database, DatabaseCommands } from './database.js';
 import { paymentSnapshot, ProviderFailure } from './pay-provider.js';
 import type { PaymentProvider } from './pay-provider.js';
+import { auditEvents } from './schema.js';
 
 export const alineDemoSlug = 'vista-aline-demo';
 export const alineDemoAlias = 'aline-demo';
@@ -35,7 +37,18 @@ export function persistentDemoPayment(db: Database, connection: string, owner: s
   };
 }
 
-export async function simulateDemoReceipt(db: Database, intent: string) {
+export async function simulateDemoReceipt(db: DatabaseCommands, intent: string) {
   const { rows: [row] } = await db.execute(sql`select vista_private.demo_pay_receive(${intent}) as accepted`);
   return row?.accepted === true;
+}
+
+export function simulateTeamDemoReceipt(db: Database, actor: string, organization: string, intent: string, trace: string) {
+  return withOrganization(db,actor,organization,organizationPermissions.financeReceive,async (tx,clinic) => {
+    if (clinic.slug!==alineDemoSlug) throw new AccessError('unavailable');
+    if (!await simulateDemoReceipt(tx,intent)) return false;
+    await tx.insert(auditEvents).values({
+      organizationId:organization,actorId:actor,action:'clinic.payment.simulation_requested',resourceId:intent,correlationId:trace,
+    });
+    return true;
+  });
 }

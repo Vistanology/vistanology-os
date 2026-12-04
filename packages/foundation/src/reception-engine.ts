@@ -31,6 +31,7 @@ const catalog = z.object({ name: z.string(), timeZone: z.string(), services: z.a
 const context = z.object({
   session: publicToken, selected: service.optional(), day: z.iso.date().optional(), start: z.iso.datetime().optional(),
   menu: z.enum(['catalog','date','slots','identity','identity_phone','cancel','move_date','move_slots']).optional(),
+  requestedDay: z.iso.date().optional(),
   customerName: publicBookingInput.shape.name.optional(),
   options: z.string().array().max(32).optional(),
   reservation: z.object({ kind: z.enum(['hold','standard']), token: publicToken }).optional(),
@@ -72,10 +73,13 @@ function decrypt(secret: string, capability: string, value: string) {
 }
 
 const welcome = 'Olá. Sou a recepção virtual da clínica. Você pode consultar procedimentos, marcar um horário ou pedir atendimento da equipe.';
+const dateMenus = ['date','slots','move_date','move_slots'];
+
+function normalized(text: string) { return text.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase(); }
 
 function understand(action: ReceptionAction, data: Context, channel: Channel): ReceptionAction {
   if (action.kind !== 'text') return action;
-  const text = action.text.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  const text = normalized(action.text);
   if (/^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 32) return { kind: 'choice', number: Number(text) };
   if (z.iso.date().safeParse(text).success) return { kind: 'date', date: text };
   if (/^(confirmar cancelamento|sim,? cancelar)[.!]?$/.test(text)) return { kind: 'confirm_cancel' };
@@ -87,6 +91,13 @@ function understand(action: ReceptionAction, data: Context, channel: Channel): R
   if (/\b(consulta[r]? meu|meu agendamento|minha reserva|status|confirmou)\b/.test(text)) return { kind: 'status' };
   if (/\b(preco|valor|quanto custa)\b/.test(text)) return { kind: 'price' };
   if (/\b(onde|endereco|localizacao)\b/.test(text)) return { kind: 'address' };
+  if (channel==='whatsapp' && dateMenus.includes(data.menu ?? '')) {
+    const date = /^(\d{1,2})\/(\d{1,2})\/(\d{4})[.!]?$/.exec(text);
+    if (date) {
+      const iso = date[3]+'-'+date[2]?.padStart(2,'0')+'-'+date[1]?.padStart(2,'0');
+      if (z.iso.date().safeParse(iso).success) return { kind:'date',date:iso };
+    }
+  }
   if (/\b(marcar|agendar|horarios?|procedimentos?|catalogo|servicos?)\b/.test(text)) return { kind: 'catalog' };
   if (channel==='whatsapp' && data.menu==='identity_phone' && data.customerName && /^[+\d().\s-]{8,32}$/.test(action.text)) {
     const parsed = receptionAction.safeParse({ kind:'identity',name:data.customerName,phone:action.text,consent:true });
@@ -100,6 +111,16 @@ function understand(action: ReceptionAction, data: Context, channel: Channel): R
     }
   }
   return action;
+}
+
+function relativeDay(text: string, timeZone: string, now = new Date()) {
+  const phrase = normalized(text);
+  const offset = /\bdepois de amanha\b/.test(phrase) ? 2 : /\bamanha\b/.test(phrase) ? 1 : /\bhoje\b/.test(phrase) ? 0 : undefined;
+  if (offset===undefined) return undefined;
+  const clinicDay = new Intl.DateTimeFormat('sv-SE',{ timeZone,year:'numeric',month:'2-digit',day:'2-digit' }).format(now);
+  const day = new Date(clinicDay+'T00:00:00Z');
+  day.setUTCDate(day.getUTCDate()+offset);
+  return day.toISOString().slice(0,10);
 }
 
 export async function openReception(db: DatabaseTransactions, slug: string, channel: Channel, secret: string) {
@@ -206,6 +227,7 @@ async function act(tx: Transaction, slug: string, chat: Chat, data: Context, act
     delete data.customerName;
     delete data.start;
     delete data.day;
+    delete data.requestedDay;
     data.menu = 'catalog';
     data.options = available.map(s => s.serviceId + ':' + s.professionalId);
     return say('Escolha um procedimento e um profissional.', 'waiting_customer',
@@ -236,22 +258,28 @@ async function act(tx: Transaction, slug: string, chat: Chat, data: Context, act
     data.selected = matches;
     if (matches.bookingMode === 'staff_review') return say('A equipe precisa revisar este procedimento antes de agendar.', 'waiting_professional');
     data.menu = 'date';
+    if (data.requestedDay) {
+      const date = data.requestedDay;
+      delete data.requestedDay;
+      return offerSlots(date,matches);
+    }
     return say('Informe a data desejada.', 'waiting_customer', undefined, 'date');
   }
-  if (action.kind === 'date' && data.selected && ['date','slots','move_date','move_slots'].includes(data.menu ?? '')) {
+  async function offerSlots(date: string, selected: z.infer<typeof service>) {
     const moving = data.menu === 'move_date' || data.menu === 'move_slots';
     const options = moving && data.reservation?.kind === 'standard'
-      ? await slotsForManagedReservation(tx, data.reservation.token, action.date)
-      : await slotsForPublic(tx, slug, { day: action.date, ...data.selected });
+      ? await slotsForManagedReservation(tx, data.reservation.token, date)
+      : await slotsForPublic(tx, slug, { day:date, ...selected });
     const { timeZone } = catalog.parse(await catalogForPublic(tx, slug));
     const formatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone });
-    data.day = action.date;
+    data.day = date;
     data.options = options.slice(0,32).map(s => s.startsAt.toISOString());
     data.menu = moving ? 'move_slots' : 'slots';
     return data.options.length
       ? say('Escolha um horário disponível.', 'waiting_customer', options.slice(0,32).map(s => formatter.format(s.startsAt)))
       : say('Sem horários disponíveis nesta data. Informe outra data.', 'waiting_customer', undefined, 'date');
   }
+  if (action.kind === 'date' && data.selected && dateMenus.includes(data.menu ?? '')) return offerSlots(action.date,data.selected);
   if (action.kind === 'choice' && (data.menu === 'slots' || data.menu === 'move_slots') && data.day) {
     const choice = data.options?.[action.number - 1];
     if (!choice) return say('Escolha um dos horários da lista.');
@@ -295,6 +323,11 @@ async function act(tx: Transaction, slug: string, chat: Chat, data: Context, act
     delete data.menu;
     return say(result.status === 'confirmed' ? 'Seu horário está confirmado.' : 'Sua solicitação aguarda a clínica.', 'automated');
   }
+  if (action.kind==='text' && chat.channel==='whatsapp' && /^(oi|ola|bom dia|boa tarde|boa noite)\b/.test(normalized(action.text))) return say(welcome);
+  if (chat.channel==='whatsapp' && dateMenus.includes(data.menu ?? '')) {
+    return say('Qual dia funciona para você? Posso buscar horários para amanhã ou para uma data que você indicar.',
+      'waiting_customer',undefined,'date');
+  }
   return say('Posso consultar procedimentos, verificar sua reserva ou chamar a equipe. Use as opções da conversa.');
 }
 
@@ -318,7 +351,17 @@ export async function receptionTurn(db: DatabaseTransactions, slug: string, toke
     let savedData = structuredClone(data);
     try {
       result = await tx.transaction(async inner => {
-        const outcome = await act(inner, slug, chat, savedData, instruction, request);
+        let next = instruction;
+        let requestedDay: string|undefined;
+        if (channel==='whatsapp' && action.kind==='text' && (instruction.kind==='text' || instruction.kind==='catalog') &&
+          (instruction.kind==='catalog' || dateMenus.includes(data.menu ?? '')) &&
+          /\b(hoje|amanha)\b/.test(normalized(action.text))) {
+          const available = catalog.parse(await catalogForPublic(inner,slug));
+          requestedDay = relativeDay(action.text,available.timeZone);
+          if (requestedDay && data.selected && dateMenus.includes(data.menu ?? '')) next = { kind:'date',date:requestedDay };
+        }
+        const outcome = await act(inner, slug, chat, savedData, next, request);
+        if (requestedDay && next.kind==='catalog' && savedData.menu==='catalog') savedData.requestedDay = requestedDay;
         if (savedData.reservation && savedData.reservation.token!==data.reservation?.token) {
           const booking = savedData.reservation.kind==='hold' ? holdTokenHash(savedData.reservation.token)
             : createHash('sha256').update(savedData.reservation.token).digest('hex');

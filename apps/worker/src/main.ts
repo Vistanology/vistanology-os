@@ -2,16 +2,20 @@ import { setTimeout } from 'node:timers/promises';
 import { cleanupCommunication, cleanupPush, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, expireSchedulingHolds, expireSchedulingSessions, processEvent, processMonthlyReport, webPushWorkerConfig } from '../../../packages/foundation/src/index.js';
 
 import { notifyReceptionBooking } from '../../../packages/foundation/src/reception-handoff.js';
-import { processWhatsAppJob } from '../../../packages/foundation/src/whatsapp-channel.js';
+import { assertWhatsAppPilot, processWhatsAppJob } from '../../../packages/foundation/src/whatsapp-channel.js';
 import { CloudSendError, whatsAppCloud } from '../../../packages/foundation/src/whatsapp-cloud.js';
-import { loadMetaProfile } from '../../../packages/foundation/src/omega-secrets.js';
+import { loadEnabledMetaProfile } from '../../../packages/foundation/src/omega-secrets.js';
 import { sendStaffPush } from './push.js';
 
 const isTest = process.env.VISTA_TEST === '1';
+const meta = await loadEnabledMetaProfile('VISTA_WHATSAPP_NETWORK');
 const connection = connect(databaseConfig('worker', isTest));
 const push = isTest || process.env.VISTA_SIMULATED_ONLY === '1' ? undefined : webPushWorkerConfig();
-const metaEnabled = !isTest && process.env.VISTA_SIMULATED_ONLY !== '1' && process.env.VISTA_WHATSAPP_NETWORK === '1';
-const meta = metaEnabled ? await loadMetaProfile() : undefined;
+const pilot = meta?.pilotRecipient ? { ...meta,pilotRecipient:meta.pilotRecipient } : undefined;
+if (pilot) {
+  try { await assertWhatsAppPilot(connection.db,pilot); }
+  catch (error) { await connection.close(); throw error; }
+}
 let running = true;
 let nextCleanup = 0;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -42,8 +46,8 @@ try {
       const bookingNotice = await notifyReceptionBooking(connection.db);
       const whatsapp = meta ? await processWhatsAppJob(connection.db, meta.dataSecret, job => {
         if (job.credentialRef!==meta.credentialRef || job.phone!==meta.phone) throw new CloudSendError('rejected');
-        return whatsAppCloud(meta, job.phone, fetch);
-      }, true) : 'idle';
+        return whatsAppCloud(meta, job.phone, fetch,pilot?.pilotRecipient);
+      }, true,pilot) : 'idle';
       if (result === 'idle' && distributed === -1 && !sent && whatsapp === 'idle' && !bookingNotice) await setTimeout(750);
       if (result === 'failed') console.error('Um evento atingiu o estado de falha permanente.');
     } catch {

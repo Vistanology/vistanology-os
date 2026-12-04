@@ -27,6 +27,7 @@
     "dev:asaas-webhook-proxy": "tsx scripts/asaas-sandbox-webhook-proxy.ts",
     "dev:meta-webhook-proxy": "tsx scripts/meta-webhook-proxy.ts",
     "meta:probe": "tsx scripts/meta-probe.ts",
+    "meta:bind-pilot": "tsx scripts/meta-bind-pilot.ts",
     "dev:pay": "tsx apps/worker/src/pay-main.ts",
     "dev:web": "npm run dev --workspace @vistanology/web",
     "dev:local": "node scripts/dev-local.mjs",

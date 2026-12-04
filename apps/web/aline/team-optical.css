@@ -1,0 +1,95 @@
+/* Optical materials from the institutional reference, scoped to the Aline workspace. */
+.aline-workspace {
+  --nexus-glass: rgba(253, 254, 255, .86);
+  --nexus-edge: #b9cee6;
+  --nexus-shadow: 0 16px 34px -22px #254c7f9c, 0 1px 0 #fff inset;
+}
+.aline-workspace .team-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .25rem 1.1rem;
+  padding: .55rem .2rem .85rem;
+}
+.aline-workspace .team-header h1 { margin-bottom: 0; }
+.aline-workspace .team-establishment { padding-block: .4rem; font-weight: 600; }
+.aline-workspace .team-navigation,
+.aline-workspace .team-content .panel {
+  background: linear-gradient(156deg, #fff, var(--nexus-glass) 60%, #edf6ffed);
+  border-color: var(--nexus-edge);
+  box-shadow: var(--nexus-shadow);
+}
+.aline-workspace .team-navigation { padding: .65rem; }
+.aline-workspace .team-navigation button {
+  border-radius: .8rem;
+  min-height: 2.9rem;
+  color: #27435d;
+  padding-block: .35rem;
+}
+.aline-workspace .team-navigation button[aria-current] {
+  background: linear-gradient(#f6fcff 0%, #e8f4ff 46%, #d8eafe 48%, #e6f3ff 100%);
+  border-color: #96bde5;
+  box-shadow: inset 0 1px #fff, 0 4px 12px -8px #274e82;
+}
+.aline-workspace .h-aqua { --h1:#a5e8ff; --h2:#0ea5e9; }
+.aline-workspace .h-blue { --h1:#bcd3ff; --h2:#2563eb; }
+.aline-workspace .h-cyan { --h1:#b5f1fb; --h2:#06b6d4; }
+.aline-workspace .h-teal { --h1:#b3f0e4; --h2:#14b8a6; }
+.aline-workspace .h-green { --h1:#c0f5d6; --h2:#10b981; }
+.aline-workspace .h-amber { --h1:#ffe9b3; --h2:#f59e0b; }
+.aline-workspace .h-violet { --h1:#e4d9ff; --h2:#8b5cf6; }
+.aline-workspace .h-slate { --h1:#dbe9f2; --h2:#64748b; }
+.aline-workspace .orb {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--os,40px); height: var(--os,40px); border-radius: 50%; color: #153953; flex: none; overflow: hidden;
+  background: radial-gradient(circle at 32% 26%,var(--h1),var(--h2) 88%);
+  box-shadow: inset 0 -4px 8px #00284638, inset 0 2px 3px #fffb, 0 6px 14px -6px var(--h2);
+}
+.aline-workspace .orb::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 5%; height: 42%; border-radius: 50%;
+  background: linear-gradient(#fffe,#ffffff0d);
+}
+.aline-workspace .orb svg { position: relative; }
+.aline-workspace .gel {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  overflow: hidden; border-radius: 999px; border-color: #5b9fc1; font-weight: 750; color: #153851;
+  background: linear-gradient(180deg,#c1ecff 0%,#85d6f8 46%,#62bce9 54%,#9fddf7 100%);
+  box-shadow: inset 0 1px #fffd, inset 0 -7px 12px #fff4, 0 10px 20px -12px #0a78b4bf;
+}
+.aline-workspace .gel::before {
+  content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; top: 2px; height: 43%; border-radius: 999px;
+  pointer-events: none; background: linear-gradient(#fff9,#fff0);
+}
+.aline-workspace .gel.ghost { background: linear-gradient(#fff,#e1edf9); border-color: var(--nexus-edge); }
+.aline-workspace .gel:hover { filter: brightness(1.06) saturate(1.05); }
+.aline-workspace .team-week-nav { display: flex; align-items: end; gap: .45rem; }
+.aline-workspace .team-week section {
+  border: 1px solid var(--nexus-edge); border-radius: .75rem; background: linear-gradient(#f9fcff,#edf6ff);
+  overflow-wrap: anywhere;
+}
+.aline-workspace .team-week section[data-today=true] { border-color: #5eabd6; background: #e0f2ff; }
+.aline-workspace .team-inbox .team-dialogue {
+  padding: .65rem; background: #edf5fbc9; border: 1px solid #c7d9e7; border-radius: .85rem; gap: .55rem;
+}
+.aline-workspace .team-dialogue li {
+  display: grid; justify-items: start; gap: .14rem; padding: .2rem; background: none; border: 0;
+}
+.aline-workspace .team-dialogue li[data-staff=true] { justify-items: end; }
+.aline-workspace .team-dialogue li > span { font-size: .86rem; }
+.aline-workspace .team-dialogue li > p {
+  max-width: min(92%,52ch); padding: .55rem .75rem; border: 1px solid #c6d9eb; border-radius: .22rem .8rem .8rem .8rem;
+  box-shadow: 0 5px 12px -11px #244a78; background: #fff;
+}
+.aline-workspace .team-dialogue li[data-staff=true] > p {
+  background: #e2f4ee; border-color: #abd1c3; border-radius: .8rem .22rem .8rem .8rem;
+}
+.aline-workspace .team-dialogue p strong { display: block; margin-bottom: .1rem; }
+@media (min-width: 1380px) {
+  .aline-workspace .team-week { grid-template-columns: repeat(7,minmax(0,1fr)); }
+}
+@media (max-width: 430px) {
+  .aline-workspace .team-navigation button { gap: .35rem; padding-inline: .4rem; font-size: .94rem; }
+  .aline-workspace .team-header { align-items: start; }
+  .aline-workspace .team-establishment { padding-block: 0; }
+}

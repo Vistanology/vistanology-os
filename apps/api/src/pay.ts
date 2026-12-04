@@ -7,13 +7,14 @@ import {
 } from '../../../packages/foundation/src/pay.js';
 import { acceptCheckoutEvent, checkoutNotification, checkoutWebhookToken } from '../../../packages/foundation/src/pay-checkout.js';
 import { commandExternalRefund, confirmManualPix, externalRefund, manualReceipt } from '../../../packages/foundation/src/pay-manual.js';
+import { simulateTeamDemoReceipt } from '../../../packages/foundation/src/pay-demo.js';
 import { clinicScope } from './guards.js';
 
 const connectionParams = z.object({ connection: z.uuid() });
 const intentParams = z.object({ intentId: z.uuid() });
 const webhookToken = z.string().min(32).max(255).regex(/^[^\s]+$/);
 
-export function registerPay(app: FastifyInstance, db: Database, auth: Auth, origin: string, secret: string) {
+export function registerPay(app: FastifyInstance, db: Database, auth: Auth, origin: string, secret: string, alineDemo = false) {
   const publicHandler = (create: boolean) => async (req: FastifyRequest, reply: FastifyReply) => {
     if (req.headers.origin !== origin) return reply.code(403).send({ message: 'Origem inválida.' });
     if (!await limitPublicBooking(db, secret, req.ip, create ? 'write' : 'read')) {
@@ -76,6 +77,17 @@ export function registerPay(app: FastifyInstance, db: Database, auth: Auth, orig
     const params = intentParams.safeParse(req.params);
     if (!params.success) return reply.code(404).send({ message: 'Intenção indisponível.' });
     return paymentDetails(db, scope.actorId, scope.organizationId, params.data.intentId);
+  });
+
+  if (alineDemo) app.post(base+'/intents/:intentId/simulate-receipt',async (req,reply) => {
+    const scope = await clinicScope(auth,origin,req,reply);
+    if (!scope) return;
+    const params = intentParams.safeParse(req.params);
+    if (!params.success) return reply.code(404).send({ message:'Intenção indisponível.' });
+    if (!await simulateTeamDemoReceipt(db,scope.actorId,scope.organizationId,params.data.intentId,req.id)) {
+      return reply.code(409).send({ message:'A cobrança simulada ainda não está disponível.' });
+    }
+    return reply.code(202).send({ accepted:true });
   });
 
   app.post(base + '/intents/:intentId/manual-receipt', async (req, reply) => {
