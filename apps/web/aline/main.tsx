@@ -156,6 +156,9 @@ function Reception() {
         {conversation && <div className="controls">
           {payment?.checkout && remaining>0 && <a className="primary external" href={payment.checkout.url}
             target="_blank" rel="noreferrer">Abrir checkout</a>}
+          {payment?.manualPix && remaining>0 && <div className="pix">
+            <strong>Pix com conferência da equipe</strong><span>{payment.manualPix}</span>
+          </div>}
           {payment?.pix && remaining>0 && <div className="pix">
             <strong>{payment.environment==='local' ? 'Pix simulado' : 'Pix do sinal'}</strong>
             {payment.environment!=='local' && <img alt="QR Code Pix do sinal" width="160" height="160"

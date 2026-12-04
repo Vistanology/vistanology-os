@@ -9,7 +9,7 @@ import {
   bookPublic, cancelPublicReservation, catalogForPublic, movePublicReservation, publicBookingInput, publicToken,
   slotsForManagedReservation, slotsForPublic, viewPublicReservation,
 } from './public-booking.js';
-import { changeSchedulingHold, createSchedulingHold, newSchedulingSession, schedulingHold } from './scheduling.js';
+import { changeSchedulingHold, createSchedulingHold, holdTokenHash, newSchedulingSession, schedulingHold } from './scheduling.js';
 
 export const receptionState = z.enum(['automated','waiting_customer','waiting_payment','waiting_professional','human','resolved']);
 export const receptionAction = z.discriminatedUnion('kind', [
@@ -292,7 +292,17 @@ export async function receptionTurn(db: DatabaseTransactions, slug: string, toke
     let result: Awaited<ReturnType<typeof act>>;
     let savedData = structuredClone(data);
     try {
-      result = await tx.transaction(inner => act(inner, slug, chat, savedData, instruction, request));
+      result = await tx.transaction(async inner => {
+        const outcome = await act(inner, slug, chat, savedData, instruction, request);
+        if (savedData.reservation && savedData.reservation.token!==data.reservation?.token) {
+          const booking = savedData.reservation.kind==='hold' ? holdTokenHash(savedData.reservation.token)
+            : createHash('sha256').update(savedData.reservation.token).digest('hex');
+          const { rows:[row] } = await inner.execute(sql`select vista_private.reception_link_booking(
+            ${chat.id},${capability},${booking}) as linked`);
+          if (row?.linked!==true) throw new Error('A associação da reserva à conversa falhou.');
+        }
+        return outcome;
+      });
     } catch (error) {
       savedData = data;
       if (!(error instanceof AccessError || error instanceof ClinicConflict)) throw error;

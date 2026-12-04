@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import type { Database, DatabaseCommands } from './database.js';
 import { monetaryCents, paymentEvent, pixInstructions } from './pay-provider.js';
+import { paymentCapabilities } from './pay-infinitepay.js';
 import { publicCheckout } from './pay-checkout.js';
 import { publicToken } from './public-booking.js';
 import { holdTokenHash, schedulingSessionHash } from './scheduling.js';
@@ -23,14 +24,15 @@ const publicIntent = z.object({
   application: z.enum(['unapplied','scheduled','review']), amountCents: monetaryCents,
   currency: z.literal('BRL'), environment: z.enum(['local','sandbox','production']), holdDeadline: z.coerce.date(),
   reservationState: z.enum(['pending','confirmed','expired','cancelled']), pix: pixInstructions.nullable(),
-  provider: z.enum(['simulated','asaas','infinitepay','manual_pix']), checkout: publicCheckout.nullable(),
+  provider: z.enum(['simulated','asaas','infinitepay','manual_pix']), checkout: publicCheckout.nullable(), manualPix: z.string().min(8).max(140).nullable(),
 });
 
 export async function publicPayment(db: DatabaseCommands, token: string, session: string, create: boolean, trace: string) {
   const { rows: [row] } = await db.execute(sql`select vista_private.pay_public_intent(
     ${holdTokenHash(token)}, ${schedulingSessionHash(session)}, ${create}, ${trace}) as payment`);
   if (!row?.payment) throw new AccessError('unavailable');
-  return publicIntent.parse(row.payment);
+  const payment = publicIntent.parse(row.payment);
+  return { ...payment, presentation: paymentCapabilities[payment.provider].presentation };
 }
 
 export async function acceptPaymentEvent(db: Database, connection: string, token: string, event: z.infer<typeof paymentEvent>) {
@@ -51,7 +53,8 @@ export function listPayments(db: Database, actor: string, organization: string, 
 
 export function paymentDetails(db: Database, actor: string, organization: string, intent: string) {
   return withOrganization(db, actor, organization, organizationPermissions.financeRead, async tx => {
-    const { rows: [row] } = await tx.execute(sql`select vista_private.pay_detail(${organization},${intent}) as detail`);
+    const { rows: [row] } = await tx.execute(sql`select vista_private.pay_detail(${organization},${intent})
+      || vista_private.pay_reconciliation_detail(${organization},${intent}) as detail`);
     if (!row?.detail) throw new AccessError('unavailable');
     return row.detail;
   });

@@ -7,7 +7,7 @@ import { runMigrations } from '../packages/foundation/src/migration.js';
 import { acceptPaymentEvent } from '../packages/foundation/src/pay.js';
 import { SimulatedPixProvider } from '../packages/foundation/src/pay-simulator.js';
 import { processPayJob } from '../packages/foundation/src/pay-worker.js';
-import { changeHandoff, readHandoff } from '../packages/foundation/src/reception-handoff.js';
+import { changeHandoff, notifyReceptionBooking, readHandoff } from '../packages/foundation/src/reception-handoff.js';
 import { whatsAppCloud } from '../packages/foundation/src/whatsapp-cloud.js';
 import { processWhatsAppJob } from '../packages/foundation/src/whatsapp-channel.js';
 import { openReception, readReception, receptionTurn } from '../packages/foundation/src/reception-engine.js';
@@ -94,6 +94,8 @@ it('orquestra catálogo, horários, pré-reserva e Vista Pay sem acreditar em te
   await r.receive(charge);
   await r.process();
   expect(await r.view()).toMatchObject({ reservation: { status: 'confirmed' }, payment: { state: 'received' } });
+  expect(await notifyReceptionBooking(worker.db)).toBe(true);
+  expect((await r.view()).messages).toEqual(expect.arrayContaining([expect.objectContaining({ message:'Seu horário foi confirmado.' })]));
   expect(await r.turn({ kind: 'text', text: 'Meu agendamento?' })).toMatchObject({ message: 'Seu horário está confirmado.' });
   const history = (await admin.db.execute<{ count: number }>(sql`select count(*)::int as count from reception_conversation_message
     where conversation_id=${r.chat.id} and message_key=${key}`)).rows[0];

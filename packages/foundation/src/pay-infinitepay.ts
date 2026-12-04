@@ -30,6 +30,7 @@ export type CheckoutCapture = z.infer<typeof capture>;
 export const paymentCapabilities = {
   simulated: { presentation: 'pix', expiration: 'hold', cancellation: 'api', refund: 'api', webhook: 'simulated', environments: ['local'] },
   asaas: { presentation: 'pix', expiration: 'hold', cancellation: 'api', refund: 'api', webhook: 'token', environments: ['sandbox'] },
+  manual_pix: { presentation: 'manual_pix', expiration: 'hold', cancellation: 'none', refund: 'external', webhook: 'none', environments: ['local'] },
   infinitepay: { presentation: 'hosted_checkout', expiration: 'link_deadline', cancellation: 'none', refund: 'external',
     webhook: 'unsigned', environments: ['local', 'production'], officialSandbox: false },
 } as const;

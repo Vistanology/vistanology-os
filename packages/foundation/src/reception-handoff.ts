@@ -44,3 +44,8 @@ export function queueHandoffTemplate(db: Database, actor: string, organization: 
     return { queued: true };
   });
 }
+
+export async function notifyReceptionBooking(db: Database) {
+  const { rows:[row] } = await db.execute(sql`select vista_private.reception_notify_booking() as processed`);
+  return row?.processed===true;
+}

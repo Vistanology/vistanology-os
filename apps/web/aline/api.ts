@@ -11,7 +11,7 @@ export type Conversation = { id: string; token: string; state: string; message: 
 export type BookingView = { status: string; startsAt: string; timeZone?: string };
 export type Payment = {
   id: string; provider: string; environment: string; state: string; amountCents: number; holdDeadline: string;
-  checkout: { url: string; expiresAt: string } | null; pix: { copyPaste: string; imageBase64: string; expiresAt: string } | null;
+  manualPix: string | null; checkout: { url: string; expiresAt: string } | null; pix: { copyPaste: string; imageBase64: string; expiresAt: string } | null;
 };
 export type ConversationView = {
   id: string; state: string; reservation: BookingView | null; payment: Payment | null; messages: Message[]; serverTime: string;

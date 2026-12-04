@@ -1,0 +1,11 @@
+{
+  "lot": "G",
+  "classification": "jornada-integrada-local",
+  "focusedEdge": {
+    "desktop": 1,
+    "mobile": 1
+  },
+  "worker": "persisted-financial-and-reception-notice",
+  "financialCancellation": "review-with-receipt-preserved",
+  "next": "H"
+}

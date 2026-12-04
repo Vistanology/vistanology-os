@@ -15,7 +15,12 @@ const worker = connect(payDatabaseConfig(true));
 test.beforeAll(async () => {
   await execFile(process.execPath,['--import','tsx','scripts/seed-aline-demo.ts','--test'],{ windowsHide:true });
 });
-test.afterAll(async () => { await Promise.all([admin.close(),worker.close()]); });
+test.afterAll(async () => {
+  try {
+    await admin.db.execute(sql`update pay_job set completed_at=clock_timestamp() where completed_at is null
+      and organization_id=(select id from organization where slug=${alineDemoSlug})`);
+  } finally { await Promise.all([admin.close(),worker.close()]); }
+});
 
 test('agenda, simula sinal, confere ledger e atende pelo painel da equipe', async ({ page, context }) => {
   const name = 'Pessoa Aline ' + randomUUID().slice(0,8);
@@ -80,4 +85,9 @@ test('agenda, simula sinal, confere ledger e atende pelo painel da equipe', asyn
   await visit.getByRole('button',{ name:'Cancelar horário' }).click();
   await expect(team.getByText('Cancelamento registrado.')).toBeVisible();
   await expect(visit).toContainText('Cancelado');
+  const { rows:[credit] } = await admin.db.execute<{ receipts:number; refunds:number; state:string }>(sql`
+    select i.state,count(*) filter(where l.kind='receipt')::int as receipts,count(*) filter(where l.kind='refund')::int as refunds
+    from pay_intent i join appointment ap on ap.id=i.appointment_id join patient p on p.id=ap.patient_id
+    join pay_ledger l on l.intent_id=i.id where p.name=${name} group by i.state`);
+  expect(credit).toEqual({ receipts:1,refunds:0,state:'review' });
 });

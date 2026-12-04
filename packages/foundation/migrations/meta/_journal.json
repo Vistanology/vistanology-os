@@ -512,6 +512,27 @@
       "version": "7",
       "when": 1798300000000,
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "tag": "0073_vista_reception_booking_notices",
+      "version": "7",
+      "when": 1798400000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "tag": "0074_vista_manual_pix_presentation",
+      "version": "7",
+      "when": 1798500000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "tag": "0075_vista_checkout_environment_and_details",
+      "version": "7",
+      "when": 1798600000000,
+      "breakpoints": true
     }
   ]
 }

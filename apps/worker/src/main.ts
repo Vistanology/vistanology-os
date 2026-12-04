@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { setTimeout } from 'node:timers/promises';
 import { cleanupCommunication, cleanupPush, clearExpiredPatientImports, connect, databaseConfig, distributeWaitlist, expirePublicReservations, expireSchedulingHolds, expireSchedulingSessions, processEvent, processMonthlyReport, localDirectory, webPushWorkerConfig } from '../../../packages/foundation/src/index.js';
 
+import { notifyReceptionBooking } from '../../../packages/foundation/src/reception-handoff.js';
 import { processWhatsAppJob } from '../../../packages/foundation/src/whatsapp-channel.js';
 import { cloudCredentials, CloudSendError, whatsAppCloud } from '../../../packages/foundation/src/whatsapp-cloud.js';
 import { sendStaffPush } from './push.js';
@@ -41,12 +42,13 @@ try {
       const distributed = await distributeWaitlist(connection.db);
       const result = await processEvent(connection.db);
       const sent = push ? await sendStaffPush(connection.db, push) : false;
+      const bookingNotice = await notifyReceptionBooking(connection.db);
       const whatsapp = meta ? await processWhatsAppJob(connection.db, meta.dataSecret, job => {
         const settings = meta.providers[job.credentialRef];
         if (!settings) throw new CloudSendError('rejected');
         return whatsAppCloud(settings, job.phone, fetch);
       }, true) : 'idle';
-      if (result === 'idle' && distributed === -1 && !sent && whatsapp === 'idle') await setTimeout(750);
+      if (result === 'idle' && distributed === -1 && !sent && whatsapp === 'idle' && !bookingNotice) await setTimeout(750);
       if (result === 'failed') console.error('Um evento atingiu o estado de falha permanente.');
     } catch {
       console.error('Falha no processamento da fila. Nova tentativa em cinco segundos.');
