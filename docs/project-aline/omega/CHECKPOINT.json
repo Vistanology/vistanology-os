@@ -1,0 +1,73 @@
+{
+  "project": "Project Infinity — Omega",
+  "date": "2026-12-04",
+  "baseline": "ee2951c",
+  "branch": "codex/project-infinity-omega",
+  "implementation": [
+    "e529c01",
+    "b54edfe",
+    "c1d9c78"
+  ],
+  "classification": "demonstracao-local-verificada-com-homologacoes-externas-pendentes",
+  "lots": {
+    "OMEGA-00": "checkpoint recuperado",
+    "OMEGA-01": "DPAPI, ACL, leitura Node e rotação simulada de perfil",
+    "OMEGA-02": "diagnóstico Graph read-only testado com transporte simulado",
+    "OMEGA-03": "gateway Meta assinado e limitado testado em loopback",
+    "OMEGA-04": "ordem de homologação InfinitePay documentada, execução aguarda autorização",
+    "OMEGA-05": "WhatsApp local simulado, teste externo aguarda rotação e ativos Meta de teste",
+    "OMEGA-06": "identificação natural em duas mensagens e formulário Web",
+    "OMEGA-07": "jornada guiada Web local",
+    "OMEGA-08": "painel e caixa de recepção local",
+    "OMEGA-09": "agenda dia, semana, lista e central de prontidão",
+    "OMEGA-10": "segurança, desempenho e acessibilidade automatizada verificados",
+    "OMEGA-11": "ícone e minutas locais verificados, aprovação e publicação pendentes",
+    "OMEGA-12": "regressão completa e verificações focadas",
+    "OMEGA-13": "demonstração local, manual e evidências"
+  },
+  "verified": {
+    "integration": 86,
+    "edge": {
+      "desktop": 22,
+      "mobile": 22
+    },
+    "pwa": 3,
+    "metaFocused": 4,
+    "migrations": 79,
+    "forceRls": 86,
+    "legacyAppointments": 222,
+    "legacyPreserved": true,
+    "auditAlerts": 0,
+    "priorTrackedCapturesRestored": 98,
+    "priorUntrackedEvidencePreserved": 176,
+    "widths": [
+      320,
+      360,
+      375,
+      390,
+      414,
+      430,
+      768,
+      1024,
+      1440,
+      1920
+    ],
+    "axe": {
+      "publicIdentity": 0,
+      "staffInbox": 0
+    }
+  },
+  "demo": {
+    "public": "http://127.0.0.1:5173/aline/",
+    "staff": "http://127.0.0.1:5173/aline/?equipe=1",
+    "staffAccount": "aline-equipe@vista-demo.test"
+  },
+  "external": {
+    "meta": "aguarda credenciais substitutas, callback HTTPS e destinatário de teste autorizado",
+    "infinitePay": "checkout, pagamento e estorno aguardam titularidade e autorização",
+    "asaas": "validação Sandbox parcial histórica, aguarda credencial substituta para continuar"
+  },
+  "production": "pendente",
+  "visualAcceptance": "aguarda fundador",
+  "physicalDevice": "pendente"
+}

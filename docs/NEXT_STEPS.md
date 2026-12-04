@@ -1,3 +1,7 @@
+# Próxima tarefa — Project Infinity Omega
+
+Rotacionar as credenciais expostas da Meta e executar a sonda em modo de leitura com o novo token. Confirmar vínculo da conta e do número de teste. Autorizações do callback HTTPS, destinatário Meta e operação InfinitePay são independentes. A revisão local está no [guia do fundador](project-aline/omega/FOUNDER_GUIDE.md).
+
 # Próxima tarefa — Project Infinity
 
 Confirmar a titularidade da conta de homologação e obter a autorização específica de um único checkout de R$ 1,00, com endpoint HTTPS isolado aprovado. O [pedido de autorização](project-aline/infinity/INFINITEPAY_HOMOLOGATION.md) detalha a operação. O [manual da Meta](project-aline/infinity/WHATSAPP_SETUP.md) orienta a criação de um app e número de teste.

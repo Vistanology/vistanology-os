@@ -1,5 +1,7 @@
 # Roadmap e proposta da Phase 01
 
+O [checkpoint Omega](omega/CHECKPOINT.json) acompanha as próximas entregas locais de agenda, recepção e homologação oficial. A ordem comercial permanece InfinitePay para Aline, alternativas por organização e Asaas Sandbox na trilha de referência.
+
 ## Etapas e critérios de passagem
 
 | Fase | Escopo | Critério de passagem |

@@ -1,0 +1,39 @@
+{
+  "legacy": {
+    "count": 222,
+    "preserved": true,
+    "digest": "46ede63c242f4826753ff218a11d452b33c15b029a947d81f55facb0417ecf38"
+  },
+  "current": {
+    "appointments": 234,
+    "migrations": 79,
+    "force_rls": 86,
+    "checkout_worker": true,
+    "app_checkout_write_blocked": true,
+    "app_chat_raw_blocked": true,
+    "channel_worker": true,
+    "channel_raw_blocked": true,
+    "finance_cannot_apply_directly": true,
+    "app_confirm_blocked": true,
+    "gist_overlap": true
+  },
+  "restored": {
+    "Restored": 98,
+    "PriorTrackedDiff": 0
+  },
+  "restoration": {
+    "backupSha256": "014CA617812A4D7EFB0290CA8D913CB5DC8E45B80128095A234B31766B47C031",
+    "forcedRls": 86,
+    "migrations": 79,
+    "scope": "local"
+  },
+  "secretPatternScan": {
+    "files": 1373,
+    "matches": 0,
+    "embeddedLegacyImagesExcluded": true
+  },
+  "historicalUntrackedEvidence": {
+    "count": 176,
+    "sha256": "9F8B18941EB2F58128F2003CE061DDC7F7B1C9A601E5C41B3EF6E34BB8D2AE3D"
+  }
+}

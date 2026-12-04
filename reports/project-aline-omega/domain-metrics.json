@@ -1,0 +1,63 @@
+{
+  "test": "Fastify inject com PostgreSQL local e provedor simulado",
+  "units": "ms",
+  "measurements": {
+    "abrir_conversa": [
+      106.15
+    ],
+    "catalogo_10": [
+      13.78,
+      12.89,
+      13.54,
+      13.11,
+      14.26,
+      2.43,
+      2.54,
+      2.34,
+      1.77,
+      2.03
+    ],
+    "horarios_10": [
+      21.99,
+      5.99,
+      6.39,
+      4.55,
+      4.75,
+      5.71,
+      2.85,
+      2.42,
+      2.54,
+      2.63
+    ],
+    "mensagem_catalogo": [
+      17.29
+    ],
+    "pre_reserva_e_intencao": [
+      58.81
+    ],
+    "worker_emissao": [
+      74.29
+    ],
+    "worker_qr": [
+      6.54
+    ],
+    "inbox_financeira": [
+      14.91
+    ],
+    "worker_recebimento": [
+      44.99
+    ],
+    "worker_aviso": [
+      55.22
+    ],
+    "projecao_status": [
+      5.52
+    ]
+  },
+  "reservation": "confirmed",
+  "messages": 6,
+  "approximateProcessRssMiB": {
+    "before": 201,
+    "after": 204
+  }
+}

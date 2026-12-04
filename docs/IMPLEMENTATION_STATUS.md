@@ -1,3 +1,5 @@
+> Project Aline 001. A trilha Infinity Omega verificou a demonstração local de agenda, sinal e recepção. A homologação externa da Meta e da InfinitePay está pendente. Consulte o [checkpoint Omega](project-aline/omega/CHECKPOINT.json).
+
 > Ajuste autorizado de frontend. A primeira integração do HTML Optical cobre a Central e o dashboard com os controles de navegação e aparência. Consulte a [galeria comparativa](../reports/aurora-optical/index.html). O aceite visual do fundador antecede a propagação para outros módulos.
 
 > Ajuste autorizado de frontend. Laboratório Aero e arte da Central implementados como experiência de aparência local. O aceite do produto permanece sob avaliação pessoal.

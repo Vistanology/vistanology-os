@@ -1,3 +1,7 @@
+# Handoff — Project Infinity Omega
+
+A Omega está na branch `codex/project-infinity-omega`. A [visão executiva](project-aline/omega/EXECUTIVE_SUMMARY.md) e o [checkpoint](project-aline/omega/CHECKPOINT.json) registram a jornada local, o vínculo Meta protegido e as validações. Próximo passo externo é o [diagnóstico Meta](project-aline/omega/META_SETUP.md) com credenciais substitutas. A autorização de checkout InfinitePay permanece separada.
+
 # Handoff — Project Infinity
 
 A [consulta InfinitePay sem movimentação](project-aline/infinity/INFINITEPAY_HOMOLOGATION.md) retornou HTTP 200 para referências sintéticas. A homologação real aguarda titularidade e autorização por operação. O [checkpoint Infinity](project-aline/infinity/CHECKPOINT.json) registra o gate por intenção, o proxy restrito, a central de integrações, a Meta com transporte simulado e a regressão local.

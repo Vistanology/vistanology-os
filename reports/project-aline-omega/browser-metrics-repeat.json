@@ -1,0 +1,136 @@
+{
+  "browser": "Microsoft Edge em loopback",
+  "device": "iPhone 14 emulado",
+  "date": "2026-12-04T22:09:43.411Z",
+  "viewportRuns": [
+    {
+      "width": 320,
+      "timing": {
+        "lcp": 428,
+        "cls": 0.005623728654735967,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 360,
+      "timing": {
+        "lcp": 144,
+        "cls": 0.0015329460482833943,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 375,
+      "timing": {
+        "lcp": 148,
+        "cls": 0.0015331072696031089,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 390,
+      "timing": {
+        "lcp": 148,
+        "cls": 0.001544771897833866,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 414,
+      "timing": {
+        "lcp": 144,
+        "cls": 0.0015292103644949835,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 430,
+      "timing": {
+        "lcp": 144,
+        "cls": 0.00456251896805427,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 768,
+      "timing": {
+        "lcp": 152,
+        "cls": 0.0010300195879406398,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 1024,
+      "timing": {
+        "lcp": 156,
+        "cls": 0.00021154992282390594,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 1440,
+      "timing": {
+        "lcp": 152,
+        "cls": 0.00014640431345244983,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    },
+    {
+      "width": 1920,
+      "timing": {
+        "lcp": 152,
+        "cls": 0.00010794268714057075,
+        "longTasks": 0,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 6.56
+    }
+  ],
+  "throttled": {
+    "cpuFactor": 4,
+    "latencyMs": 150,
+    "downloadKbitPerSecond": 1600,
+    "uploadKbitPerSecond": 750,
+    "development": {
+      "timing": {
+        "lcp": 19668,
+        "cls": 0,
+        "longTasks": 3,
+        "maxInteractionMs": 40
+      },
+      "heapMiB": 7.3
+    },
+    "compiledOpening": {
+      "timing": {
+        "lcp": 1112,
+        "cls": 0.0024958190471571174,
+        "longTasks": 2,
+        "maxInteractionMs": 0
+      },
+      "heapMiB": 3.21
+    }
+  },
+  "axe": {
+    "publicIdentity": [],
+    "staffInbox": []
+  },
+  "sample": "capturas ampliadas em ambiente local isolado durante a verificação de regressão"
+}
