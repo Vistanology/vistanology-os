@@ -90,6 +90,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
       if (error.cause.constraint === 'scheduling_policy_invalid') {
         return reply.code(422).send({ code: 'invalid_scheduling_policy', message: 'Confira se o sinal é compatível com o preço e a política do procedimento.' });
       }
+      if (error.cause.constraint === 'reception_chat_conflict') return reply.code(409).send({ message: 'O atendimento mudou. Confira o estado atual.' });
       if (error.cause.constraint === 'commercial_feature_disabled') return reply.code(409).send({ message: 'Este recurso está desabilitado no contrato.' });
       if (error.cause.constraint === 'commercial_seat_limit') return reply.code(409).send({ message: 'O limite de vagas do contrato foi atingido.' });
     }
@@ -179,7 +180,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
   registerPay(app, db, auth, origin, publicSecret);
-  registerReceptionEngine(app, db, origin, publicSecret);
+  registerReceptionEngine(app, db, auth, origin, publicSecret);
   registerWaitlist(app, db, auth, origin, publicSecret);
   registerReception(app, db, auth, origin);
   registerFinance(app, db, auth, origin);

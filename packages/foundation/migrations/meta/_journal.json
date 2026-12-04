@@ -477,6 +477,13 @@
       "version": "7",
       "when": 1797800000000,
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "tag": "0068_vista_reception_handoff",
+      "version": "7",
+      "when": 1797900000000,
+      "breakpoints": true
     }
   ]
 }

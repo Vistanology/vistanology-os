@@ -7,6 +7,7 @@ import { runMigrations } from '../packages/foundation/src/migration.js';
 import { acceptPaymentEvent } from '../packages/foundation/src/pay.js';
 import { SimulatedPixProvider } from '../packages/foundation/src/pay-simulator.js';
 import { processPayJob } from '../packages/foundation/src/pay-worker.js';
+import { changeHandoff, readHandoff } from '../packages/foundation/src/reception-handoff.js';
 import { openReception, readReception, receptionTurn } from '../packages/foundation/src/reception-engine.js';
 import type { ReceptionAction } from '../packages/foundation/src/reception-engine.js';
 import { demoCredentials, fixtureIdentity } from '../packages/foundation/src/seed.js';
@@ -109,4 +110,23 @@ it('restringe a sessão a clínica, origem e canal e encaminha perguntas clínic
   const stored = (await admin.db.execute<{ context_ciphertext: string }>(sql`
     select context_ciphertext from reception_conversation where id=${a.chat.id}`)).rows[0];
   expect(stored?.context_ciphertext).not.toContain(a.chat.token);
+});
+
+it('serializa atendimento humano e retorna a automação somente após comando autorizado', async () => {
+  const a = await setup(), b = await setup();
+  await a.turn({ kind:'handoff' });
+  await expect(readHandoff(runtime.db, owner, b.f.clinic.id, a.chat.id)).rejects.toThrow();
+  await expect(changeHandoff(runtime.db, visitor, a.f.clinic.id, a.chat.id, { action:'take',key:trace() }, secret, trace())).rejects.toThrow();
+  const staff = (input: Parameters<typeof changeHandoff>[4]) =>
+    changeHandoff(runtime.db, owner, a.f.clinic.id, a.chat.id, input, secret, trace());
+  await expect(staff({ action:'take',key:trace() })).resolves.toMatchObject({ state:'human' });
+  await expect(a.turn({ kind:'catalog' })).resolves.toMatchObject({ state:'human',message:'' });
+  const reply = { action:'send' as const,key:trace(),message:'Olá, sou da equipe da clínica.' };
+  await Promise.all([staff(reply),staff(reply)]);
+  const open = await a.view();
+  expect(open).toMatchObject({ state:'human' });
+  expect(open.messages).toEqual(expect.arrayContaining([expect.objectContaining({ sender:'staff',message:reply.message })]));
+  expect((await readHandoff(runtime.db, owner, a.f.clinic.id, a.chat.id))).toMatchObject({ state:'human',ownerId:owner });
+  await expect(staff({ action:'resume',key:trace() })).resolves.toMatchObject({ state:'automated' });
+  await expect(a.turn({ kind:'catalog' })).resolves.toMatchObject({ state:'waiting_customer' });
 });

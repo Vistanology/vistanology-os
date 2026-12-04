@@ -1,5 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { Auth } from '../../../packages/foundation/src/index.js';
+import { clinicScope } from './guards.js';
+import { changeHandoff, handoffCommand, readHandoff } from '../../../packages/foundation/src/reception-handoff.js';
 import type { Database } from '../../../packages/foundation/src/database.js';
 import { clinicSlug, limitPublicBooking, publicToken } from '../../../packages/foundation/src/public-booking.js';
 import { openReception, readReception, receptionAction, receptionTurn } from '../../../packages/foundation/src/reception-engine.js';
@@ -8,7 +11,7 @@ const clinic = z.object({ slug: clinicSlug });
 const capability = z.strictObject({ token: publicToken });
 const message = capability.extend({ key: z.uuid(), action: receptionAction });
 
-export function registerReceptionEngine(app: FastifyInstance, db: Database, origin: string, secret: string) {
+export function registerReceptionEngine(app: FastifyInstance, db: Database, auth: Auth, origin: string, secret: string) {
   const base = '/api/public/v1/clinics/:slug/reception';
   app.post(base + '/start', async (req, reply) => {
     if (req.headers.origin !== origin) return reply.code(403).send();
@@ -33,5 +36,27 @@ export function registerReceptionEngine(app: FastifyInstance, db: Database, orig
     return receptionTurn(db, params.data.slug, input.data.token, 'web', input.data.action, {
       key: input.data.key, secret, network: req.ip, trace: req.id,
     });
+  });
+
+  const staff = '/api/organizations/:organizationId/reception-conversations';
+  const chatId = z.object({ conversation: z.uuid() });
+  app.get(staff, async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    return readHandoff(db, scope.actorId, scope.organizationId, null);
+  });
+  app.get(staff + '/:conversation', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = chatId.safeParse(req.params);
+    if (!params.success) return reply.code(404).send();
+    return readHandoff(db, scope.actorId, scope.organizationId, params.data.conversation);
+  });
+  app.post(staff + '/:conversation', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = chatId.safeParse(req.params), input = handoffCommand.safeParse(req.body);
+    if (!params.success || !input.success) return reply.code(400).send();
+    return changeHandoff(db, scope.actorId, scope.organizationId, params.data.conversation, input.data, secret, req.id);
   });
 }

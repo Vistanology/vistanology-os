@@ -135,7 +135,9 @@ export async function readReception(db: Database, slug: string, token: string, c
   return db.transaction(async tx => {
     const chat = await lockedConversation(tx, slug, capability, channel);
     const data = decrypt(secret, capability, chat.context);
-    return { id: chat.id, state: chat.state, ...await currentReservation(tx, data, trace) };
+    const { rows: [history] } = await tx.execute(sql`select vista_private.reception_chat_public_history(
+      ${chat.id},${capability}) as messages`);
+    return { id: chat.id, state: chat.state, ...await currentReservation(tx, data, trace), messages: history?.messages ?? [] };
   });
 }
 
