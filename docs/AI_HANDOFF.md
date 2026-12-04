@@ -1,3 +1,7 @@
+# Handoff — Project Infinity
+
+A [consulta InfinitePay sem movimentação](project-aline/infinity/INFINITEPAY_HOMOLOGATION.md) retornou HTTP 200 para referências sintéticas. A homologação real aguarda a titularidade e autorização por operação.
+
 # Handoff — Project Aline 001
 
 O [checkpoint da execução](project-aline/CHECKPOINT.json) e o [relatório](project-aline/AUTONOMOUS_EXECUTION.md) concentram os resultados. A demonstração está disponível em http://127.0.0.1:5173/aline/.

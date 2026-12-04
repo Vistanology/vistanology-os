@@ -1,3 +1,7 @@
+# Próxima tarefa — Project Infinity
+
+Consolidar o bloqueio por intenção e o gateway local. O [pedido de autorização](project-aline/infinity/INFINITEPAY_HOMOLOGATION.md) separa a emissão real das verificações locais.
+
 # Próxima tarefa — Project Aline 001
 
 Preparar a ordem externa InfinitePay, começando pela autorização do fundador e da titular e pela habilitação do Checkout Integrado. Use o [checklist oficial da integração](project-aline/infinitepay/homologation-checklist.md). A [demonstração local](project-aline/phase-05/demo.md) permanece disponível. O [checkpoint](project-aline/CHECKPOINT.json) registra Asaas e Meta em aberto.

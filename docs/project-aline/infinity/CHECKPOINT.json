@@ -1,0 +1,11 @@
+{
+  "project": "Project Aline 001 — Infinity",
+  "baseline": "fe27d67",
+  "lots": {
+    "00": "auditoria-e-segredo-privado",
+    "01": "contrato-oficial-revisado",
+    "02": "consulta-sem-movimentacao-verificada; checkout-real-aguarda-autorizacao"
+  },
+  "realCheckoutIssued": 0,
+  "latest": "00–02"
+}
