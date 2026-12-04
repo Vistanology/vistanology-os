@@ -1,12 +1,12 @@
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { appointmentTime, brl, frontDesk, localDay, request, viewLabels } from './api.js';
 import type { Action, Conversation, ConversationView, Reply } from './api.js';
-import { Team } from './team.js';
 import './style.css';
 import './booking.css';
 
+const Team = lazy(() => import('./team.js').then(module => ({ default:module.Team })));
 type Stored = { conversation: Conversation; prompt?: Reply };
 const sessionKey = 'vista.aline.demo.session';
 
@@ -287,7 +287,7 @@ function App() {
         : <a href="./" className="brand"><strong>Aline Rodrigues</strong></a>}
       <span className="demo-label">Demonstração local</span>
     </div></header>
-    {team ? <Team /> : <Booking />}
+    {team ? <Suspense fallback={<main className="team"><p role="status">Carregando painel da equipe…</p></main>}><Team /></Suspense> : <Booking />}
     <footer className="footer">Dados, valores e pagamentos de teste.</footer>
   </div>;
 }

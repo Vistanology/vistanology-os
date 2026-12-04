@@ -1,5 +1,5 @@
-param(
-    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken')][string]$Action,
+﻿param(
+    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveTemplates','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken')][string]$Action,
     [ValidatePattern('^[a-z][a-z0-9-]{1,95}$')][string]$Profile
 )
 $ErrorActionPreference = 'Stop'
@@ -60,7 +60,7 @@ function Write-Profile([string]$Path, [hashtable]$Data) {
         Assert-Private $temporary
         if (Test-Path -LiteralPath $Path) {
             Assert-Private $Path
-            [IO.File]::Replace($temporary, $Path, $null)
+            [IO.File]::Replace($temporary, $Path, [NullString]::Value)
         } else { [IO.File]::Move($temporary, $Path) }
     } finally {
         $secure.Dispose()
@@ -95,7 +95,7 @@ if ($Action -eq 'Check') {
     Write-Host 'Diretório protegido. Proprietário atual e regras limitadas ao usuário e ao sistema.'
     exit
 }
-if ($Action -in @('SaveMeta','CopyVerifyToken','SaveAsaas','SaveInfinitePay') -and $Profile) {
+if ($Action -ne 'Read' -and $Profile) {
     throw 'Selecione o perfil com o comando apropriado.'
 }
 if ($Action -eq 'Read') {
@@ -104,11 +104,27 @@ if ($Action -eq 'Read') {
     exit
 }
 
-if ($Action -in @('SaveMeta','CopyVerifyToken')) {
+if ($Action -in @('SaveMeta','SaveTemplates','CopyVerifyToken')) {
     $path = Join-Path $directory 'meta.dpapi'
     if ($Action -eq 'CopyVerifyToken') {
         Set-Clipboard -Value ((Read-Profile $path).verifyToken)
         Write-Host 'Token de verificação copiado. Após colar no painel, limpe a área de transferência.'
+        exit
+    }
+    if ($Action -eq 'SaveTemplates') {
+        $stored = Read-Profile $path
+        $entries = Setting 'Modelos aprovados separados por vírgula (nome:idioma, vazio para limpar)' '^([a-z0-9_]{1,100}:[a-z]{2,3}(_[A-Z]{2})?(,[a-z0-9_]{1,100}:[a-z]{2,3}(_[A-Z]{2})?){0,31})?$'
+        $templates = @(if ($entries) {
+            $entries.Split(',') | Sort-Object -Unique | ForEach-Object {
+                $label, $language = $_.Split(':')
+                @{ name=$label; language=$language }
+            }
+        })
+        $data = @{}
+        foreach ($property in $stored.PSObject.Properties) { $data[$property.Name] = $property.Value }
+        $data.templates = $templates
+        Write-Profile $path $data
+        Write-Host 'Lista de modelos salva no perfil protegido.'
         exit
     }
     $previous = if (Test-Path -LiteralPath $path) { Read-Profile $path } else { $null }
