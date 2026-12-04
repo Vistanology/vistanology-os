@@ -1,6 +1,6 @@
 # Handoff — Project Infinity
 
-A [consulta InfinitePay sem movimentação](project-aline/infinity/INFINITEPAY_HOMOLOGATION.md) retornou HTTP 200 para referências sintéticas. A homologação real aguarda a titularidade e autorização por operação.
+A [consulta InfinitePay sem movimentação](project-aline/infinity/INFINITEPAY_HOMOLOGATION.md) retornou HTTP 200 para referências sintéticas. A homologação real aguarda titularidade e autorização por operação. O [checkpoint Infinity](project-aline/infinity/CHECKPOINT.json) registra o gate por intenção, o proxy restrito, a central de integrações, a Meta com transporte simulado e a regressão local.
 
 # Handoff — Project Aline 001
 

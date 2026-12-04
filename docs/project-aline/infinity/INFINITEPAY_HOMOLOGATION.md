@@ -10,7 +10,7 @@ A credencial está no diretório privado do Vista Saúde, fora do OneDrive. A AC
 
 | Item | Proposta |
 | --- | --- |
-| Recebedor | Conta indicada pelo fundador. Confirmar a InfiniteTag na Conta Web e a titularidade antes de habilitar |
+| Recebedor | Conta da InfiniteTag terminada em 6t6, indicada pelo fundador. Confirmar a InfiniteTag na Conta Web e a titularidade antes de habilitar |
 | Titular autorizado | A confirmar pelo fundador e pelo titular, caso sejam pessoas distintas |
 | Valor | R$ 1,00, mínimo documentado |
 | Finalidade | Uma pré-reserva sintética e um link único com prazo curto |

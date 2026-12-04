@@ -1,0 +1,86 @@
+{
+  "browser": "Microsoft Edge",
+  "profile": "local sem throttling",
+  "metrics": [
+    {
+      "lcp": 540,
+      "cls": 0,
+      "longTasks": 0,
+      "width": 320,
+      "overflow": false,
+      "heapMiB": 7
+    },
+    {
+      "lcp": 180,
+      "cls": 0.022658590534979425,
+      "longTasks": 0,
+      "width": 360,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 172,
+      "cls": 0.0068393086419753085,
+      "longTasks": 0,
+      "width": 375,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 176,
+      "cls": 0.0068383665716999055,
+      "longTasks": 0,
+      "width": 390,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 176,
+      "cls": 0.0066888531043120415,
+      "longTasks": 0,
+      "width": 414,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 184,
+      "cls": 0.010844720068906116,
+      "longTasks": 0,
+      "width": 430,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 224,
+      "cls": 0.0060376411594971705,
+      "longTasks": 0,
+      "width": 768,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 176,
+      "cls": 0.0011710796422428555,
+      "longTasks": 0,
+      "width": 1024,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 184,
+      "cls": 0.000780004397210434,
+      "longTasks": 0,
+      "width": 1440,
+      "overflow": false,
+      "heapMiB": 6
+    },
+    {
+      "lcp": 176,
+      "cls": 0.000560650983268832,
+      "longTasks": 0,
+      "width": 1920,
+      "overflow": false,
+      "heapMiB": 6
+    }
+  ]
+}

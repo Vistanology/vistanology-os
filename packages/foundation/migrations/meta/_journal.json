@@ -547,6 +547,13 @@
       "version": "7",
       "when": 1798800000000,
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "tag": "0078_vista_reception_verified_payment_state",
+      "version": "7",
+      "when": 1798900000000,
+      "breakpoints": true
     }
   ]
 }

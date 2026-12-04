@@ -100,6 +100,7 @@ it('orquestra catálogo, horários, pré-reserva e Vista Pay sem acreditar em te
     await notifyReceptionBooking(worker.db);
     return (await r.view()).messages.some(item => item.message==='Seu horário foi confirmado.');
   }, { interval:50,timeout:4000 }).toBe(true);
+  expect((await r.view()).state).toBe('automated');
   expect(await r.turn({ kind: 'text', text: 'Meu agendamento?' })).toMatchObject({ message: 'Seu horário está confirmado.' });
   const history = (await admin.db.execute<{ count: number }>(sql`select count(*)::int as count from reception_conversation_message
     where conversation_id=${r.chat.id} and message_key=${key}`)).rows[0];

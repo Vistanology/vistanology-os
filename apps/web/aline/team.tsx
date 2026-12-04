@@ -11,6 +11,13 @@ type PaymentRow = { id:string; appointment_id:string; state:string; expected_cen
 type Chat = { id:string; channel:string; state:string; updated_at:string };
 type History = { id:string; state:string; history:{ id:string; input_label:string; internal:boolean; staff_id:string|null; response:{ message:string } }[] };
 
+const intakeLabel:Record<string,string> = {
+  catalog:'Consulta de procedimentos',choice:'Seleção na lista',date:'Seleção de data',identity:'Identificação',
+  status:'Consulta da reserva',payment:'Consulta de pagamento',price:'Consulta de preço',address:'Consulta de endereço',
+  handoff:'Pedido de atendimento humano',reschedule:'Pedido de reagendamento',cancel:'Pedido de cancelamento',
+  confirm_cancel:'Confirmação de cancelamento',
+};
+
 export function Team() {
   const [organization,setOrganization] = useState<string>();
   const [loading,setLoading] = useState(true);
@@ -166,7 +173,7 @@ export function Team() {
           </div>
           <ul className="records">{selected.history.filter(item => !item.internal).map(item => <li key={item.id}>
             {item.staff_id ? <p><strong>Equipe</strong> {item.response.message}</p> : <>
-              <span>Entrada: {item.input_label}</span>
+              <span>Entrada: {intakeLabel[item.input_label] ?? item.input_label}</span>
               {item.response.message && <p>Recepção virtual: {item.response.message}</p>}
             </>}
           </li>)}</ul>

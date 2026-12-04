@@ -1,11 +1,67 @@
 {
   "project": "Project Aline 001 — Infinity",
   "baseline": "fe27d67",
+  "branch": "codex/project-aline-infinity",
+  "date": "2026-12-04",
   "lots": {
-    "00": "auditoria-e-segredo-privado",
-    "01": "contrato-oficial-revisado",
-    "02": "consulta-sem-movimentacao-verificada; checkout-real-aguarda-autorizacao"
+    "10": "regressao-local",
+    "00": "segredo-privado-e-auditoria",
+    "01": "contratos-oficiais-revistos",
+    "02": "consulta-sem-movimentacao; emissao-e-pagamento-reais-pendentes",
+    "03": "gateway-loopback-e-conciliacao",
+    "04": "autoriza-despacho-por-intencao",
+    "05": "contexto-e-transicao-apos-sinal",
+    "06": "whatsapp-simulado-com-bsuid-e-guia",
+    "07": "checkout-resumo-e-painel-local",
+    "08": "auditado-e-medicao-laboratorial",
+    "09": "demonstracao-sintetica-e-guia-operacional"
   },
-  "realCheckoutIssued": 0,
-  "latest": "00–02"
+  "verified": {
+    "integration": 81,
+    "edge": 44,
+    "pwa": 3,
+    "migrations": 79,
+    "forceRls": 86,
+    "historyAppointments": 222,
+    "npmAuditAlerts": 0,
+    "widths": [
+      320,
+      360,
+      375,
+      390,
+      414,
+      430,
+      768,
+      1024,
+      1440,
+      1920
+    ],
+    "captures": 6,
+    "fullCredentialMatches": 0
+  },
+  "infinitePay": {
+    "readOnlyGateway": {
+      "http": 200,
+      "success": false,
+      "elapsedMs": 316
+    },
+    "linksIssued": 0,
+    "realPayments": 0,
+    "pending": [
+      "titularidade-confirmada",
+      "autorizacao-especifica-da-emissao",
+      "https-autorizado",
+      "pagamento-manual-e-conciliacao"
+    ]
+  },
+  "whatsapp": {
+    "environment": "simulado",
+    "pending": [
+      "app-e-conta-de-teste",
+      "waba-id-e-phone-number-id",
+      "access-token-app-secret-e-verify-token",
+      "https-e-ensaio-autorizado"
+    ]
+  },
+  "commercialGoLive": false
 }
