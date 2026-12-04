@@ -1,6 +1,6 @@
 # Próxima tarefa — Project Aline 001
 
-A implementação local da Phase 02 foi verificada. A revisão externa depende de conta e configuração autorizadas do Asaas Sandbox e de um webhook HTTPS de teste. Use o [roteiro de homologação](project-aline/phase-02/sandbox-homologation.md). A Phase 03 aguarda a verificação de ponta a ponta em Sandbox.
+O [lote A](project-aline/asaas-sandbox/CHECKPOINT.json) registrou a verificação parcial do Asaas Sandbox. A próxima tarefa é implementar o checkout prioritário InfinitePay com verificação independente e transporte simulado.
 
 ## Trilha de aceite Aurora
 

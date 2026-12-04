@@ -1,0 +1,17 @@
+# Lote A — Asaas Sandbox
+
+Em 04/12/2026, a API Sandbox autenticou a credencial, retornou uma carteira e confirmou que a chave Pix cadastrada correspondia à informada. As credenciais e referências ficam no diretório local privado.
+
+| Verificação | Resultado observado |
+| --- | --- |
+| Cliente e cobrança sintéticos, QR e Pix Copia e Cola | HTTP 200. QR, payload e validade presentes |
+| Simulação oficial e consulta independente | HTTP 200, estado RECEIVED, Pix e referência de recebimento |
+| Worker, Inbox, agenda e ledger | Emissão real no Sandbox. A entrega local ao endpoint real obteve 401 com token inválido e 200 nas duas entregas válidas. PostgreSQL registrou um evento de Inbox, um recebimento e reserva confirmada |
+| Cancelamento | Asaas Sandbox confirmou o cancelamento de uma segunda cobrança |
+| Estornos | O adaptador rejeitou o contrato da consulta. A proteção contra estorno simultâneo barrou o pedido seguinte |
+| Pagamento tardio externo | Pendente |
+| Entrega HTTPS externa | Pendente. Nenhum executável de túnel autorizado disponível. Nenhum webhook externo criado |
+
+A amostra direta mediu uma requisição por operação. Carteira 181 ms, cliente 724 ms, emissão 1.031 ms, QR 366 ms, consulta anterior 183 ms, confirmação 611 ms e consulta posterior 190 ms. A confirmação no ensaio integrado levou 500 ms.
+
+[Simulação oficial de pagamento](https://docs.asaas.com/reference/confirmar-pagamento) · [Simulação de estorno](https://docs.asaas.com/changelog/endpoints-para-simula%C3%A7%C3%A3o-do-fluxo-de-estorno-em-sandbox)

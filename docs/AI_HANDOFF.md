@@ -1,6 +1,6 @@
 # Handoff — Project Aline 001
 
-A Phase 02 separa a intenção Pix, a Inbox/Outbox, o ledger, os estornos e a aplicação à agenda. O worker `npm run dev:pay` usa o papel financeiro dedicado. Consulte [arquitetura](project-aline/phase-02/architecture.md), [regressão](project-aline/phase-02/regression.md) e [homologação](project-aline/phase-02/sandbox-homologation.md). O Asaas Sandbox externo depende de credenciais e webhook autorizados. A configuração comercial permanece opt-in por estabelecimento. O [checkpoint](project-aline/phase-02/CHECKPOINT.json) registra a validação local e o bloqueio externo.
+A Phase 02 separa a intenção Pix, a Inbox/Outbox, o ledger, os estornos e a aplicação à agenda. O worker `npm run dev:pay` usa o papel financeiro dedicado. Consulte [arquitetura](project-aline/phase-02/architecture.md), [regressão](project-aline/phase-02/regression.md) e [homologação](project-aline/phase-02/sandbox-homologation.md). O [lote A](project-aline/asaas-sandbox/verification.md) verificou emissão, Pix, recebimento e cancelamento via Sandbox. A entrega HTTPS externa e os estornos estão pendentes. InfinitePay é o provedor comercial prioritário da Aline. A configuração comercial permanece opt-in por estabelecimento. O [checkpoint](project-aline/phase-02/CHECKPOINT.json) registra a validação local e o bloqueio externo.
 
 # Handoff — Aurora Finalization
 

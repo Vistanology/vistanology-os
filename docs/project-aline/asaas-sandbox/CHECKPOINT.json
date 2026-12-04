@@ -1,0 +1,27 @@
+{
+  "lot": "A",
+  "initial": "776e946",
+  "classification": "homologacao-externa-parcial",
+  "verified": [
+    "authentication",
+    "wallet",
+    "pix-key",
+    "synthetic-customer",
+    "charge",
+    "qr",
+    "copy-paste",
+    "payment-simulation",
+    "independent-query",
+    "local-inbox-and-idempotency",
+    "transactional-schedule",
+    "ledger",
+    "cancellation"
+  ],
+  "pending": [
+    "external-https-delivery",
+    "refund-contract",
+    "partial-and-full-refund",
+    "late-payment-external"
+  ],
+  "next": "B"
+}
