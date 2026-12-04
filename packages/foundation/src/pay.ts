@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
-import type { Database } from './database.js';
+import type { Database, DatabaseCommands } from './database.js';
 import { monetaryCents, paymentEvent, pixInstructions } from './pay-provider.js';
 import { publicCheckout } from './pay-checkout.js';
 import { publicToken } from './public-booking.js';
@@ -26,7 +26,7 @@ const publicIntent = z.object({
   provider: z.enum(['simulated','asaas','infinitepay','manual_pix']), checkout: publicCheckout.nullable(),
 });
 
-export async function publicPayment(db: Database, token: string, session: string, create: boolean, trace: string) {
+export async function publicPayment(db: DatabaseCommands, token: string, session: string, create: boolean, trace: string) {
   const { rows: [row] } = await db.execute(sql`select vista_private.pay_public_intent(
     ${holdTokenHash(token)}, ${schedulingSessionHash(session)}, ${create}, ${trace}) as payment`);
   if (!row?.payment) throw new AccessError('unavailable');

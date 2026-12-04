@@ -1,0 +1,16 @@
+{
+  "lot": "C",
+  "classification": "motor-deterministico-local",
+  "database": "PostgreSQL",
+  "test": "npm test -- tests/aline-reception.integration.test.ts",
+  "passed": 2,
+  "features": [
+    "tenant-channel-binding",
+    "encrypted-context",
+    "replay",
+    "live-catalog-and-schedule",
+    "hold-and-pay",
+    "clinical-handoff"
+  ],
+  "next": "D"
+}

@@ -1,6 +1,6 @@
 # Próxima tarefa — Project Aline 001
 
-O [lote A](project-aline/asaas-sandbox/CHECKPOINT.json) registrou a verificação parcial do Asaas Sandbox. O [lote B](project-aline/infinitepay/CHECKPOINT.json) verificou o checkout InfinitePay com transporte simulado. A próxima tarefa é implementar o motor de recepção com estado persistido e comandos autorizados.
+O [lote A](project-aline/asaas-sandbox/CHECKPOINT.json) registrou a verificação parcial do Asaas Sandbox. O [lote B](project-aline/infinitepay/CHECKPOINT.json) verificou o checkout InfinitePay com transporte simulado. O [lote C](project-aline/phase-03/CHECKPOINT.json) verificou o motor de recepção. A próxima tarefa é implementar os comandos de assumir, responder e retomar o atendimento.
 
 ## Trilha de aceite Aurora
 

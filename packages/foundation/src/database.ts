@@ -9,3 +9,5 @@ export function connect(url: string) {
 
 export type Database = ReturnType<typeof connect>['db'];
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+export type DatabaseCommands = Pick<Database, 'execute'>;

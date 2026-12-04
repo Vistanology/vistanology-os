@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { appointmentInput, availabilityInput } from './agenda.js';
 import { ClinicConflict } from './clinic.js';
-import type { Database } from './database.js';
+import type { Database, DatabaseCommands } from './database.js';
 import { patientFields } from './patients.js';
 import { auditEvents, clinicSettings, professionalServices, publicBookingSettings, rateLimit, services, simulatedDeliveries } from './schema.js';
 
@@ -47,13 +47,13 @@ export async function limitPublicBooking(db: Database, secret: string, address: 
   return (state?.count ?? Number.POSITIVE_INFINITY) <= (kind === 'write' ? 10 : 90);
 }
 
-export async function catalogForPublic(db: Database, slug: string) {
+export async function catalogForPublic(db: DatabaseCommands, slug: string) {
   const { rows } = await db.execute(sql`select vista_private.public_catalog(${slug}) as catalog`);
   if (!rows[0]?.catalog) throw new AccessError('unavailable');
   return rows[0].catalog;
 }
 
-export async function slotsForPublic(db: Database, slug: string, input: z.infer<typeof publicAvailability>) {
+export async function slotsForPublic(db: DatabaseCommands, slug: string, input: z.infer<typeof publicAvailability>) {
   const { rows } = await db.execute(sql`select * from vista_private.public_slots(
     ${slug}, ${input.professionalId}, ${input.serviceId}, ${input.day}, ${input.insurancePlanId ?? null}
   )`);
@@ -67,7 +67,7 @@ export async function daysForPublic(db: Database, slug: string, input: z.infer<t
   return z.array(z.object({ day: z.iso.date(), available: z.boolean() })).parse(rows);
 }
 
-export async function bookPublic(db: Database, slug: string, input: Booking, secret: string, correlation: string) {
+export async function bookPublic(db: DatabaseCommands, slug: string, input: Booking, secret: string, correlation: string) {
   const identity = [
     'vistanology-public-booking-v1', slug, input.creationKey, input.serviceId, input.professionalId, input.insurancePlanId,
     input.day, input.startsAt, input.name, input.phone, input.email,
@@ -86,24 +86,24 @@ export async function bookPublic(db: Database, slug: string, input: Booking, sec
   return { ...response.parse(current.booking), manageToken: token };
 }
 
-export async function viewPublicReservation(db: Database, token: string) {
+export async function viewPublicReservation(db: DatabaseCommands, token: string) {
   const { rows } = await db.execute(sql`select vista_private.public_reservation(${tokenHash(token)}) as booking`);
   if (!rows[0]?.booking) throw new AccessError('unavailable');
   return rows[0].booking;
 }
 
-export async function cancelPublicReservation(db: Database, token: string, correlation: string) {
+export async function cancelPublicReservation(db: DatabaseCommands, token: string, correlation: string) {
   const { rows } = await db.execute(sql`select vista_private.cancel_public_reservation(${tokenHash(token)}, ${correlation}) as cancelled`);
   if (rows[0]?.cancelled !== true) throw new ClinicConflict('O cancelamento online está indisponível. Entre em contato com a clínica.');
   return { cancelled: true };
 }
 
-export async function slotsForManagedReservation(db: Database, token: string, day: string) {
+export async function slotsForManagedReservation(db: DatabaseCommands, token: string, day: string) {
   const { rows } = await db.execute(sql`select * from vista_private.managed_slot_options(${tokenHash(token)}, ${day})`);
   return z.array(z.object({ starts_at: z.coerce.date() })).parse(rows).map((slot) => ({ startsAt: slot.starts_at }));
 }
 
-export async function movePublicReservation(db: Database, token: string, day: string, startsAt: string, correlation: string) {
+export async function movePublicReservation(db: DatabaseCommands, token: string, day: string, startsAt: string, correlation: string) {
   const { rows } = await db.execute(sql`select vista_private.move_public_reservation(${tokenHash(token)}, ${day}, ${startsAt}, ${correlation}) as moved`);
   if (rows[0]?.moved !== true) throw new ClinicConflict('Não foi possível reagendar. O horário original continua reservado.');
   return { moved: true };

@@ -18,6 +18,7 @@ import { registerPay } from './pay.js';
 import { registerPlatform } from './platform.js';
 import { registerPush } from './push.js';
 import { registerTeam } from './team.js';
+import { registerReceptionEngine } from './reception-engine.js';
 import { registerReception } from './reception.js';
 import { registerWaitlist } from './waitlist.js';
 
@@ -178,6 +179,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
   registerPay(app, db, auth, origin, publicSecret);
+  registerReceptionEngine(app, db, origin, publicSecret);
   registerWaitlist(app, db, auth, origin, publicSecret);
   registerReception(app, db, auth, origin);
   registerFinance(app, db, auth, origin);

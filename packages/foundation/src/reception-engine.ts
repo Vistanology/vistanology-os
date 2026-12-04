@@ -1,0 +1,303 @@
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { AccessError } from './access.js';
+import { ClinicConflict } from './clinic.js';
+import type { Database, DatabaseCommands, Transaction } from './database.js';
+import { publicPayment } from './pay.js';
+import {
+  bookPublic, cancelPublicReservation, catalogForPublic, movePublicReservation, publicBookingInput, publicToken,
+  slotsForManagedReservation, slotsForPublic, viewPublicReservation,
+} from './public-booking.js';
+import { changeSchedulingHold, createSchedulingHold, newSchedulingSession, schedulingHold } from './scheduling.js';
+
+export const receptionState = z.enum(['automated','waiting_customer','waiting_payment','waiting_professional','human','resolved']);
+export const receptionAction = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('text'), text: z.string().trim().min(1).max(500) }),
+  z.strictObject({ kind: z.enum(['catalog','status','payment','price','address','handoff','reschedule','cancel','confirm_cancel']) }),
+  z.strictObject({ kind: z.literal('choice'), number: z.number().int().min(1).max(32) }),
+  z.strictObject({ kind: z.literal('date'), date: z.iso.date() }),
+  z.strictObject({ kind: z.literal('identity'), name: publicBookingInput.shape.name, phone: publicBookingInput.shape.phone, consent: z.literal(true) }),
+]);
+export type ReceptionAction = z.infer<typeof receptionAction>;
+type Channel = 'web' | 'whatsapp';
+type State = z.infer<typeof receptionState>;
+
+const service = z.object({
+  serviceId: z.uuid(), professionalId: z.uuid(), service: z.string(), professional: z.string(),
+  bookingMode: z.enum(['payment_hold','standard','staff_review']).default('standard'),
+});
+const catalog = z.object({ name: z.string(), timeZone: z.string(), services: z.array(service) });
+const context = z.object({
+  session: publicToken, selected: service.optional(), day: z.iso.date().optional(), start: z.iso.datetime().optional(),
+  menu: z.enum(['catalog','date','slots','identity','cancel','move_date','move_slots']).optional(),
+  options: z.string().array().max(32).optional(),
+  reservation: z.object({ kind: z.enum(['hold','standard']), token: publicToken }).optional(),
+});
+const chatData = z.object({
+  id: z.uuid(), channel: z.enum(['web','whatsapp']), state: receptionState, context: z.string(), version: z.number().int(),
+});
+const replyData = z.object({
+  message: z.string(), options: z.array(z.string()).optional(),
+  input: z.enum(['date','identity','cancel']).optional(),
+});
+const reservationData = z.object({ status: z.enum(['pending','confirmed','cancelled','expired']), startsAt: z.coerce.date() });
+type Context = z.infer<typeof context>;
+type Reply = z.infer<typeof replyData>;
+type Chat = z.infer<typeof chatData>;
+
+function digest(token: string) {
+  return createHash('sha256').update('vista-reception/capability\0').update(token).digest('hex');
+}
+
+function key(secret: string) {
+  return createHmac('sha256', secret).update('vista-reception/context/v1').digest();
+}
+
+function encrypt(secret: string, capability: string, data: Context) {
+  const nonce = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key(secret), nonce);
+  cipher.setAAD(Buffer.from(capability));
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(data)), cipher.final()]);
+  return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64url');
+}
+
+function decrypt(secret: string, capability: string, value: string) {
+  const bytes = Buffer.from(value, 'base64url');
+  const cipher = createDecipheriv('aes-256-gcm', key(secret), bytes.subarray(0, 12));
+  cipher.setAuthTag(bytes.subarray(12, 28));
+  cipher.setAAD(Buffer.from(capability));
+  return context.parse(JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString('utf8')));
+}
+
+const welcome = 'Olá. Sou a recepção virtual da clínica. Você pode consultar procedimentos, marcar um horário ou pedir atendimento da equipe.';
+
+function understand(action: ReceptionAction, data: Context): ReceptionAction {
+  if (action.kind !== 'text') return action;
+  const text = action.text.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  if (/^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 32) return { kind: 'choice', number: Number(text) };
+  if (z.iso.date().safeParse(text).success) return { kind: 'date', date: text };
+  if (/^(confirmar cancelamento|sim,? cancelar)[.!]?$/.test(text)) return { kind: 'confirm_cancel' };
+  if (/\b(dor|sintoma|contraindicacao|gravida|diagnostico|tratamento indicado|posso fazer|recomenda)\b/.test(text)) return { kind: 'handoff' };
+  if (/\b(humano|atendente|aline|falar com|profissional)\b/.test(text)) return { kind: 'handoff' };
+  if (/\b(reagendar|remarcar|mudar (?:o )?horario)\b/.test(text)) return { kind: 'reschedule' };
+  if (/\b(cancelar|desistir)\b/.test(text)) return { kind: 'cancel' };
+  if (/\b(pix|paguei|pagamento|pagar|sinal)\b/.test(text)) return { kind: 'payment' };
+  if (/\b(consulta[r]? meu|meu agendamento|minha reserva|status|confirmou)\b/.test(text)) return { kind: 'status' };
+  if (/\b(preco|valor|quanto custa)\b/.test(text)) return { kind: 'price' };
+  if (/\b(onde|endereco|localizacao)\b/.test(text)) return { kind: 'address' };
+  if (/\b(marcar|agendar|horarios?|procedimentos?|catalogo|servicos?)\b/.test(text)) return { kind: 'catalog' };
+  if (data.menu === 'identity') {
+    const [name, phone, extra] = action.text.split('|').map(s => s.trim());
+    if (!extra && name && phone) {
+      const parsed = receptionAction.safeParse({ kind: 'identity', name, phone, consent: true });
+      if (parsed.success) return parsed.data;
+    }
+  }
+  return action;
+}
+
+export async function openReception(db: Database, slug: string, channel: Channel, secret: string) {
+  const token = randomBytes(32).toString('base64url');
+  const capability = digest(token);
+  return db.transaction(async tx => {
+    const session = await newSchedulingSession(tx, channel);
+    const { rows: [row] } = await tx.execute(sql`select vista_private.reception_chat_start(
+      ${slug},${capability},${channel},${encrypt(secret, capability, { session })}) as id`);
+    if (!row?.id) throw new AccessError('unavailable');
+    return { id: z.uuid().parse(row.id), token, state: 'automated' as const, message: welcome };
+  });
+}
+
+async function lockedConversation(tx: Transaction, slug: string, capability: string, channel: Channel) {
+  const { rows: [row] } = await tx.execute(sql`select vista_private.reception_chat_context(${slug},${capability}) as chat`);
+  if (!row?.chat) throw new AccessError('unavailable');
+  const chat = chatData.parse(row.chat);
+  if (chat.channel !== channel) throw new AccessError('unavailable');
+  return chat;
+}
+
+async function currentReservation(db: DatabaseCommands, data: Context, trace: string) {
+  if (!data.reservation) return null;
+  const { token, kind } = data.reservation;
+  if (kind === 'standard') return { reservation: reservationData.parse(await viewPublicReservation(db, token)), payment: null };
+  const reservation = await schedulingHold(db, token);
+  try {
+    return { reservation, payment: await publicPayment(db, token, data.session, false, trace) };
+  } catch (error) {
+    if (!(error instanceof AccessError)) throw error;
+    return { reservation, payment: null };
+  }
+}
+
+export async function readReception(db: Database, slug: string, token: string, channel: Channel, secret: string, trace: string) {
+  const capability = digest(token);
+  return db.transaction(async tx => {
+    const chat = await lockedConversation(tx, slug, capability, channel);
+    const data = decrypt(secret, capability, chat.context);
+    return { id: chat.id, state: chat.state, ...await currentReservation(tx, data, trace) };
+  });
+}
+
+function statusMessage(result: Awaited<ReturnType<typeof currentReservation>>) {
+  if (!result) return 'Ainda não há uma reserva nesta conversa.';
+  switch (result.reservation.status) {
+    case 'confirmed': return 'Seu horário está confirmado.';
+    case 'cancelled': return 'Sua reserva está cancelada.';
+    case 'expired': return 'O prazo da reserva terminou. Você pode consultar novos horários.';
+  }
+  if (!result.payment) return 'Sua solicitação aguarda a clínica.';
+  if (result.payment.state === 'review') return 'O financeiro precisa conciliar seu pagamento. Peça atendimento da equipe.';
+  if (result.payment.provider === 'manual_pix') return 'O sinal está aguardando conferência da equipe no extrato.';
+  if (result.payment.checkout || result.payment.pix) return 'O sinal está disponível. A confirmação aparece aqui após a verificação do pagamento.';
+  if (['failed','submission_unknown'].includes(result.payment.state)) return 'A equipe precisa verificar a emissão do sinal.';
+  return 'Estamos preparando o sinal para sua pré-reserva.';
+}
+
+async function publicInfo(tx: Transaction, slug: string, procedure: string | null) {
+  const { rows: [row] } = await tx.execute(sql`select vista_private.reception_public_info(${slug},${procedure}) as info`);
+  return z.object({ address: z.string().nullable(), price: z.number().int().nullable() }).nullable().parse(row?.info ?? null);
+}
+
+async function act(tx: Transaction, slug: string, chat: Chat, data: Context, action: ReceptionAction,
+  request: { key: string; secret: string; network: string; trace: string },
+): Promise<{ state: State; reply: Reply }> {
+  const say = (message: string, state: State = chat.state, options?: string[], input?: Reply['input']) =>
+    ({ state, reply: { message, options, input } });
+  if (chat.state === 'resolved') return say('Este atendimento foi encerrado.');
+  if (chat.state === 'human') return say('', 'human');
+  if (action.kind === 'handoff') return say('Encaminhei o atendimento à equipe da clínica.', 'waiting_professional');
+  if (chat.state === 'waiting_professional') return say('A equipe da clínica recebeu a solicitação.');
+
+  if (action.kind === 'status' || action.kind === 'payment') {
+    const present = await currentReservation(tx, data, request.trace);
+    const state = present?.reservation.status === 'pending' && present.payment ? 'waiting_payment' : 'automated';
+    return say(statusMessage(present), state);
+  }
+  if (action.kind === 'address' || action.kind === 'price') {
+    const info = await publicInfo(tx, slug, data.selected?.serviceId ?? null);
+    if (action.kind === 'address') return say(info?.address ?? 'Peça o endereço à equipe da clínica.');
+    const cost = info?.price;
+    return say(typeof cost === 'number' ? new Intl.NumberFormat('pt-BR',{ style:'currency',currency:'BRL' }).format(cost / 100)
+      : 'Escolha um procedimento para consultar o preço. A equipe informa os valores indisponíveis aqui.');
+  }
+  if (action.kind === 'catalog') {
+    const present = await currentReservation(tx, data, request.trace);
+    if (present && ['confirmed','pending'].includes(present.reservation.status)) return say(statusMessage(present));
+    const available = catalog.parse(await catalogForPublic(tx, slug)).services.slice(0,32);
+    if (!available.length) return say('A equipe pode verificar os procedimentos oferecidos.');
+    delete data.reservation;
+    delete data.selected;
+    data.menu = 'catalog';
+    data.options = available.map(s => s.serviceId + ':' + s.professionalId);
+    return say('Escolha um procedimento e um profissional.', 'waiting_customer',
+      available.map(s => s.service + ' · ' + s.professional));
+  }
+
+  if (action.kind === 'cancel' || action.kind === 'reschedule') {
+    const current = await currentReservation(tx, data, request.trace);
+    if (!current || !['pending','confirmed'].includes(current.reservation.status)) return say(statusMessage(current));
+    if (data.reservation?.kind === 'hold' && current.reservation.status === 'confirmed') {
+      return say('A equipe pode verificar alterações e a política do sinal desta reserva.', 'waiting_professional');
+    }
+    data.menu = action.kind === 'cancel' ? 'cancel' : 'move_date';
+    return action.kind === 'cancel' ? say('Você confirma o cancelamento?', 'waiting_customer', undefined, 'cancel')
+      : say('Informe a nova data.', 'waiting_customer', undefined, 'date');
+  }
+  if (action.kind === 'confirm_cancel' && data.menu === 'cancel' && data.reservation) {
+    if (data.reservation.kind === 'hold') await changeSchedulingHold(tx, data.reservation.token, request.trace);
+    else await cancelPublicReservation(tx, data.reservation.token, request.trace);
+    delete data.menu;
+    return say('Sua reserva foi cancelada.', 'automated');
+  }
+  if (action.kind === 'choice' && data.menu === 'catalog') {
+    const choice = data.options?.[action.number - 1];
+    const matches = catalog.parse(await catalogForPublic(tx, slug)).services
+      .find(s => s.serviceId + ':' + s.professionalId === choice);
+    if (!matches) return say('Escolha um dos procedimentos da lista.');
+    data.selected = matches;
+    if (matches.bookingMode === 'staff_review') return say('A equipe precisa revisar este procedimento antes de agendar.', 'waiting_professional');
+    data.menu = 'date';
+    return say('Informe a data desejada.', 'waiting_customer', undefined, 'date');
+  }
+  if (action.kind === 'date' && data.selected && ['date','slots','move_date','move_slots'].includes(data.menu ?? '')) {
+    const moving = data.menu === 'move_date' || data.menu === 'move_slots';
+    const options = moving && data.reservation?.kind === 'standard'
+      ? await slotsForManagedReservation(tx, data.reservation.token, action.date)
+      : await slotsForPublic(tx, slug, { day: action.date, ...data.selected });
+    const { timeZone } = catalog.parse(await catalogForPublic(tx, slug));
+    const formatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone });
+    data.day = action.date;
+    data.options = options.slice(0,32).map(s => s.startsAt.toISOString());
+    data.menu = moving ? 'move_slots' : 'slots';
+    return data.options.length
+      ? say('Escolha um horário disponível.', 'waiting_customer', options.slice(0,32).map(s => formatter.format(s.startsAt)))
+      : say('Sem horários disponíveis nesta data. Informe outra data.', 'waiting_customer', undefined, 'date');
+  }
+  if (action.kind === 'choice' && (data.menu === 'slots' || data.menu === 'move_slots') && data.day) {
+    const choice = data.options?.[action.number - 1];
+    if (!choice) return say('Escolha um dos horários da lista.');
+    if (data.menu === 'move_slots' && data.reservation) {
+      if (data.reservation.kind === 'hold') await changeSchedulingHold(tx, data.reservation.token, request.trace, { day: data.day, startsAt: choice });
+      else await movePublicReservation(tx, data.reservation.token, data.day, choice, request.trace);
+      delete data.menu;
+      return say('O horário foi alterado.', data.reservation.kind === 'hold' ? 'waiting_payment' : 'automated');
+    }
+    data.start = choice;
+    data.menu = 'identity';
+    return say('Para reservar, informe seu nome e telefone. No chat por texto, envie nome, barra vertical e telefone.', 'waiting_customer', undefined, 'identity');
+  }
+  if (action.kind === 'identity' && data.menu === 'identity' && data.start && data.day && data.selected && !data.reservation) {
+    const input = { name: action.name, phone: action.phone, email: null, day: data.day, startsAt: data.start,
+      serviceId: data.selected.serviceId, professionalId: data.selected.professionalId };
+    if (data.selected.bookingMode === 'payment_hold') {
+      const result = await createSchedulingHold(tx, slug, input, request.key, {
+        channel: chat.channel, session: data.session, network: request.network,
+      }, request.secret, request.trace);
+      data.reservation = { kind: 'hold', token: result.reservation.manageToken };
+      const payment = await publicPayment(tx, data.reservation.token, data.session, true, request.trace);
+      delete data.menu;
+      const amount = new Intl.NumberFormat('pt-BR',{ style:'currency',currency:'BRL' }).format(payment.amountCents / 100);
+      return say('Pré-reserva criada. O sinal é de ' + amount + '. Confira o prazo e acompanhe o pagamento aqui.', 'waiting_payment');
+    }
+    const result = await bookPublic(tx, slug, { ...input, creationKey: request.key }, request.secret, request.trace);
+    data.reservation = { kind: 'standard', token: result.manageToken };
+    delete data.menu;
+    return say(result.status === 'confirmed' ? 'Seu horário está confirmado.' : 'Sua solicitação aguarda a clínica.', 'automated');
+  }
+  return say('Posso consultar procedimentos, verificar sua reserva ou chamar a equipe. Use as opções da conversa.');
+}
+
+export async function receptionTurn(db: Database, slug: string, token: string, channel: Channel, action: ReceptionAction,
+  request: { key: string; secret: string; network: string; trace: string },
+) {
+  const capability = digest(token);
+  const inputDigest = createHmac('sha256', request.secret).update(JSON.stringify(action)).digest('hex');
+  return db.transaction(async tx => {
+    const chat = await lockedConversation(tx, slug, capability, channel);
+    const data = decrypt(request.secret, capability, chat.context);
+    const { rows: [previous] } = await tx.execute(sql`select vista_private.reception_chat_replay(
+      ${chat.id},${capability},${request.key}) as prior`);
+    if (previous?.prior) {
+      const prior = z.object({ inputDigest: z.string(), response: replyData }).parse(previous.prior);
+      if (prior.inputDigest !== inputDigest) throw new ClinicConflict('Esta mensagem já foi identificada com outro conteúdo.', 'message_idempotency_conflict');
+      return { state: chat.state, ...(chat.state === 'human' ? { message: '' } : prior.response), replayed: true };
+    }
+    const instruction = understand(action, data);
+    let result: Awaited<ReturnType<typeof act>>;
+    let savedData = structuredClone(data);
+    try {
+      result = await tx.transaction(inner => act(inner, slug, chat, savedData, instruction, request));
+    } catch (error) {
+      savedData = data;
+      if (!(error instanceof AccessError || error instanceof ClinicConflict)) throw error;
+      result = { state: chat.state, reply: { message: 'A ação ficou indisponível. Verifique os horários ou fale com a equipe.' } };
+    }
+    const label = instruction.kind === 'identity' ? 'Identificação fornecida' : action.kind === 'text' ? action.text : action.kind;
+    const { rows: [row] } = await tx.execute(sql`select vista_private.reception_chat_turn(
+      ${chat.id},${capability},${chat.version},${result.state},${encrypt(request.secret,capability,savedData)},${request.key},
+      ${inputDigest},${label},${JSON.stringify(result.reply)}::jsonb,${request.trace}) as saved`);
+    if (row?.saved !== true) throw new AccessError('unavailable');
+    return { state: result.state, ...result.reply, replayed: false };
+  });
+}

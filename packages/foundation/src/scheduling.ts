@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import { lockAgenda, moveInput } from './agenda.js';
 import { ClinicConflict } from './clinic.js';
-import type { Database } from './database.js';
+import type { Database, DatabaseCommands } from './database.js';
 import { publicBookingInput, publicToken } from './public-booking.js';
 import { auditEvents, services } from './schema.js';
 import { schedulingPolicy } from './scheduling-policy.js';
@@ -34,7 +34,7 @@ export function schedulingSessionHash(session: string) {
   return createHash('sha256').update('vistanology-hold/session/v1\0').update(session).digest('hex');
 }
 
-export async function newSchedulingSession(db: Database, channel: HoldCaller['channel']) {
+export async function newSchedulingSession(db: DatabaseCommands, channel: HoldCaller['channel']) {
   const session = randomBytes(32).toString('base64url');
   await db.execute(sql`select vista_private.create_scheduling_session(${schedulingSessionHash(session)}, ${channel})`);
   return session;
@@ -44,14 +44,14 @@ export async function expireSchedulingSessions(db: Database) {
   await db.execute(sql`select vista_private.expire_scheduling_sessions()`);
 }
 
-export async function schedulingHold(db: Database, token: string) {
+export async function schedulingHold(db: DatabaseCommands, token: string) {
   const { rows: [row] } = await db.execute(sql`select vista_private.scheduling_hold_view(${holdTokenHash(token)}) as reservation`);
   if (!row?.reservation) throw new AccessError('unavailable');
   return utcSnapshot.parse(row.reservation);
 }
 
 export async function createSchedulingHold(
-  db: Database, slug: string, input: z.infer<typeof schedulingHoldInput>, key: string, caller: HoldCaller,
+  db: DatabaseCommands, slug: string, input: z.infer<typeof schedulingHoldInput>, key: string, caller: HoldCaller,
   serverSecret: string, correlation: string,
 ) {
   const session = publicToken.parse(caller.session);
@@ -77,7 +77,7 @@ export async function createSchedulingHold(
 }
 
 export async function changeSchedulingHold(
-  db: Database, token: string, correlation: string, appointment?: z.infer<typeof moveInput>,
+  db: DatabaseCommands, token: string, correlation: string, appointment?: z.infer<typeof moveInput>,
 ) {
   const { rows: [row] } = await db.execute(sql`select vista_private.change_scheduling_hold(
     ${holdTokenHash(token)}, ${correlation}, ${appointment?.day ?? null}, ${appointment?.startsAt ?? null}
