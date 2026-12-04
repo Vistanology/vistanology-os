@@ -51,7 +51,7 @@ it('descobre somente vínculos inequívocos sem selecionar um número comercial 
   const transport = vi.fn<typeof fetch>().mockImplementation(async input => {
     const url = new URL(String(input));
     if (url.pathname.endsWith('/debug_token')) return Response.json({ data:{
-      app_id:settings.appId,is_valid:true,expires_at:0,scopes,
+      app_id:settings.appId,is_valid:true,scopes,
       granular_scopes:[{ scope:scopes[0],target_ids:[settings.waba] }],
     } });
     if (url.pathname.endsWith('/phone_numbers')) return Response.json({ data:[
@@ -60,7 +60,7 @@ it('descobre somente vínculos inequívocos sem selecionar um número comercial 
     return Response.json({ id:settings.waba,business_verification_status:'verified' });
   });
   const result = await inspectMeta({ ...settings,phone:undefined,waba:undefined },transport);
-  expect(result).toMatchObject({ discoveredWaba:settings.waba, businessVerification:'verified',phone:'unverified' });
+  expect(result).toMatchObject({ expiry:'unknown',discoveredWaba:settings.waba,businessVerification:'verified',phone:'unverified' });
   expect(result.discoveredPhone).toBeUndefined();
 });
 

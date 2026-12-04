@@ -264,7 +264,7 @@ export function Team() {
             </> : selected.state!=='resolved' && <button className="primary" type="button" disabled={busy}
               onClick={() => void command('take')}>Assumir atendimento</button>}
           </div>
-          <ul className="records">{selected.history.filter(item => !item.internal).map(item => <li key={item.id}>
+          <ul className="records" aria-label="Histórico da conversa" tabIndex={0}>{selected.history.filter(item => !item.internal).map(item => <li key={item.id}>
             {item.staff_id ? <p><strong>Equipe</strong> {item.response.message}</p> : <>
               <span>Entrada: {intakeLabel[item.input_label] ?? item.input_label}</span>
               {item.response.message && <p>Recepção virtual: {item.response.message}</p>}

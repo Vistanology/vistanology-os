@@ -253,7 +253,7 @@ function Booking() {
           onClick={() => showReception ? setShowReception(false) : help()}><span id="reception-title">Recepção da clínica</span>
           <span aria-hidden="true">{showReception ? '−' : '+'}</span></button>
         {showReception && <div id="appointment-conversation">
-          <div className="transcript" aria-live="polite" aria-label="Conversa">
+          <div className="transcript" role="region" tabIndex={0} aria-live="polite" aria-label="Conversa">
             <p className="bubble">{conversation?.message ?? 'Olá. Sou a recepção virtual da clínica.'}</p>
             {info?.messages.map(item => <div className={item.sender==='staff' ? 'staff-message' : ''} key={item.id}>
               {item.sender==='staff' && <span className="message-caption">Equipe da clínica</span>}

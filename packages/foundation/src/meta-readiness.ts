@@ -4,7 +4,7 @@ import { metaId } from './whatsapp-cloud.js';
 
 type Settings = Pick<z.infer<typeof metaProfile>,'graphVersion' | 'appId' | 'appSecret' | 'accessToken' | 'waba' | 'phone'>;
 const inspection = z.object({ data: z.object({
-  app_id:metaId, is_valid:z.boolean(), expires_at:z.number().nonnegative(), scopes:z.string().array().default([]),
+  app_id:metaId, is_valid:z.boolean(), expires_at:z.number().nonnegative().optional(), scopes:z.string().array().default([]),
   granular_scopes:z.array(z.object({ scope:z.string(), target_ids:metaId.array().optional() })).default([]),
 }) });
 const requiredScopes = ['whatsapp_business_management','whatsapp_business_messaging'] as const;
@@ -38,7 +38,9 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
   };
   if (!inspected) return report;
   const info = inspected.data;
-  report.expiry = !info.expires_at ? 'no-fixed-expiry' : info.expires_at*1000 <= now ? 'expired' : 'valid';
+  if (info.expires_at!==undefined) {
+    report.expiry = info.expires_at===0 ? 'no-fixed-expiry' : info.expires_at*1000 <= now ? 'expired' : 'valid';
+  }
   report.token = info.is_valid && info.app_id===settings.appId && report.expiry!=='expired' ? 'verified' : 'mismatch';
   if (report.token!=='verified') return report;
   const targets = (scope: string) => info.granular_scopes.filter(item => item.scope===scope).flatMap(item => item.target_ids ?? []);
