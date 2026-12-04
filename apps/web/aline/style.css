@@ -194,3 +194,17 @@ label { display: grid; gap: .25rem; color: var(--muted); font-weight: 620; }
   .panel-heading,.controls,.operator,.transcript { padding-left: .95rem; padding-right: .95rem; }
   .quick button { flex-grow: 1; }
 }
+
+.operations-title { display:flex; gap:.7rem; justify-content:space-between; align-items:baseline; flex-wrap:wrap; }
+.integration-status,.team-summary { display:grid; gap:.6rem; margin:.65rem 0; }
+.integration-status div { display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; padding:.6rem 0; border-bottom:1px solid var(--line); }
+.integration-status dt { font-weight:640; }
+.integration-status dd { margin:0; color:var(--muted); }
+.finance-detail,.checkout-card { padding:.85rem; border:1px solid var(--line); border-radius:.72rem; background:#fbf9fe; }
+.checkout-card { display:grid; gap:.7rem; justify-items:start; }
+.checkout-card p,.summary-service { overflow-wrap:anywhere; }
+.checkout-card p,.summary .hint { color:var(--muted); }
+.team-summary { grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); margin-bottom:1.3rem; }
+.team-summary div { min-width:0; background:#fff; border:1px solid var(--line); border-radius:.8rem; padding:.7rem .85rem; }
+.team-summary dt { color:var(--muted); }
+.team-summary dd { margin:0; font-size:1.34rem; font-weight:680; }

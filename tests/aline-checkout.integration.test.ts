@@ -10,7 +10,7 @@ import { runMigrations } from '../packages/foundation/src/migration.js';
 import { acceptCheckoutEvent, processCheckoutJob } from '../packages/foundation/src/pay-checkout.js';
 import { infinitePay } from '../packages/foundation/src/pay-infinitepay.js';
 import { confirmManualPix, commandExternalRefund } from '../packages/foundation/src/pay-manual.js';
-import { paymentDetails, publicPayment, requestPaymentRefund } from '../packages/foundation/src/pay.js';
+import { paymentDetails, paymentIntegrationReadiness, publicPayment, requestPaymentRefund } from '../packages/foundation/src/pay.js';
 import { demoCredentials, fixtureIdentity } from '../packages/foundation/src/seed.js';
 import { nextWeekday } from './clinic-fixture.js';
 import { createPublicFixture } from './public-fixture.js';
@@ -44,13 +44,13 @@ afterEach(async () => {
 });
 afterAll(async () => { await api.close(); await Promise.all([runtime.close(), admin.close(), worker.close()]); });
 
-async function setup(provider: 'infinitepay' | 'manual_pix' = 'infinitepay', allowCard = false) {
+async function setup(provider: 'infinitepay' | 'manual_pix' = 'infinitepay', allowCard = false, environment: 'local' | 'production' = 'local') {
   const f = await createPublicFixture(admin.db, owner, outsider);
   const id = trace(), token = randomBytes(32).toString('hex'), account = 'demo-' + id;
   const digest = createHash('sha256').update(token).digest('hex');
   clean.add(f.clinic.id);
   await admin.db.execute(sql`insert into pay_connection(id,organization_id,provider,environment,account_ref,credential_ref,
-    webhook_digest,enabled,allow_checkout_card) values(${id},${f.clinic.id},${provider},'local',${account},'transport',${digest},true,${allowCard})`);
+    webhook_digest,enabled,allow_checkout_card) values(${id},${f.clinic.id},${provider},${environment},${account},'transport',${digest},true,${allowCard})`);
   await saveSchedulingPolicy(runtime.db, owner, f.clinic.id, f.service.id, {
     automatic: true, requiresEvaluation: false, allowUnknownTotal: false, depositMode: 'fixed', depositValue: 5000, holdMinutes: 15,
   }, trace());
@@ -90,7 +90,7 @@ async function setup(provider: 'infinitepay' | 'manual_pix' = 'infinitepay', all
   const work = () => processCheckoutJob(worker.db, job => {
     expect(job.connection).toBe(id);
     return infinitePay({ account: job.account, apiKey: 'inchk_LOCAL_ONLY' }, http);
-  });
+  }, environment === 'production');
   const event = (txn: string, invoice = 'invoice', orderId = order) =>
     ({ order_nsu: orderId, invoice_slug: invoice, transaction_nsu: txn });
   const ledger = () => admin.db.execute<{kind: string; amount_cents: number; net_cents: number | null}>(sql`
@@ -182,4 +182,24 @@ it('registra Pix manual pelo financeiro e mantém devolução informada sem baix
   expect(await paymentDetails(runtime.db, owner, f.clinic.id, f.intent.id)).toMatchObject({
     state:'refunded',externalRefunds:[{ state:'verified',amount_cents:5000 }],
   });
+});
+
+it('reserva um único despacho comercial para uma autorização exata e restringe a entrada de eventos', async () => {
+  const f = await setup('infinitepay',false,'production');
+  await expect(paymentIntegrationReadiness(runtime.db,owner,f.clinic.id)).resolves.toMatchObject({
+    infinitepay:'verification_pending',whatsapp:'unconfigured',simulatedPayments:false,
+  });
+  await expect(paymentIntegrationReadiness(runtime.db,outsider,f.clinic.id)).rejects.toThrow();
+  expect(await f.work()).toBe('idle');
+  expect(await acceptCheckoutEvent(runtime.db,f.id,f.token,f.event('blocked'))).toBe(false);
+  expect(f.counts()).toEqual({ issues:0,checks:0 });
+  await admin.db.execute(sql`insert into pay_checkout_authorization(intent_id,organization_id,connection_id,
+    account_ref,amount_cents,authorization_ref,authorized_by,expires_at) values(
+    ${f.intent.id},${f.clinic.id},${f.id},${f.account},4999,${trace()},${owner},clock_timestamp()+interval '3 minutes')`);
+  expect(await f.work()).toBe('idle');
+  await admin.db.execute(sql`update pay_checkout_authorization set amount_cents=5000 where intent_id=${f.intent.id}`);
+  await Promise.all([f.work(),f.work()]);
+  expect(f.counts().issues).toBe(1);
+  expect(await f.payment()).toMatchObject({state:'payable'});
+  expect(await acceptCheckoutEvent(runtime.db,f.id,f.token,f.event('accepted'))).toBe(true);
 });

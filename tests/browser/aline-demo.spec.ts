@@ -70,6 +70,8 @@ test('agenda, simula sinal, confere ledger e atende pelo painel da equipe', asyn
   await team.getByLabel('Senha').fill((await demoCredentials(localDirectory(),true)).password);
   await team.getByRole('button',{ name:'Entrar' }).click();
   await team.getByLabel('Data da agenda').fill(day);
+  await expect(team.getByRole('heading',{name:'Integrações'})).toBeVisible();
+  await expect(team.getByText('Simulação local',{exact:true})).toBeVisible();
   const visit = team.getByRole('listitem').filter({hasText:name});
   await expect(visit).toContainText('Confirmado');
   await expect(team.getByText(/Recebido R\$\s*50,00 · Devolvido/).first()).toBeVisible();

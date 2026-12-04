@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { limitPublicBooking, publicToken } from '../../../packages/foundation/src/index.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import {
-  acceptPaymentEvent, listPayments, payListing, paymentDetails, paymentEvent, paymentReviews, payPublicInput, publicPayment, refundRequest, requestPaymentRefund,
+  acceptPaymentEvent, listPayments, payListing, paymentDetails, paymentIntegrationReadiness, paymentEvent, paymentReviews, payPublicInput, publicPayment, refundRequest, requestPaymentRefund,
 } from '../../../packages/foundation/src/pay.js';
 import { acceptCheckoutEvent, checkoutNotification, checkoutWebhookToken } from '../../../packages/foundation/src/pay-checkout.js';
 import { commandExternalRefund, confirmManualPix, externalRefund, manualReceipt } from '../../../packages/foundation/src/pay-manual.js';
@@ -55,6 +55,12 @@ export function registerPay(app: FastifyInstance, db: Database, auth: Auth, orig
     const cursor = payListing.safeParse(req.query);
     if (!cursor.success) return reply.code(400).send({ message: 'Confira a paginação.' });
     return listPayments(db, scope.actorId, scope.organizationId, cursor.data);
+  });
+
+  app.get(base + '/integrations', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    return paymentIntegrationReadiness(db,scope.actorId,scope.organizationId);
   });
 
   app.get(base + '/reviews', async (req, reply) => {

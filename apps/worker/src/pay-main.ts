@@ -14,7 +14,7 @@ import { processPayJob } from '../../../packages/foundation/src/pay-worker.js';
 import type { PayConnection } from '../../../packages/foundation/src/pay-worker.js';
 
 const configPath = join(localDirectory(), 'pay-providers.json');
-const credentials = z.record(z.string(), z.object({ apiKey: z.string(), webhookOrigin: z.string().optional(), webhookToken: checkoutWebhookToken.optional(), redirectUrl: z.string().optional() }))
+const credentials = z.record(z.string(), z.object({ apiKey: z.string(), account: z.string().optional(), webhookOrigin: z.string().optional(), webhookToken: checkoutWebhookToken.optional(), redirectUrl: z.string().optional() }))
   .parse(existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) as unknown : {});
 const simulations = new Map<string, SimulatedPixProvider>();
 
@@ -40,7 +40,7 @@ const productionCheckout = process.env.VISTA_PAY_INFINITEPAY_PRODUCTION === '1'
 
 function resolveCheckout(job: CheckoutWork) {
   const secret = credentials[job.credentialRef];
-  if (!productionCheckout || job.environment !== 'production' || !secret?.webhookOrigin || !secret.webhookToken) {
+  if (!productionCheckout || job.environment !== 'production' || !secret?.webhookOrigin || !secret.webhookToken || secret.account!==job.account) {
     throw new ProviderFailure('configuration');
   }
   const webhook = new URL(secret.webhookOrigin);

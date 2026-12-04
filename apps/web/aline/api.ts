@@ -8,13 +8,13 @@ export type Action = ReceptionAction;
 export type Message = { id: string; sender: 'staff' | 'virtual'; message: string; created_at: string };
 export type Reply = { state: string; message: string; options?: string[]; input?: 'date' | 'identity' | 'cancel' };
 export type Conversation = { id: string; token: string; state: string; message: string };
-export type BookingView = { status: string; startsAt: string; timeZone?: string };
+export type BookingView = { status: string; startsAt: string; timeZone?: string; priceCents?: number|null };
 export type Payment = {
   id: string; provider: string; environment: string; state: string; amountCents: number; holdDeadline: string;
   manualPix: string | null; checkout: { url: string; expiresAt: string } | null; pix: { copyPaste: string; imageBase64: string; expiresAt: string } | null;
 };
 export type ConversationView = {
-  id: string; state: string; reservation: BookingView | null; payment: Payment | null; messages: Message[]; serverTime: string;
+  id: string; state: string; reservation: BookingView | null; payment: Payment | null; messages: Message[]; serverTime: string; selection: { service:string;professional:string }|null;
 };
 
 export const viewLabels: Record<string,string> = {

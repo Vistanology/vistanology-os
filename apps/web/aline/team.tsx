@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { appointmentTime, brl, demoSlug, localDay, organizationApi, request, viewLabels } from './api.js';
 
+import { IntegrationCenter,Reconciliation } from './integrations.js';
+import type { Review } from './integrations.js';
+
 type Organization = { id:string; slug:string };
 type Visit = { id:string; patientName:string; serviceId:string; professionalId:string; serviceLabel:string; startsAt:string; status:string; pendingReason:string|null };
 type PaymentRow = { id:string; appointment_id:string; state:string; expected_cents:number; received_cents:number; refunded_cents:number };
@@ -15,6 +18,7 @@ export function Team() {
   const [day,setDay] = useState(localDay(3));
   const [visits,setVisits] = useState<Visit[]>([]);
   const [payments,setPayments] = useState<PaymentRow[]>([]);
+  const [reviews,setReviews] = useState<Review[]>([]);
   const [chats,setChats] = useState<Chat[]>([]);
   const [error,setError] = useState('');
   const [move,setMove] = useState<Visit>();
@@ -39,10 +43,10 @@ export function Team() {
     const base = organizationApi(organization);
     const load = async () => {
       const [agenda,pay,inbox] = await Promise.all([
-        request<{rows:Visit[]}>(base+'/agenda?day='+day),request<{intents:PaymentRow[]}>(base+'/vista-pay'),
+        request<{rows:Visit[]}>(base+'/agenda?day='+day),request<{intents:PaymentRow[];reviews:Review[]}>(base+'/vista-pay'),
         request<Chat[]>(base+'/reception-conversations'),
       ]);
-      if (valid) { setVisits(agenda.rows); setPayments(pay.intents); setChats(inbox); }
+      if (valid) { setVisits(agenda.rows); setPayments(pay.intents); setReviews(pay.reviews); setChats(inbox); }
     };
     const tick = () => void load().catch(failure => { if (valid) setError((failure as Error).message); });
     tick();
@@ -93,7 +97,14 @@ export function Team() {
   }
 
   return <main className="team">
-    <h1>Painel da equipe</h1>
+    <div className="team-header">
+      <h1>Painel da equipe</h1>
+      <dl className="team-summary">
+        <div><dt>Agendamentos na data</dt><dd>{visits.filter(item=>['pending','confirmed'].includes(item.status)).length}</dd></div>
+        <div><dt>Sinais recebidos na lista</dt><dd>{brl(payments.reduce((cents,item)=>cents+item.received_cents,0))}</dd></div>
+        <div><dt>Conversas aguardando equipe</dt><dd>{chats.filter(item=>item.state==='waiting_professional').length}</dd></div>
+      </dl>
+    </div>
     {notice && <p role="status" className="feedback">{notice}</p>}
     {error && <p role="alert" className="feedback error">{error}</p>}
     <div className="team-grid">
@@ -135,6 +146,8 @@ export function Team() {
         </li>)}</ul>
         {!payments.length && <p>Nenhum sinal registrado.</p>}
       </section>
+      <Reconciliation base={base} reviews={reviews} />
+      <IntegrationCenter base={base} />
       <section className="panel operator handoff"><h2>Conversas</h2>
         <ul className="records">{chats.map(chat => <li key={chat.id}><button type="button"
           onClick={() => void perform(() => open(chat.id))}>

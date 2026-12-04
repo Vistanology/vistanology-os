@@ -79,3 +79,11 @@ export function requestPaymentRefund(
     return row.refund;
   });
 }
+
+export function paymentIntegrationReadiness(db: Database, actor: string, organization: string) {
+  return withOrganization(db, actor, organization, organizationPermissions.financeRead, async tx => {
+    const { rows: [row] } = await tx.execute(sql`select vista_private.pay_integration_readiness(${organization}) as readiness`);
+    if (!row?.readiness) throw new AccessError('unavailable');
+    return row.readiness;
+  });
+}

@@ -134,9 +134,16 @@ function Reception() {
         {reservation && <aside className="summary" aria-label="Sua reserva">
           <p className="overline">SUA RESERVA</p>
           <h2>{viewLabels[reservation.status] ?? reservation.status}</h2>
+          {info?.selection && <p className="summary-service"><strong>{info.selection.service}</strong> · {info.selection.professional}</p>}
           <p>{appointmentTime(reservation.startsAt)}</p>
+          {typeof reservation.priceCents==='number' && <div className="detail"><span>Valor total</span>
+            <strong>{brl(reservation.priceCents)}</strong></div>}
           {payment && <div className="detail"><span>Sinal</span><strong>{brl(payment.amountCents)}</strong></div>}
           {payment && reservation.status==='pending' && <div className="detail"><span>Prazo restante</span><strong>{Math.floor(remaining/60)} min {remaining%60} s</strong></div>}
+          {payment && typeof reservation.priceCents==='number' && <div className="detail">
+            <span>{payment.state==='received' ? 'Saldo restante' : 'Saldo após o sinal'}</span>
+            <strong>{brl(Math.max(0,reservation.priceCents-payment.amountCents))}</strong></div>}
+          {reservation.status==='confirmed' && payment && <p className="notice hint">Alterações após o sinal são atendidas pela equipe.</p>}
           {payment?.state==='received' && <p className="notice">Recebimento registrado no Vista Pay.</p>}
         </aside>}
       </section>
@@ -154,8 +161,10 @@ function Reception() {
           <div ref={bottom} />
         </div>
         {conversation && <div className="controls">
-          {payment?.checkout && remaining>0 && <a className="primary external" href={payment.checkout.url}
-            target="_blank" rel="noreferrer">Abrir checkout</a>}
+          {payment?.checkout && remaining>0 && <section className="checkout-card" aria-label="Pagamento do sinal">
+            <div><strong>Checkout InfinitePay</strong><p>Pix ou cartão na página da InfinitePay. Confira o recebedor antes de pagar.</p></div>
+            <a className="primary external" href={payment.checkout.url} target="_blank" rel="noreferrer">Abrir checkout</a>
+          </section>}
           {payment?.manualPix && remaining>0 && <div className="pix">
             <strong>Pix com conferência da equipe</strong><span>{payment.manualPix}</span>
           </div>}

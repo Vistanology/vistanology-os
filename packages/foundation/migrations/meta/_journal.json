@@ -533,6 +533,20 @@
       "version": "7",
       "when": 1798600000000,
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "tag": "0076_vista_checkout_authorization",
+      "version": "7",
+      "when": 1798700000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "tag": "0077_vista_integration_readiness",
+      "version": "7",
+      "when": 1798800000000,
+      "breakpoints": true
     }
   ]
 }
