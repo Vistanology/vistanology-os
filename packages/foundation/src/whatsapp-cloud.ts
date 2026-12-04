@@ -4,11 +4,17 @@ import { z } from 'zod';
 const externalId = z.string().regex(/^[A-Za-z0-9_.:=+-]{1,256}$/);
 export const metaId = z.string().regex(/^\d{5,32}$/);
 export const senderNumber = z.string().regex(/^\d{7,15}$/);
+const scopedUser = z.string().regex(/^[A-Z]{2}\.\d{7,32}$/);
+export const whatsappRecipient = z.union([senderNumber,scopedUser]);
 const timestamp = z.string().regex(/^\d{10}$/).transform(value => new Date(Number(value) * 1000));
 export const deliveryState = z.enum(['sent','delivered','read','failed','deleted']);
-const incoming = z.object({ id: externalId, from: senderNumber, timestamp, type: z.string().max(40),
-  text: z.object({ body: z.string().max(4096) }).optional() });
-const delivery = z.object({ id: externalId, status: deliveryState, timestamp, recipient_id: senderNumber });
+const incoming = z.object({ id: externalId, from: senderNumber.optional(), from_user_id:scopedUser.optional(), timestamp,
+  type: z.string().max(40),text:z.object({ body:z.string().max(4096) }).optional() })
+  .transform(({from_user_id,from,...message}) => ({ ...message,from:from ?? from_user_id }))
+  .pipe(z.object({ from:whatsappRecipient,id:externalId,timestamp:z.date(),type:z.string(),text:z.object({body:z.string()}).optional() }));
+const delivery = z.object({ id:externalId,status:deliveryState,timestamp,recipient_id:senderNumber.optional(),recipient_user_id:scopedUser.optional() })
+  .transform(({recipient_user_id,recipient_id,...status}) => ({ ...status,recipient_id:recipient_id ?? recipient_user_id }))
+  .pipe(z.object({ recipient_id:whatsappRecipient,id:externalId,status:deliveryState,timestamp:z.date() }));
 const envelope = z.object({
   object: z.literal('whatsapp_business_account'),
   entry: z.array(z.object({ id: metaId, changes: z.array(z.object({ field: z.string(), value: z.unknown() })).max(30) })).max(20),
@@ -59,7 +65,7 @@ export function whatsAppCloud(settings: z.infer<typeof cloudCredentials>, phone:
   const { graphVersion, accessToken, templates } = cloudCredentials.parse(settings);
   const endpoint = 'https://graph.facebook.com/' + graphVersion + '/' + metaId.parse(phone) + '/messages';
   return async (to: string, message: WhatsAppMessage) => {
-    const recipient = senderNumber.parse(to);
+    const recipient = whatsappRecipient.parse(to);
     if (message.kind === 'text' && (!message.serviceWindow || !message.text.trim() || message.text.length > 4096)) {
       throw new CloudSendError('rejected');
     }
@@ -71,7 +77,7 @@ export function whatsAppCloud(settings: z.infer<typeof cloudCredentials>, phone:
     try {
       response = await http(endpoint, { method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
         headers:{ authorization:'Bearer ' + accessToken,'content-type':'application/json' },
-        body:JSON.stringify({ messaging_product:'whatsapp',recipient_type:'individual',to:recipient,...data }),
+        body:JSON.stringify({ messaging_product:'whatsapp',recipient_type:'individual',...(scopedUser.safeParse(recipient).success ? { recipient } : { to:recipient }),...data }),
       });
     } catch { throw new CloudSendError('unknown'); }
     if (response.status === 429) throw new CloudSendError('retry');

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AccessError } from './access.js';
 import type { Database } from './database.js';
 import { openReception, readReception, receptionTurn } from './reception-engine.js';
-import { cloudEvents, CloudSendError, metaId, senderNumber, whatsAppCloud } from './whatsapp-cloud.js';
+import { cloudEvents, CloudSendError, metaId, whatsappRecipient, whatsAppCloud } from './whatsapp-cloud.js';
 
 const received = z.object({
   id: z.uuid(), contact: z.uuid(), conversation: z.uuid().nullable(), slug: z.string(), capability: z.string().nullable(),
@@ -118,7 +118,7 @@ export async function processWhatsAppJob(db: Database, secret: string, resolve: 
   let outcome: 'accepted' | 'retry' | 'unknown' | 'rejected';
   let providerId: string | null = null;
   try {
-    const to = senderNumber.parse(unseal(secret,job.fingerprint,job.sender));
+    const to = whatsappRecipient.parse(unseal(secret,job.fingerprint,job.sender));
     providerId = await resolve(job)(to, job.kind === 'template'
       ? { kind:'template',name:job.body,language:job.language ?? '',consent:job.consent }
       : { kind:'text',text:job.body,serviceWindow:job.openWindow });
