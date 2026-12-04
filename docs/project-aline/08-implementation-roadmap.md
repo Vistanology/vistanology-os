@@ -1,5 +1,7 @@
 # Roadmap e proposta da Phase 01
 
+O [Project Nexus](nexus/CHECKPOINT.json) prepara o primeiro piloto WhatsApp no número de teste Meta, com vínculo por organização e apenas um destinatário autorizado. A jornada de sinais continua em ambiente sintético até a ordem financeira separada.
+
 O [checkpoint Omega](omega/CHECKPOINT.json) acompanha as próximas entregas locais de agenda, recepção e homologação oficial. A ordem comercial permanece InfinitePay para Aline, alternativas por organização e Asaas Sandbox na trilha de referência.
 
 ## Etapas e critérios de passagem

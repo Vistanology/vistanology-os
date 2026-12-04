@@ -1,0 +1,65 @@
+{
+  "project": "Project Aline 001 — Nexus",
+  "baseline": "23a8cd7",
+  "implementation": "154591a",
+  "branch": "codex/project-aline-nexus",
+  "date": "2026-12-04",
+  "state": "piloto-local-validado-homologacao-externa-pendente",
+  "lots": {
+    "NEXUS-00": "baseline recuperada e credenciais expostas excluídas da operação",
+    "NEXUS-01": "formulário DPAPI com metadados de teste preparados; segredos substitutos ausentes",
+    "NEXUS-02": "sonda Meta estendida, contrato exercitado com transporte local e Graph alcançável sem autenticação",
+    "NEXUS-03": "gateway e janela HTTPS preparados, nenhum túnel disponível no PATH",
+    "NEXUS-04": "atribuição e configuração oficial da Meta pendentes no painel autenticado",
+    "NEXUS-05": "jornada bidirecional sintética verificada com assinatura, fila, PostgreSQL e handoff",
+    "NEXUS-06": "ordem InfinitePay de R$ 1,00 documentada; autorização específica pendente",
+    "NEXUS-07": "agenda semanal, equipe e recepção refinadas com materiais Optical escopados",
+    "NEXUS-08": "regressão e demonstração local verificadas",
+    "NEXUS-09": "evidências e handoff registrados"
+  },
+  "verified": {
+    "integration": 88,
+    "edge": {
+      "desktop": 22,
+      "mobile": 22
+    },
+    "pwa": 3,
+    "migrations": 81,
+    "forceRls": 86,
+    "auditAlerts": 0,
+    "historicalAppointments": 222,
+    "earlierSnapshotAppointmentsPreserved": 228,
+    "priorUntrackedReportsPreserved": 176,
+    "additionalExistingUntrackedReportPreserved": 1,
+    "priorTrackedCapturesRestored": 98,
+    "priorOpticalAndEvidenceDiff": 0,
+    "rawCredentialPatternMatches": 0,
+    "axe": {
+      "publicIdentity": 0,
+      "staffInbox": 0
+    },
+    "compiledThrottledLcpMs": 1144
+  },
+  "local": {
+    "agenda": "http://127.0.0.1:5173/aline/",
+    "team": "http://127.0.0.1:5173/aline/?equipe=1",
+    "status": 200,
+    "financialMode": "simulated"
+  },
+  "external": {
+    "graph": {
+      "version": "v25.0",
+      "httpStatus": 400,
+      "credentialTransmitted": false
+    },
+    "metaProtectedProfilePresent": false,
+    "assignedWabaConfirmed": false,
+    "verifiedCredentials": false,
+    "messageAccepted": false,
+    "messageDelivered": false,
+    "webhookReceived": false,
+    "integrationHomologated": false,
+    "productionApproved": false,
+    "infinitePay": "aguarda autorização específica"
+  }
+}

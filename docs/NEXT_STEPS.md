@@ -1,3 +1,7 @@
+# Próxima tarefa — Project Aline Nexus
+
+Atribuir a conta de mensagens de teste a **VistaIntegration**, rotacionar as credenciais expostas e salvar os substitutos no formulário mascarado. Depois, rodar a [sonda de conectividade Meta](project-aline/nexus/META_CONNECTIVITY.md). A janela HTTPS, o destinatário de teste e o envio precisam de aprovação específica. A ordem InfinitePay é independente.
+
 # Próxima tarefa — Project Infinity Omega
 
 Rotacionar as credenciais expostas da Meta e executar a sonda em modo de leitura com o novo token. Confirmar vínculo da conta e do número de teste. Autorizações do callback HTTPS, destinatário Meta e operação InfinitePay são independentes. A revisão local está no [guia do fundador](project-aline/omega/FOUNDER_GUIDE.md).

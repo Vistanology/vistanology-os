@@ -8,7 +8,7 @@ import { localDirectory } from '../packages/foundation/src/config.js';
 import { demoCredentials } from '../packages/foundation/src/seed.js';
 
 const base = 'http://127.0.0.1:5173';
-const output = 'reports/project-aline-omega';
+const output = process.argv.includes('--nexus') ? 'reports/project-aline-nexus' : 'reports/project-aline-omega';
 const widths = [320,360,375,390,414,430,768,1024,1440,1920];
 const browser = await chromium.launch({ channel:'msedge' });
 async function attachTiming(page: Page) {

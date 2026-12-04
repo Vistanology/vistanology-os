@@ -1,3 +1,7 @@
+# Handoff — Project Aline Nexus
+
+A [trilha Nexus](project-aline/nexus/CHECKPOINT.json) estende a sonda Meta e prepara o canal de teste para o destinatário expressamente autorizado, com pagamentos simulados. O [guia](project-aline/nexus/FOUNDER_GUIDE.md) indica a atribuição na Meta, a entrada mascarada, o callback temporário e a primeira mensagem. A Graph respondeu sem credencial. A verificação oficial do perfil, o webhook HTTPS e a mensagem continuam pendentes.
+
 # Handoff — Project Infinity Omega
 
 A Omega está na branch `codex/project-infinity-omega`. A [visão executiva](project-aline/omega/EXECUTIVE_SUMMARY.md) e o [checkpoint](project-aline/omega/CHECKPOINT.json) registram a jornada local, o vínculo Meta protegido e as validações. Próximo passo externo é o [diagnóstico Meta](project-aline/omega/META_SETUP.md) com credenciais substitutas. A autorização de checkout InfinitePay permanece separada.
