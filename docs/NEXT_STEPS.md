@@ -1,6 +1,6 @@
 # Próxima tarefa — Project Aline 001
 
-O [lote A](project-aline/asaas-sandbox/CHECKPOINT.json) registrou a verificação parcial do Asaas Sandbox. O [lote B](project-aline/infinitepay/CHECKPOINT.json) verificou o checkout InfinitePay com transporte simulado. O [lote C](project-aline/phase-03/CHECKPOINT.json) verificou o motor de recepção. O lote D verificou assumir, responder e retomar atendimento. O [lote E](project-aline/phase-04/CHECKPOINT.json) verificou o WhatsApp com transporte simulado. O [lote F](project-aline/phase-05/CHECKPOINT.json) implementou a demonstração web local. O lote G verificou a jornada integrada em desktop e mobile. O lote H encerra a regressão, a auditoria, as medições e o relatório.
+Preparar a ordem externa InfinitePay, começando pela autorização do fundador e da titular e pela habilitação do Checkout Integrado. Use o [checklist oficial da integração](project-aline/infinitepay/homologation-checklist.md). A [demonstração local](project-aline/phase-05/demo.md) permanece disponível. O [checkpoint](project-aline/CHECKPOINT.json) registra Asaas e Meta em aberto.
 
 ## Trilha de aceite Aurora
 

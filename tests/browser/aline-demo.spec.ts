@@ -19,6 +19,8 @@ test.afterAll(async () => {
   try {
     await admin.db.execute(sql`update pay_job set completed_at=clock_timestamp() where completed_at is null
       and organization_id=(select id from organization where slug=${alineDemoSlug})`);
+    await admin.db.execute(sql`update reception_booking_notice set completed_at=clock_timestamp() where completed_at is null
+      and organization_id=(select id from organization where slug=${alineDemoSlug})`);
   } finally { await Promise.all([admin.close(),worker.close()]); }
 });
 

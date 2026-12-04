@@ -10,7 +10,7 @@ import { runMigrations } from '../packages/foundation/src/migration.js';
 import { acceptCheckoutEvent, processCheckoutJob } from '../packages/foundation/src/pay-checkout.js';
 import { infinitePay } from '../packages/foundation/src/pay-infinitepay.js';
 import { confirmManualPix, commandExternalRefund } from '../packages/foundation/src/pay-manual.js';
-import { publicPayment, requestPaymentRefund } from '../packages/foundation/src/pay.js';
+import { paymentDetails, publicPayment, requestPaymentRefund } from '../packages/foundation/src/pay.js';
 import { demoCredentials, fixtureIdentity } from '../packages/foundation/src/seed.js';
 import { nextWeekday } from './clinic-fixture.js';
 import { createPublicFixture } from './public-fixture.js';
@@ -153,7 +153,10 @@ it('mantém conta, pedido e modalidade divergentes fora da confirmação', async
 
 it('registra Pix manual pelo financeiro e mantém devolução informada sem baixa automática', async () => {
   const f = await setup('manual_pix');
-  const evidence = { reference: 'extrato-' + trace(), amountCents: 5000, paidAt: new Date().toISOString() };
+  const { rows:[stamp] } = await admin.db.execute<{ paid_at:string }>(sql`
+    select to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as paid_at`);
+  if (!stamp) throw new Error('Relógio do PostgreSQL indisponível.');
+  const evidence = { reference: 'extrato-' + trace(), amountCents: 5000, paidAt: stamp.paid_at };
   await expect(confirmManualPix(runtime.db, outsider, f.clinic.id, f.intent.id, evidence, trace())).rejects.toThrow();
   await expect(confirmManualPix(runtime.db, owner, f.clinic.id, f.intent.id, evidence, trace())).resolves.toMatchObject({ application: 'scheduled' });
   await expect(confirmManualPix(runtime.db, owner, f.clinic.id, f.intent.id, evidence, trace())).resolves.toMatchObject({ application: 'scheduled' });
@@ -168,4 +171,15 @@ it('registra Pix manual pelo financeiro e mantém devolução informada sem baix
   await refund({ ...input, action: 'report', externalRef: 'devolucao-001' });
   await expect(refund({ ...input, action: 'verify', externalRef: 'devolucao-001', amountCents: 5000 })).rejects.toThrow();
   expect(await f.ledger()).toHaveLength(1);
+  await admin.db.execute(sql`insert into membership_role(organization_id,membership_id,role_id)
+    select organization_id,${f.secondary},id from organization_role where organization_id=${f.clinic.id} and code='owner'`);
+  const verify = (amountCents: number) => commandExternalRefund(runtime.db, outsider, f.clinic.id, f.intent.id, {
+    ...input,action:'verify',externalRef:'devolucao-001',amountCents,
+  }, trace());
+  await expect(verify(4999)).rejects.toThrow();
+  await expect(verify(5000)).resolves.toMatchObject({ state:'verified' });
+  expect(await f.ledger()).toMatchObject([{kind:'receipt',amount_cents:5000},{kind:'refund',amount_cents:5000}]);
+  expect(await paymentDetails(runtime.db, owner, f.clinic.id, f.intent.id)).toMatchObject({
+    state:'refunded',externalRefunds:[{ state:'verified',amount_cents:5000 }],
+  });
 });

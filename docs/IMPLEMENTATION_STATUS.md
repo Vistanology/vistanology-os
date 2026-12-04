@@ -22,6 +22,10 @@
 
 # V1.2 Aurora — em implementação (30/11/2026)
 
+## Project Aline 001
+
+A [demonstração local](project-aline/phase-05/demo.md) integra agenda, Vista Pay, recepção e atendimento humano. InfinitePay é o checkout comercial prioritário e passou pelo transporte simulado. Asaas Sandbox foi verificado parcialmente, e o WhatsApp Cloud API passou pela camada local com transporte simulado. Consulte o [checkpoint](project-aline/CHECKPOINT.json) e o [relatório de execução](project-aline/AUTONOMOUS_EXECUTION.md).
+
 Ordem vigente: V1.2_AURORA_FINALIZATION_ORDER.md. FIN-A possui jornada pública em seis etapas, gestão segura e novas regressões; próximo FIN-B (ficha de pacientes/concorrência). Ver reports/v1.2-aurora-final/verification.md:42 unitários/integração,24 E2E completos,8 reforçados,3 PWA; build/lint/typecheck/db:check e restauração51 migrations/63 FORCE RLS aprovados. Ainda não é RC. Os números abaixo registram checkpoints anteriores preservados.
 
 Branch release/v1.2-aurora; V1.1 0342cb3 preservada. Checkpoints: 9b74774 (P0), f0b88ac (aparências), 84078fd (operação profissional), 41a2b53 (Messenger). Pacientes Pro com tabela, ordenação e páginas no servidor também implementado no primeiro lote. Hub com lançador/recents, símbolo original e onboarding dedicado com especialidades persistidas também verificados.

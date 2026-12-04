@@ -15,13 +15,16 @@
     "local-inbox-and-idempotency",
     "transactional-schedule",
     "ledger",
-    "cancellation"
+    "cancellation",
+    "late-payment-official-simulation",
+    "late-payment-independent-lookup",
+    "late-payment-reconciliation-new-slot-preserved",
+    "refund-request-accepted-awaiting-authorization"
   ],
   "pending": [
     "external-https-delivery",
-    "refund-contract",
-    "partial-and-full-refund",
-    "late-payment-external"
+    "sandbox-critical-action-authorization",
+    "partial-and-full-refund-completion"
   ],
-  "next": "B"
+  "next": "authorize-sandbox-refund-and-verify-external-delivery"
 }

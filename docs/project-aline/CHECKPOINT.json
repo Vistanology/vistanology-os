@@ -1,0 +1,57 @@
+{
+  "project": "Project Aline 001",
+  "date": "2026-12-04",
+  "branch": "codex/project-aline-autonomous",
+  "initial": "776e946",
+  "implementation": "ae29e34",
+  "classification": "demonstracao-integrada-local-verificada",
+  "lots": {
+    "A": "asaas-sandbox-verificacao-externa-parcial",
+    "B": "infinitepay-implementado-e-transportado-em-simulacao",
+    "C": "recepcao-deterministica-local",
+    "D": "atendimento-humano-local",
+    "E": "whatsapp-cloud-api-com-transporte-simulado",
+    "F": "demonstracao-web-local",
+    "G": "jornada-integrada-local",
+    "H": "regressao-documentada"
+  },
+  "validated": {
+    "integration": 78,
+    "edge": {
+      "desktop": 22,
+      "mobile": 22
+    },
+    "pwa": 3,
+    "migrations": 76,
+    "forceRlsTables": 85,
+    "historicalAppointmentsPreserved": 222,
+    "trackedEvidenceRestored": 98,
+    "originalUntrackedEvidencePreserved": 176,
+    "fullCredentialMatches": 0
+  },
+  "demo": {
+    "public": "http://127.0.0.1:5173/aline/",
+    "staff": "http://127.0.0.1:5173/aline/?equipe=1",
+    "staffAccount": "aline-equipe@vista-demo.test"
+  },
+  "externalPending": {
+    "asaas": [
+      "webhook-https",
+      "autorizacao-de-acao-critica-e-estornos"
+    ],
+    "infinitepay": [
+      "autorizacao-fundador-e-titular",
+      "checkout-integrado-e-segredo-por-conta",
+      "callback-https-e-homologacao"
+    ],
+    "meta": [
+      "credenciais-e-conta-de-teste",
+      "callback-https",
+      "homologacao-oficial"
+    ],
+    "site": [
+      "autorizacao-e-acesso-ao-codigo-do-site"
+    ]
+  },
+  "next": "Abrir ordem externa exclusiva para homologar o Checkout Integrado InfinitePay da Aline."
+}
