@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AccessError } from './access.js';
 import { ClinicConflict } from './clinic.js';
-import type { Database, DatabaseCommands, Transaction } from './database.js';
+import type { DatabaseCommands, DatabaseTransactions, Transaction } from './database.js';
 import { publicPayment } from './pay.js';
 import {
   bookPublic, cancelPublicReservation, catalogForPublic, movePublicReservation, publicBookingInput, publicToken,
@@ -97,7 +97,7 @@ function understand(action: ReceptionAction, data: Context): ReceptionAction {
   return action;
 }
 
-export async function openReception(db: Database, slug: string, channel: Channel, secret: string) {
+export async function openReception(db: DatabaseTransactions, slug: string, channel: Channel, secret: string) {
   const token = randomBytes(32).toString('base64url');
   const capability = digest(token);
   return db.transaction(async tx => {
@@ -130,14 +130,17 @@ async function currentReservation(db: DatabaseCommands, data: Context, trace: st
   }
 }
 
-export async function readReception(db: Database, slug: string, token: string, channel: Channel, secret: string, trace: string) {
+export async function readReception(db: DatabaseTransactions, slug: string, token: string, channel: Channel, secret: string, trace: string) {
   const capability = digest(token);
   return db.transaction(async tx => {
     const chat = await lockedConversation(tx, slug, capability, channel);
     const data = decrypt(secret, capability, chat.context);
     const { rows: [history] } = await tx.execute(sql`select vista_private.reception_chat_public_history(
       ${chat.id},${capability}) as messages`);
-    return { id: chat.id, state: chat.state, ...await currentReservation(tx, data, trace), messages: history?.messages ?? [] };
+    const current = await currentReservation(tx, data, trace);
+    const messages = z.array(z.object({ id: z.uuid(), created_at: z.coerce.date(),
+      sender: z.enum(['virtual','staff']), message: z.string() })).parse(history?.messages ?? []);
+    return { id: chat.id, state: chat.state, reservation: current?.reservation ?? null, payment: current?.payment ?? null, messages };
   });
 }
 
@@ -270,7 +273,7 @@ async function act(tx: Transaction, slug: string, chat: Chat, data: Context, act
   return say('Posso consultar procedimentos, verificar sua reserva ou chamar a equipe. Use as opções da conversa.');
 }
 
-export async function receptionTurn(db: Database, slug: string, token: string, channel: Channel, action: ReceptionAction,
+export async function receptionTurn(db: DatabaseTransactions, slug: string, token: string, channel: Channel, action: ReceptionAction,
   request: { key: string; secret: string; network: string; trace: string },
 ) {
   const capability = digest(token);

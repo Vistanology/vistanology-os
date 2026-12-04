@@ -20,6 +20,7 @@ import { registerPush } from './push.js';
 import { registerTeam } from './team.js';
 import { registerReceptionEngine } from './reception-engine.js';
 import { registerReception } from './reception.js';
+import { registerWhatsApp } from './whatsapp-cloud.js';
 import { registerWaitlist } from './waitlist.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
@@ -29,8 +30,9 @@ const publicAuth = new Set([
   'GET /api/auth/verify-email', 'POST /api/auth/request-password-reset', 'POST /api/auth/reset-password',
 ]);
 
-export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: {
+export function createServer({ db, auth, origin, publicSecret, pushPublicKey, whatsApp }: {
   db: Database; auth: Auth; origin: string; publicSecret: string; pushPublicKey?: string;
+  whatsApp?: { appSecret: string; verifyToken: string; dataSecret?: string; allowLive?: boolean };
 }) {
   const app = Fastify({
     requestIdHeader: false,
@@ -179,6 +181,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
   registerPatients(app, db, auth, origin);
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
+  if (whatsApp) registerWhatsApp(app, db, whatsApp, whatsApp.dataSecret ?? publicSecret, whatsApp.allowLive);
   registerPay(app, db, auth, origin, publicSecret);
   registerReceptionEngine(app, db, auth, origin, publicSecret);
   registerWaitlist(app, db, auth, origin, publicSecret);

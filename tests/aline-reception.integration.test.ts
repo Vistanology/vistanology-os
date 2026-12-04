@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { createServer } from '../apps/api/src/server.js';
@@ -8,6 +8,8 @@ import { acceptPaymentEvent } from '../packages/foundation/src/pay.js';
 import { SimulatedPixProvider } from '../packages/foundation/src/pay-simulator.js';
 import { processPayJob } from '../packages/foundation/src/pay-worker.js';
 import { changeHandoff, readHandoff } from '../packages/foundation/src/reception-handoff.js';
+import { whatsAppCloud } from '../packages/foundation/src/whatsapp-cloud.js';
+import { processWhatsAppJob } from '../packages/foundation/src/whatsapp-channel.js';
 import { openReception, readReception, receptionTurn } from '../packages/foundation/src/reception-engine.js';
 import type { ReceptionAction } from '../packages/foundation/src/reception-engine.js';
 import { demoCredentials, fixtureIdentity } from '../packages/foundation/src/seed.js';
@@ -17,8 +19,10 @@ const config = appConfig(true);
 const runtime = connect(config.DATABASE_URL);
 const admin = connect(databaseConfig('migration', true));
 const pay = connect(payDatabaseConfig(true));
+const worker = connect(databaseConfig('worker',true));
 const auth = createAuth(runtime.db, { origin: config.APP_ORIGIN, secret: config.BETTER_AUTH_SECRET, mail: async () => {} });
-const api = createServer({ db: runtime.db, auth, origin: config.APP_ORIGIN, publicSecret: config.BETTER_AUTH_SECRET });
+const meta = { appSecret:'app-secret-sintetico-apenas-local',verifyToken:'verify-token-sintetico-apenas-local' };
+const api = createServer({ db: runtime.db, auth, origin: config.APP_ORIGIN, publicSecret: config.BETTER_AUTH_SECRET, whatsApp: meta });
 const secret = config.BETTER_AUTH_SECRET;
 let owner: string, visitor: string;
 const cleanup = new Set<string>();
@@ -36,7 +40,7 @@ afterEach(async () => {
     where organization_id=${id} and completed_at is null`);
   cleanup.clear();
 });
-afterAll(async () => { await api.close(); await Promise.all([admin.close(), runtime.close(), pay.close()]); });
+afterAll(async () => { await api.close(); await Promise.all([admin.close(), runtime.close(), pay.close(), worker.close()]); });
 
 async function setup() {
   const f = await createPublicFixture(admin.db, owner, visitor);
@@ -129,4 +133,74 @@ it('serializa atendimento humano e retorna a automação somente após comando a
   expect((await readHandoff(runtime.db, owner, a.f.clinic.id, a.chat.id))).toMatchObject({ state:'human',ownerId:owner });
   await expect(staff({ action:'resume',key:trace() })).resolves.toMatchObject({ state:'automated' });
   await expect(a.turn({ kind:'catalog' })).resolves.toMatchObject({ state:'waiting_customer' });
+});
+
+it('recebe webhooks Meta assinados, vincula ao tenant e envia com transporte simulado e consentimento', async () => {
+  const r = await setup();
+  const waba = String(Math.floor(Math.random()*1e11)+1e11);
+  const phone = String(Math.floor(Math.random()*1e11)+1e11);
+  const sender = '00000000998';
+  const route = '/api/webhooks/whatsapp';
+  const body = (value: object, id = waba) => JSON.stringify({
+    object:'whatsapp_business_account',entry:[{id,changes:[{field:'messages',value:{metadata:{phone_number_id:phone},...value}}]}],
+  });
+  const sign = (message: string) => 'sha256=' + createHmac('sha256',meta.appSecret).update(message).digest('hex');
+  const post = (payload: string, signature = sign(payload)) => api.inject({
+    method:'POST',url:route,headers:{'content-type':'application/json','x-hub-signature-256':signature},payload,
+  });
+  const now = Math.floor(Date.now()/1000);
+  const message = (id: string, text: string, time = now, account = waba) =>
+    body({ messages:[{id,from:sender,timestamp:String(time),type:'text',text:{body:text}}] },account);
+  const counts = () => admin.db.execute<{ inbox: number; outbound: number }>(sql`
+    select (select count(*)::int from whatsapp_inbox where organization_id=${r.f.clinic.id}) as inbox,
+      (select count(*)::int from whatsapp_outbox where organization_id=${r.f.clinic.id}) as outbound`).then(x => x.rows[0]);
+  const queue = () => admin.db.execute<{status:string;attempts:number}>(sql`
+    select status,attempts from whatsapp_outbox where organization_id=${r.f.clinic.id} order by available_at,id`).then(x => x.rows);
+  const binding = trace();
+  await admin.db.execute(sql`insert into whatsapp_binding(id,organization_id,waba,phone_number,credential_ref,environment,enabled)
+    values(${binding},${r.f.clinic.id},${waba},${phone},'graph-fixture','local',true)`);
+  const verify = await api.inject({ method:'GET',url:route,query:{
+    'hub.mode':'subscribe','hub.verify_token':meta.verifyToken,'hub.challenge':'20261',
+  } });
+  expect(verify.statusCode).toBe(200);
+  expect(verify.body).toBe('20261');
+  expect((await post(message('wamid.test1','olá'),sign('outro'))).statusCode).toBe(401);
+  expect((await post(message('wamid.tenant','olá',now,'1234567899'))).statusCode).toBe(200);
+  expect(await counts()).toEqual({ inbox:0,outbound:0 });
+  const first = message('wamid.test1','olá');
+  expect((await Promise.all([post(first),post(first)])).map(x => x.statusCode)).toEqual([200,200]);
+  expect(await counts()).toEqual({ inbox:1,outbound:1 });
+
+  const captured: string[] = [];
+  let throttled = true;
+  const transport: typeof fetch = async (url,init) => {
+    expect(url).toBe('https://graph.facebook.com/v27.0/' + phone + '/messages');
+    const dto = JSON.parse(String(init?.body)) as { to:string; text:{body:string} };
+    expect(dto.to).toBe(sender);
+    if (throttled) { throttled = false; return new Response(null,{ status:429 }); }
+    captured.push(dto.text.body);
+    return Response.json({ messages:[{id:'wamid.out'+captured.length}] });
+  };
+  const resolver = () => whatsAppCloud({ graphVersion:'v27.0',accessToken:'transporte-sintetico-ja-validado-localmente',templates:[] },phone,transport);
+  const send = () => processWhatsAppJob(worker.db,secret,resolver);
+  expect(await send()).toBe('processed');
+  expect(await queue()).toMatchObject([{ status:'queued',attempts:1 }]);
+  await admin.db.execute(sql`update whatsapp_outbox set available_at=clock_timestamp() where binding_id=${binding}`);
+  expect(await send()).toBe('processed');
+  expect(captured[0]).toContain('ACEITO');
+  expect((await post(message('wamid.test2','ACEITO',now+1))).statusCode).toBe(200);
+  await send();
+  expect((await post(message('wamid.test3','Quero agendar',now+2))).statusCode).toBe(200);
+  await send();
+  expect(captured[2]).toContain('Consulta demonstrativa');
+  const read = body({ statuses:[{ id:'wamid.out3',status:'read',timestamp:String(now),recipient_id:sender }] });
+  const sent = body({ statuses:[{ id:'wamid.out3',status:'sent',timestamp:String(now),recipient_id:sender }] });
+  await post(read);
+  await post(sent);
+  expect((await queue()).some(j => j.status==='read')).toBe(true);
+  await post(message('wamid.test4','Quero falar com a equipe',now+3));
+  await post(message('wamid.test5','PARAR',now+4));
+  expect(await send()).toBe('idle');
+  expect((await queue()).some(j => j.status==='suppressed')).toBe(true);
+  expect(captured).toHaveLength(3);
 });

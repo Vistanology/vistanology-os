@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Auth } from '../../../packages/foundation/src/index.js';
 import { clinicScope } from './guards.js';
-import { changeHandoff, handoffCommand, readHandoff } from '../../../packages/foundation/src/reception-handoff.js';
+import { allowedTemplate, changeHandoff, handoffCommand, queueHandoffTemplate, readHandoff } from '../../../packages/foundation/src/reception-handoff.js';
 import type { Database } from '../../../packages/foundation/src/database.js';
 import { clinicSlug, limitPublicBooking, publicToken } from '../../../packages/foundation/src/public-booking.js';
 import { openReception, readReception, receptionAction, receptionTurn } from '../../../packages/foundation/src/reception-engine.js';
@@ -58,5 +58,13 @@ export function registerReceptionEngine(app: FastifyInstance, db: Database, auth
     const params = chatId.safeParse(req.params), input = handoffCommand.safeParse(req.body);
     if (!params.success || !input.success) return reply.code(400).send();
     return changeHandoff(db, scope.actorId, scope.organizationId, params.data.conversation, input.data, secret, req.id);
+  });
+
+  app.post(staff + '/:conversation/whatsapp-template', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = chatId.safeParse(req.params), input = allowedTemplate.safeParse(req.body);
+    if (!params.success || !input.success) return reply.code(400).send();
+    return queueHandoffTemplate(db, scope.actorId, scope.organizationId, params.data.conversation, input.data, req.id);
   });
 }

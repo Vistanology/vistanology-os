@@ -1,0 +1,12 @@
+{
+  "lot": "E",
+  "classification": "whatsapp-local-transporte-simulado",
+  "tests": 4,
+  "realMessages": 0,
+  "remaining": [
+    "conta-meta-e-credenciais-de-teste",
+    "webhook-https-autorizado",
+    "homologacao-oficial"
+  ],
+  "next": "F"
+}

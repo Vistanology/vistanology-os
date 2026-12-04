@@ -484,6 +484,20 @@
       "version": "7",
       "when": 1797900000000,
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "tag": "0069_vista_whatsapp_channel",
+      "version": "7",
+      "when": 1798000000000,
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "tag": "0070_vista_whatsapp_templates",
+      "version": "7",
+      "when": 1798100000000,
+      "breakpoints": true
     }
   ]
 }

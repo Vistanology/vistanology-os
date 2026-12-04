@@ -29,3 +29,18 @@ export function changeHandoff(db: Database, actor: string, organization: string,
     return row.result;
   });
 }
+
+export const allowedTemplate = z.strictObject({
+  key: z.uuid(), name: z.string().regex(/^[a-z0-9_]{1,100}$/), language: z.string().regex(/^[a-z]{2,3}(?:_[A-Z]{2})?$/),
+});
+
+export function queueHandoffTemplate(db: Database, actor: string, organization: string, conversation: string,
+  input: z.infer<typeof allowedTemplate>, trace: string,
+) {
+  return withOrganization(db, actor, organization, organizationPermissions.agendaManage, async tx => {
+    const { rows: [row] } = await tx.execute(sql`select vista_private.whatsapp_queue_template(
+      ${organization},${conversation},${input.key},${input.name},${input.language},${trace}) as queued`);
+    if (row?.queued !== true) throw new AccessError('unavailable');
+    return { queued: true };
+  });
+}
