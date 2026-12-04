@@ -8,6 +8,7 @@ import type { PaymentProvider, PaymentSnapshot } from './pay-provider.js';
 const sandbox = 'https://api-sandbox.asaas.com/v3';
 const money = z.union([z.number(), z.string()]).transform(String);
 const list = z.object({ data: z.array(z.unknown()).max(100), hasMore: z.boolean().optional() });
+const emptyRefundList = z.object({ data: z.null(), totalCount: z.literal(0), hasMore: z.literal(false) });
 const accountItem = z.object({ id: providerRef.optional(), walletId: providerRef.optional() });
 const payment = z.object({
   id: providerRef, externalReference: providerRef, billingType: z.string(), value: money,
@@ -15,7 +16,7 @@ const payment = z.object({
   pixTransaction: providerRef.nullish(), paymentDate: z.string().nullish(),
 });
 const refund = z.object({
-  status: z.enum(['PENDING', 'DONE', 'CANCELLED']), value: money, description: z.string().max(500).nullish(),
+  status: z.enum(['PENDING', 'AWAITING_CRITICAL_ACTION_AUTHORIZATION', 'DONE', 'CANCELLED']), value: money, description: z.string().max(500).nullish(),
   transactionReceiptUrl: z.string().max(2048).nullish(),
 });
 const saoPaulo = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' });
@@ -130,7 +131,7 @@ export function asaasSandbox(apiKey: string, customerRef: string, http: typeof f
     },
     async refunds(id) {
       const data = await send('GET', path(id) + '/refunds');
-      const entries = Array.isArray(data) ? data as unknown[] : validate(list, data).data;
+      const entries = Array.isArray(data) ? data as unknown[] : emptyRefundList.safeParse(data).success ? [] : validate(list, data).data;
       if (entries.length > 100) throw new ProviderFailure('contract');
       return entries.map(entry => {
         const item = validate(refund, entry);
@@ -138,7 +139,7 @@ export function asaasSandbox(apiKey: string, customerRef: string, http: typeof f
         const reference = marker ?? (item.transactionReceiptUrl
           ? createHash('sha256').update(item.transactionReceiptUrl).digest('hex') : null);
         return validate(refundSnapshot, { marker, reference, amountCents: cents(item.value),
-          status: ({ PENDING: 'pending', DONE: 'done', CANCELLED: 'failed' } as const)[item.status] });
+          status: ({ PENDING: 'pending', AWAITING_CRITICAL_ACTION_AUTHORIZATION: 'pending', DONE: 'done', CANCELLED: 'failed' } as const)[item.status] });
       });
     },
   };

@@ -5,6 +5,8 @@ import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import {
   acceptPaymentEvent, listPayments, payListing, paymentDetails, paymentEvent, paymentReviews, payPublicInput, publicPayment, refundRequest, requestPaymentRefund,
 } from '../../../packages/foundation/src/pay.js';
+import { acceptCheckoutEvent, checkoutNotification, checkoutWebhookToken } from '../../../packages/foundation/src/pay-checkout.js';
+import { commandExternalRefund, confirmManualPix, externalRefund, manualReceipt } from '../../../packages/foundation/src/pay-manual.js';
 import { clinicScope } from './guards.js';
 
 const connectionParams = z.object({ connection: z.uuid() });
@@ -37,6 +39,15 @@ export function registerPay(app: FastifyInstance, db: Database, auth: Auth, orig
     return reply.code(200).send({ accepted: true });
   });
 
+  app.post('/api/webhooks/infinitepay/:connection/:routeToken', { bodyLimit: 16_384 }, async (req, reply) => {
+    const params = connectionParams.extend({ routeToken: checkoutWebhookToken }).safeParse(req.params);
+    const event = checkoutNotification.safeParse(req.body);
+    if (!params.success || !event.success) return reply.code(400).send();
+    if (!await limitPublicBooking(db, secret, req.ip, 'read')) return reply.header('Retry-After', '60').code(429).send();
+    if (!await acceptCheckoutEvent(db, params.data.connection, params.data.routeToken, event.data)) return reply.code(400).send();
+    return reply.code(200).send({ accepted: true });
+  });
+
   const base = '/api/organizations/:organizationId/vista-pay';
   app.get(base, async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);
@@ -59,6 +70,22 @@ export function registerPay(app: FastifyInstance, db: Database, auth: Auth, orig
     const params = intentParams.safeParse(req.params);
     if (!params.success) return reply.code(404).send({ message: 'Intenção indisponível.' });
     return paymentDetails(db, scope.actorId, scope.organizationId, params.data.intentId);
+  });
+
+  app.post(base + '/intents/:intentId/manual-receipt', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = intentParams.safeParse(req.params), evidence = manualReceipt.safeParse(req.body);
+    if (!params.success || !evidence.success) return reply.code(400).send({ message: 'Confira o recebimento no extrato.' });
+    return confirmManualPix(db, scope.actorId, scope.organizationId, params.data.intentId, evidence.data, req.id);
+  });
+
+  app.post(base + '/intents/:intentId/external-refunds', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = intentParams.safeParse(req.params), command = externalRefund.safeParse(req.body);
+    if (!params.success || !command.success) return reply.code(400).send({ message: 'Confira a conciliação da devolução.' });
+    return commandExternalRefund(db, scope.actorId, scope.organizationId, params.data.intentId, command.data, req.id);
   });
 
   app.post(base + '/intents/:intentId/refunds', async (req, reply) => {

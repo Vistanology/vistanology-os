@@ -37,3 +37,7 @@ Executar lint, typecheck, build, verificação de migrations e testes pertinente
 ## Bloqueadores e decisões de calendário
 
 Phase 01 é viável com a base local e dados sintéticos. A homologação da clínica depende do catálogo e políticas da Aline, da aprovação de testes assistivos e do aceite visual do fundador. Provedores exigem autorização para configurar contas e expor webhooks, aprovação da conta Asaas/chave de recebimento, elegibilidade e autorização Meta, App Review e ativos do site para os testes. Nenhum desses itens foi assumido como concluído. As fases 01 a 06 aguardam revisão da Phase 00 e continuam vinculadas à ordem de avaliação do produto Aurora quando houver alteração visual.
+
+## Atualização de prioridade comercial
+
+InfinitePay é o primeiro checkout comercial da Aline. Asaas continua como opção e Sandbox de referência. Acompanhe [os lotes financeiros](infinitepay/CHECKPOINT.json) e [a verificação no Asaas](asaas-sandbox/verification.md).

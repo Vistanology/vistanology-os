@@ -80,7 +80,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey }: 
       if (error.cause.constraint === 'appointment_invalid_session') {
         return reply.code(401).send({ code: 'invalid_scheduling_session', message: 'Inicie outra sessão de agendamento.' });
       }
-      if (error.cause.constraint === 'pay_refund_conflict') {
+      if (['pay_refund_conflict', 'pay_manual_conflict'].includes(String(error.cause.constraint))) {
         return reply.code(409).send({ code: 'refund_conflict', message: 'O estorno conflita com o saldo ou com um pedido existente.' });
       }
       if (error.cause.constraint === 'appointment_hold_limit') {

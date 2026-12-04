@@ -8,7 +8,7 @@ Em 04/12/2026, a API Sandbox autenticou a credencial, retornou uma carteira e co
 | Simulação oficial e consulta independente | HTTP 200, estado RECEIVED, Pix e referência de recebimento |
 | Worker, Inbox, agenda e ledger | Emissão real no Sandbox. A entrega local ao endpoint real obteve 401 com token inválido e 200 nas duas entregas válidas. PostgreSQL registrou um evento de Inbox, um recebimento e reserva confirmada |
 | Cancelamento | Asaas Sandbox confirmou o cancelamento de uma segunda cobrança |
-| Estornos | O adaptador rejeitou o contrato da consulta. A proteção contra estorno simultâneo barrou o pedido seguinte |
+| Estornos | O adaptador passou a ler a coleção vazia e a autorização pendente observadas no Sandbox. O Asaas aceitou o pedido parcial e retornou AWAITING_CRITICAL_ACTION_AUTHORIZATION na consulta. O simulador respondeu HTTP 400 invalid_action. Nenhuma devolução entrou no ledger. O saldo integral aguarda a primeira devolução |
 | Pagamento tardio externo | Pendente |
 | Entrega HTTPS externa | Pendente. Nenhum executável de túnel autorizado disponível. Nenhum webhook externo criado |
 

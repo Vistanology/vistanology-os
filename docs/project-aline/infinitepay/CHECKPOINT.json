@@ -1,0 +1,18 @@
+{
+  "lot": "B",
+  "commercialPriority": "infinitepay",
+  "asaas": "alternative",
+  "classification": "implementado-localmente",
+  "transport": "simulado",
+  "tested": {
+    "focusedPostgreSQL": 14
+  },
+  "networkCallsToProvider": 0,
+  "officialSandbox": false,
+  "remaining": [
+    "autorizacao-fundador-e-titular",
+    "configuracao-de-conta-e-callback",
+    "homologacao-externa"
+  ],
+  "next": "C"
+}

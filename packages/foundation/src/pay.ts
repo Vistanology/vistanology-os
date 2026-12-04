@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AccessError, organizationPermissions, withOrganization } from './access.js';
 import type { Database } from './database.js';
 import { monetaryCents, paymentEvent, pixInstructions } from './pay-provider.js';
+import { publicCheckout } from './pay-checkout.js';
 import { publicToken } from './public-booking.js';
 import { holdTokenHash, schedulingSessionHash } from './scheduling.js';
 
@@ -20,8 +21,9 @@ const publicIntent = z.object({
   id: z.uuid(), state: z.enum(['requested','issuing','payable','received','submission_unknown',
     'expired','cancelled','failed','review','refund_pending','refunded']),
   application: z.enum(['unapplied','scheduled','review']), amountCents: monetaryCents,
-  currency: z.literal('BRL'), environment: z.enum(['local','sandbox']), holdDeadline: z.coerce.date(),
+  currency: z.literal('BRL'), environment: z.enum(['local','sandbox','production']), holdDeadline: z.coerce.date(),
   reservationState: z.enum(['pending','confirmed','expired','cancelled']), pix: pixInstructions.nullable(),
+  provider: z.enum(['simulated','asaas','infinitepay','manual_pix']), checkout: publicCheckout.nullable(),
 });
 
 export async function publicPayment(db: Database, token: string, session: string, create: boolean, trace: string) {
