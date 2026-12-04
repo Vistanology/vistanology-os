@@ -1,0 +1,79 @@
+{
+  "project": "Project Aline 001",
+  "phase": "01 — Transactional Scheduling Core",
+  "date": "2026-12-04",
+  "status": "Verificada localmente para revisão de engenharia",
+  "branch": "codex/project-aline-phase-01",
+  "approvedBase": "a0f4e31",
+  "implementationCommit": "370a309860a2b313844831dec2130105fc609e85",
+  "preservedAurora": "74c121a",
+  "validations": {
+    "commands": [
+      "npm run lint",
+      "npm run typecheck",
+      "npm run build",
+      "npm run db:check",
+      "npm run db:migrate",
+      "npm test -- --disableConsoleIntercept",
+      "npm run test:e2e -- --reporter=line",
+      "npm run test:pwa -- --reporter=line",
+      "npm run db:verify-restore",
+      "npm run dev:status"
+    ],
+    "commandExitCode": 0,
+    "unitAndIntegrationPassed": 56,
+    "edgeDesktopPassed": 21,
+    "edgeMobilePassed": 21,
+    "pwaPassed": 3,
+    "migrations": {
+      "added": [
+        "0056_transactional_scheduling",
+        "0057_scheduling_projections",
+        "0058_scheduling_sessions"
+      ],
+      "cleanInstallTotal": 59,
+      "migratedHistoryAppointments": 222,
+      "historyDigest": "b6f5024e8ab87a73de57ded918e56139"
+    },
+    "restore": {
+      "migrations": 59,
+      "forcedRlsTables": 64,
+      "appointments": 222,
+      "backupSha256": "87C8A464D6E844505FCC0BAD3E477B117AEF16ABDA9B031D37EEBCAE3D7A60FB"
+    },
+    "localServices": {
+      "database": "ok",
+      "api": "ok",
+      "worker": "running",
+      "webHttp": 200
+    },
+    "evidence": {
+      "restoredTrackedCaptures": 98,
+      "preservedUntrackedFiles": 176,
+      "untrackedInventorySha256": "9F8B18941EB2F58128F2003CE061DDC7F7B1C9A601E5C41B3EF6E34BB8D2AE3D"
+    }
+  },
+  "decisions": [
+    "Pré-reserva usa appointment e a exclusão GiST da agenda.",
+    "Sinal positivo bloqueia a confirmação direta, inclusive pela API pública anterior e pela criação administrativa.",
+    "Sessões públicas emitidas pelo servidor expiram em 24 horas e são vinculadas ao canal. A capacidade de gestão tem validade própria.",
+    "A política comercial é opt-in. Os prazos e valores das fixtures são sintéticos.",
+    "A agenda diferencia a retenção Pix da aprovação manual. A confirmação sintética permanece restrita ao proprietário do schema."
+  ],
+  "limitations": [
+    "Comportamento Web e segundo canal exercitados por adaptadores sintéticos.",
+    "A política comercial da Aline, a cobrança, a conciliação, a integração WhatsApp e o rollout público dependem das fases posteriores.",
+    "As evidências de navegador usam Edge desktop e mobile emulado, com avaliação visual e tecnologia assistiva real no processo Aurora."
+  ],
+  "reports": [
+    "architecture.md",
+    "api.md",
+    "invariants.md",
+    "legacy.md",
+    "threat-model.md",
+    "test-matrix.md",
+    "performance.md",
+    "regression.md"
+  ],
+  "next": "Revisão de engenharia da Phase 01 antes de liberar a Phase 02 — Vista Pay."
+}
