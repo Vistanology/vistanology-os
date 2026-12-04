@@ -196,6 +196,25 @@ export async function createBookedAppointment(
     return appointment;
 }
 
+export const paidAppointmentChange = z.discriminatedUnion('action', [
+  moveInput.extend({ action:z.literal('reschedule') }),
+  reasonInput.extend({ action:z.literal('cancel') }),
+]);
+
+export function changePaidAppointment(db: Database, actorId: string, organizationId: string, appointmentId: string,
+  command: z.infer<typeof paidAppointmentChange>, correlation: string,
+) {
+  return withOrganization(db, actorId, organizationId, organizationPermissions.agendaManage, async (tx, _org, grants) => {
+    if (command.action==='cancel' && !grants.has(organizationPermissions.financeAdjust)) throw new AccessError('missing-permission');
+    const { rows: [item] } = await tx.execute(sql`select vista_private.pay_manage_confirmed(
+      ${organizationId},${appointmentId},${command.action==='reschedule' ? command.day : null},
+      ${command.action==='reschedule' ? command.startsAt : null},
+      ${command.action==='cancel' ? command.reason : null},${correlation}) as changed`);
+    if (!item?.changed) throw new ClinicConflict('Não foi possível alterar esta reserva com sinal.', 'paid_change_unavailable');
+    return item.changed;
+  });
+}
+
 export function moveAppointment(
   db: Database, actorId: string, organizationId: string, appointmentId: string, input: z.infer<typeof moveInput>, correlationId: string,
 ) {

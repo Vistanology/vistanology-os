@@ -19,6 +19,7 @@ const auth = createAuth(connection.db, {
 });
 const app = createServer({
   db: connection.db, auth, origin: settings.APP_ORIGIN, publicSecret: settings.BETTER_AUTH_SECRET,
+  alineDemo: isTest ? process.env.VISTA_ALINE_DEMO === '1' : process.env.VISTA_SIMULATED_ONLY === '1',
   whatsApp: meta ? { ...meta, allowLive: true } : undefined,
   pushPublicKey: isTest ? undefined : webPushConfig('app')?.publicKey,
 });

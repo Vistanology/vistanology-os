@@ -1,0 +1,9 @@
+{
+  "lot": "F",
+  "classification": "demo-local-verificada",
+  "url": "http://127.0.0.1:5173/aline/",
+  "provider": "simulated-persisted",
+  "sitePublished": false,
+  "browser": { "edge": 2, "desktop": true, "mobile": true },
+  "next": "G"
+}

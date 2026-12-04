@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Auth } from '../../../packages/foundation/src/index.js';
+import { alineDemoSlug, simulateDemoReceipt } from '../../../packages/foundation/src/pay-demo.js';
 import { clinicScope } from './guards.js';
 import { allowedTemplate, changeHandoff, handoffCommand, queueHandoffTemplate, readHandoff } from '../../../packages/foundation/src/reception-handoff.js';
 import type { Database } from '../../../packages/foundation/src/database.js';
@@ -11,7 +12,7 @@ const clinic = z.object({ slug: clinicSlug });
 const capability = z.strictObject({ token: publicToken });
 const message = capability.extend({ key: z.uuid(), action: receptionAction });
 
-export function registerReceptionEngine(app: FastifyInstance, db: Database, auth: Auth, origin: string, secret: string) {
+export function registerReceptionEngine(app: FastifyInstance, db: Database, auth: Auth, origin: string, secret: string, alineDemo = false) {
   const base = '/api/public/v1/clinics/:slug/reception';
   app.post(base + '/start', async (req, reply) => {
     if (req.headers.origin !== origin) return reply.code(403).send();
@@ -36,6 +37,18 @@ export function registerReceptionEngine(app: FastifyInstance, db: Database, auth
     return receptionTurn(db, params.data.slug, input.data.token, 'web', input.data.action, {
       key: input.data.key, secret, network: req.ip, trace: req.id,
     });
+  });
+
+  if (alineDemo) app.post('/api/local/aline-demo/simulate-payment', async (req, reply) => {
+    if (req.headers.origin !== origin) return reply.code(403).send();
+    const input = capability.safeParse(req.body);
+    if (!input.success) return reply.code(400).send();
+    if (!await limitPublicBooking(db, secret, 'aline-demo:' + req.ip, 'write')) return reply.header('Retry-After','60').code(429).send();
+    const view = await readReception(db,alineDemoSlug,input.data.token,'web',secret,req.id);
+    if (view.payment?.provider !== 'simulated' || !await simulateDemoReceipt(db,view.payment.id)) {
+      return reply.code(409).send({ message:'A cobrança simulada ainda não está disponível.' });
+    }
+    return reply.code(202).send({ accepted:true });
   });
 
   const staff = '/api/organizations/:organizationId/reception-conversations';

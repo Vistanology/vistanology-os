@@ -140,7 +140,7 @@ export async function readReception(db: DatabaseTransactions, slug: string, toke
     const current = await currentReservation(tx, data, trace);
     const messages = z.array(z.object({ id: z.uuid(), created_at: z.coerce.date(),
       sender: z.enum(['virtual','staff']), message: z.string() })).parse(history?.messages ?? []);
-    return { id: chat.id, state: chat.state, reservation: current?.reservation ?? null, payment: current?.payment ?? null, messages };
+    return { id: chat.id, state: chat.state, serverTime: new Date().toISOString(), reservation: current?.reservation ?? null, payment: current?.payment ?? null, messages };
   });
 }
 

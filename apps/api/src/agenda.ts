@@ -5,6 +5,7 @@ import {
   cancelAppointment, linkProfessionalService, moveAppointment, moveInput, patientAppointments, reasonInput,
   removeScheduleBlock, serviceLinkInput,
 } from '../../../packages/foundation/src/index.js';
+import { changePaidAppointment, paidAppointmentChange } from '../../../packages/foundation/src/agenda.js';
 import type { Auth, Database } from '../../../packages/foundation/src/index.js';
 import { clinicScope, organizationRoute } from './guards.js';
 
@@ -38,6 +39,13 @@ export function registerAgenda(app: FastifyInstance, db: Database, auth: Auth, o
     const parsed = appointmentInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ message: 'Revise os dados do agendamento.' });
     return bookAppointment(db, scope.actorId, scope.organizationId, parsed.data, req.id);
+  });
+  app.post(base + '/appointments/:id/paid-change', async (req, reply) => {
+    const scope = await clinicScope(auth, origin, req, reply);
+    if (!scope) return;
+    const params = byId.safeParse(req.params), input = paidAppointmentChange.safeParse(req.body);
+    if (!params.success || !input.success) return reply.code(400).send({ message:'Confira a alteração da reserva.' });
+    return changePaidAppointment(db, scope.actorId, scope.organizationId, params.data.id, input.data, req.id);
   });
   app.post(base + '/appointments/:id/reschedule', async (req, reply) => {
     const scope = await clinicScope(auth, origin, req, reply);

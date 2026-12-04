@@ -30,8 +30,8 @@ const publicAuth = new Set([
   'GET /api/auth/verify-email', 'POST /api/auth/request-password-reset', 'POST /api/auth/reset-password',
 ]);
 
-export function createServer({ db, auth, origin, publicSecret, pushPublicKey, whatsApp }: {
-  db: Database; auth: Auth; origin: string; publicSecret: string; pushPublicKey?: string;
+export function createServer({ db, auth, origin, publicSecret, pushPublicKey, whatsApp, alineDemo }: {
+  db: Database; auth: Auth; origin: string; publicSecret: string; pushPublicKey?: string; alineDemo?: boolean;
   whatsApp?: { appSecret: string; verifyToken: string; dataSecret?: string; allowLive?: boolean };
 }) {
   const app = Fastify({
@@ -183,7 +183,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey, wh
   registerPublicBooking(app, db, auth, origin, publicSecret);
   if (whatsApp) registerWhatsApp(app, db, whatsApp, whatsApp.dataSecret ?? publicSecret, whatsApp.allowLive);
   registerPay(app, db, auth, origin, publicSecret);
-  registerReceptionEngine(app, db, auth, origin, publicSecret);
+  registerReceptionEngine(app, db, auth, origin, publicSecret, alineDemo);
   registerWaitlist(app, db, auth, origin, publicSecret);
   registerReception(app, db, auth, origin);
   registerFinance(app, db, auth, origin);

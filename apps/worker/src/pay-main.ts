@@ -6,6 +6,7 @@ import { connect, localDirectory, payDatabaseConfig } from '../../../packages/fo
 import { infinitePay } from '../../../packages/foundation/src/pay-infinitepay.js';
 import { processCheckoutJob, checkoutWebhookToken } from '../../../packages/foundation/src/pay-checkout.js';
 import type { CheckoutWork } from '../../../packages/foundation/src/pay-checkout.js';
+import { alineDemoAlias, persistentDemoPayment } from '../../../packages/foundation/src/pay-demo.js';
 import { asaasSandbox } from '../../../packages/foundation/src/pay-asaas.js';
 import { ProviderFailure } from '../../../packages/foundation/src/pay-provider.js';
 import { SimulatedPixProvider } from '../../../packages/foundation/src/pay-simulator.js';
@@ -19,6 +20,7 @@ const simulations = new Map<string, SimulatedPixProvider>();
 
 function resolve(settings: PayConnection) {
   if (settings.provider === 'simulated' && settings.environment === 'local') {
+    if (settings.credentialRef === alineDemoAlias) return persistentDemoPayment(connection.db,settings.id,settings.account);
     const existing = simulations.get(settings.id);
     if (existing) return existing;
     const provider = new SimulatedPixProvider(settings.account);

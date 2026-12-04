@@ -7,7 +7,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'node --import tsx apps/api/src/main.ts',
-      env: { VISTA_TEST: '1' },
+      env: { VISTA_TEST: '1', VISTA_ALINE_DEMO: '1' },
       url: 'http://127.0.0.1:3001/api/health',
     },
     {
