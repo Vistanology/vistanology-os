@@ -1,0 +1,96 @@
+{
+  "project": "Project Aline 001",
+  "phase": "02 — Vista Pay",
+  "date": "2026-12-04",
+  "status": "Implementação local verificada. Fase parcial, com homologação Asaas Sandbox pendente.",
+  "branch": "codex/project-aline-phase-02",
+  "approvedBase": "3a3fce0",
+  "implementationCommit": "19d68e4f7b0557636925bb00059555e2e71defe5",
+  "preservedAurora": "74c121a",
+  "classification": {
+    "implementacaoLocal": "verificada",
+    "postgres": "verificado",
+    "simulador": "verificado",
+    "contratoAsaasComTransporteSintetico": "verificado",
+    "asaasSandboxExterno": "pendente",
+    "credenciaisAutorizadas": "pendentes",
+    "webhookHttpsExterno": "pendente",
+    "homologacao": "pendente",
+    "producao": "pendente"
+  },
+  "validations": {
+    "commands": [
+      "npm run lint",
+      "npm run typecheck",
+      "npm run build",
+      "npm run db:check",
+      "npm test -- tests/aline-pay.integration.test.ts tests/asaas-sandbox.test.ts --disableConsoleIntercept",
+      "npm run db:migrate",
+      "npm test -- --disableConsoleIntercept",
+      "npm run test:e2e -- --reporter=line",
+      "npm run test:pwa -- --reporter=line",
+      "npm run db:verify-restore",
+      "npm run dev:status"
+    ],
+    "commandExitCode": 0,
+    "focused": {
+      "postgresWithSimulator": 10,
+      "asaasContract": 3
+    },
+    "unitAndIntegrationPassed": 69,
+    "edgeDesktopPassed": 21,
+    "edgeMobilePassed": 21,
+    "pwaPassed": 3,
+    "migrations": {
+      "added": [
+        "0059_vista_pay",
+        "0060_vista_pay_processing",
+        "0061_vista_pay_reconciliation",
+        "0062_vista_pay_balances",
+        "0063_vista_pay_unbound_receipts"
+      ],
+      "cleanInstallTotal": 64,
+      "historyAppointments": 222,
+      "historyDigest": "b6f5024e8ab87a73de57ded918e56139"
+    },
+    "restore": {
+      "migrations": 64,
+      "forcedRlsTables": 71,
+      "appointments": 222,
+      "payInbox": 0,
+      "payIntents": 0,
+      "payLedger": 0,
+      "backupSha256": "33F40147E33592F2E1E288285BC4930A39C4B13DD8D10439D052060D43F26CBF"
+    },
+    "effectivePermissions": {
+      "dedicatedFinancialJobs": true,
+      "commonRolesCanApplyPayment": false,
+      "financialRoleCanDirectlyConfirm": false,
+      "financialRoleCanUpdateAppointment": false
+    },
+    "evidence": {
+      "webDiff": false,
+      "restoredTrackedCaptures": 97,
+      "preservedUntrackedFiles": 176,
+      "untrackedInventorySha256": "9F8B18941EB2F58128F2003CE061DDC7F7B1C9A601E5C41B3EF6E34BB8D2AE3D"
+    }
+  },
+  "limitations": [
+    "Provedor externo com cliente sintético previamente provisionado. Carteira, resposta Pix, relógio e marcador de estorno dependem de comprovação no Sandbox.",
+    "A configuração fica desativada por padrão. A responsabilidade por receber, devolver ou reaproveitar pagamentos da Aline requer homologação e autorizações comerciais posteriores.",
+    "A jornada visual pública permanece na fase prevista no roadmap. A API técnica e o worker financeiro estão disponíveis localmente."
+  ],
+  "reports": [
+    "architecture.md",
+    "payment-state-machine.md",
+    "asaas-integration.md",
+    "financial-ledger.md",
+    "reconciliation.md",
+    "threat-model.md",
+    "test-matrix.md",
+    "performance.md",
+    "regression.md",
+    "sandbox-homologation.md"
+  ],
+  "next": "Homologar o Asaas Sandbox com ativos sintéticos e autorizados, incluindo o webhook HTTPS, antes de liberar a Phase 03."
+}
