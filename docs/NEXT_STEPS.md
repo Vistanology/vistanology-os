@@ -1,6 +1,6 @@
 # Próxima tarefa — Project Aline Nexus
 
-A Graph confirmou a WABA `1047208635058211` e o Phone Number ID `1527450027108431`. Para avançar no piloto, conferir os bloqueios `141006` e `141010` com a Meta, confirmar o modo do remetente e verificar o vínculo de **VistaIntegration** com uma credencial desse usuário. A sonda padrão preserva essas verificações. A janela HTTPS e a primeira mensagem têm autorizações próprias. A ordem InfinitePay é independente. [Diagnóstico atual](project-aline/nexus/META_CONNECTIVITY.md)
+A Graph confirmou a WABA `1047208635058211`, o número `1527450027108431` e a saúde `BLOCKED`. Para liberar o piloto, conferir o remetente em Configuração da API da Meta, resolver o modo `LIVE` e os códigos `141006` e `141010`, e conferir qual ID a seção Usuários do sistema mostra para `VistaIntegration` no portfólio que contém a WABA. A janela HTTPS já está autorizada e aguarda infraestrutura disponível. O primeiro envio tem autorização própria. [Diagnóstico atual](project-aline/nexus/META_CONNECTIVITY.md)
 
 # Próxima tarefa — Project Infinity Omega
 

@@ -1,6 +1,6 @@
 # Handoff — Project Aline Nexus
 
-A Graph `v25.0` confirmou `1047208635058211` como a WABA que lista o Phone Number ID `1527450027108431`. A consulta autenticou com um token `USER` depois de remover uma chave de fechamento apenas na leitura. A identidade de **VistaIntegration** divergiu e o número `CONNECTED` apareceu em modo `LIVE`, com saúde de envio `BLOCKED`. Os diagnósticos por entidade e a falha de leitura do outro ID constam no [checkpoint Nexus](project-aline/nexus/CHECKPOINT.json). `hello_world/en_US` está aprovado. O primeiro envio e a janela HTTPS aguardam liberação do remetente e autorizações próprias.
+A leitura de **Final Activation** com o token fornecido para essa rodada confirmou o app e o nome `VistaIntegration`. O ID observado é `122099029455573150`. Sua equivalência ao ID `61597194511836` segue pendente e o perfil protegido manteve a credencial anterior. A WABA `1047208635058211` lista o número `1527450027108431`, em `LIVE`, com saúde `BLOCKED`. A janela HTTPS está autorizada e aguarda infraestrutura já disponível. `hello_world/en_US` está aprovado. O primeiro envio aguarda liberação, confirmação de custo e autorização específica. [Checkpoint Nexus](project-aline/nexus/CHECKPOINT.json)
 
 # Handoff — Project Infinity Omega
 

@@ -2,13 +2,13 @@
 
 O gateway reutiliza a porta `3103` em loopback, com destino fixo na API local. O caminho exposto é `/api/webhooks/whatsapp`. GET valida o desafio com Verify Token independente. POST verifica o HMAC SHA-256 do corpo original, o limite de 128 KiB e o limite global de requisições. A API repete a verificação da assinatura. No piloto, WABA, telefone e destinatário saem do perfil protegido e são filtrados antes da persistência. O worker seleciona somente as mensagens desse vínculo e destinatário.
 
-## Janela externa proposta
+## Janela externa autorizada
 
-Com a Graph autenticada e um cliente oficial disponível, solicitar uma autorização para túnel, callback e inscrição de teste.
+O fundador autorizou a janela de até 15 minutos na diretiva Final Activation. A janela ainda não começou. Nos locais verificados, nenhum cliente `cloudflared` ou `ngrok` estava disponível e não havia endpoint HTTPS autorizado. A WABA já lista o app. Preservar essa inscrição existente e conferir `messages` e callback no painel da Meta antes de qualquer alteração.
 
 > Autorizo uma janela de até 15 minutos para expor exclusivamente a rota `/api/webhooks/whatsapp` pelo gateway local `127.0.0.1:3103`, configurar o callback HTTPS de teste e habilitar o evento `messages` para o app Vistanology - Vista Pay na WABA de teste `1047208635058211`. Ao fim, encerre o túnel e restaure somente as configurações alteradas para esta janela. O primeiro envio exige autorização própria.
 
-Nenhum cliente `cloudflared` ou `ngrok` foi encontrado no PATH. Quando houver cliente oficial e a janela for autorizada, inicie o gateway.
+Quando houver um cliente oficial disponível ou endpoint HTTPS autorizado, inicie o gateway.
 
 ```powershell
 $env:VISTA_SIMULATED_ONLY='1'

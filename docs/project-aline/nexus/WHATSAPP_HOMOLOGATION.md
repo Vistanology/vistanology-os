@@ -9,7 +9,7 @@ O template `hello_world` em `en_US` está aprovado na WABA `1047208635058211`. O
 ## Antes da janela
 
 - Confirmar titularidade e atribuição com a [sonda de leitura](META_CONNECTIVITY.md). Conferir o campo `messages` e o vínculo do app com a WABA.
-- Autorizar o túnel, o callback HTTPS e a inscrição `messages` na mesma [janela de teste](WEBHOOK_GATEWAY.md). Autorizar o destinatário e o primeiro envio separadamente. Usar o remetente de teste **+1 555 636 6886**, o próprio celular do fundador habilitado como destinatário na Meta e o template de teste **hello_world**, idioma **en_US**, após conferir a prévia e eventual custo na conta. A finalidade é verificar aceite e entrega sem comunicar clientes.
+- A janela do túnel, callback HTTPS e campo `messages` foi [autorizada](WEBHOOK_GATEWAY.md). O primeiro envio para o destinatário cadastrado exige aprovação própria. Usar o remetente de teste **+1 555 636 6886**, o próprio celular do fundador habilitado como destinatário na Meta e o template de teste **hello_world**, idioma **en_US**, após conferir a prévia e eventual custo na conta. A finalidade é verificar aceite e entrega sem comunicar clientes.
 - Confirmar que a clínica demonstrativa usa exclusivamente o provedor simulado. Com autorização, registrar o destinatário no Windows sem publicá-lo e preparar a vinculação local:
 
 ```powershell
