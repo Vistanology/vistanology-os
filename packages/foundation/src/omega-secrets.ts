@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { cloudCredentials, metaId, senderNumber, webhookCredentials } from './whatsapp-cloud.js';
+import { wapiInstanceId, wapiLid, wapiToken } from './wapi.js';
 
 const run = promisify(execFile);
 const alias = z.string().regex(/^[a-z][a-z0-9-]{1,79}$/);
@@ -59,4 +60,29 @@ export async function loadEnabledMetaProfile(gate: MetaGate, env = process.env) 
     throw new Error('Configure o perfil protegido de teste e o único destinatário autorizado.');
   }
   return { ...profile, pilotRecipient:pilot ? profile.pilotRecipient : undefined };
+}
+
+const wapiSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const wapiProfile = z.object({
+  instanceId:wapiInstanceId,token:wapiToken,webhookSecret:wapiSecret,dataSecret:wapiSecret,
+  connectedNumber:senderNumber.optional(),pilotRecipient:senderNumber.optional(),pilotLid:wapiLid.optional(),
+});
+
+export function loadWapiProfile() {
+  return protectedProfile('wapi',wapiProfile);
+}
+
+export async function loadEnabledWapiProfile(gate: 'VISTA_WAPI_WEBHOOK' | 'VISTA_WAPI_NETWORK', env = process.env) {
+  if (env.VISTA_TEST==='1' || env[gate]!=='1') return undefined;
+  const windowEnd = Date.parse(env.VISTA_WAPI_WINDOW_END ?? '');
+  const remaining = windowEnd-Date.now();
+  if (env.VISTA_SIMULATED_ONLY!=='1' || !Number.isFinite(remaining) || remaining<=0 || remaining>900_000) {
+    throw new Error('W-API exige pagamentos simulados e uma janela ativa de até 15 minutos.');
+  }
+  const profile = await loadWapiProfile();
+  const { connectedNumber,pilotRecipient } = profile;
+  if (!connectedNumber || !pilotRecipient || connectedNumber===pilotRecipient) {
+    throw new Error('Configure o número dedicado e o destinatário autorizado no perfil W-API.');
+  }
+  return { ...profile,connectedNumber,pilotRecipient,windowEnd };
 }

@@ -57,7 +57,7 @@ export class CloudSendError extends Error {
   constructor(public readonly outcome: 'retry' | 'unknown' | 'rejected') { super(outcome); }
 }
 
-type WhatsAppMessage =
+export type WhatsAppMessage =
   { kind: 'text'; text: string; serviceWindow: boolean }
   | { kind: 'template'; name: string; language: string; consent: boolean };
 

@@ -1,5 +1,7 @@
 # Próxima tarefa — Project Aline Nexus
 
+O [piloto W-API](project-aline/nexus/WAPI_BRIDGE.md) tem perfil protegido, vínculo demonstrativo e uma janela externa expressamente autorizada. A próxima evidência é a mensagem de entrada do destinatário cadastrado e a entrega da resposta ao celular.
+
 A Graph confirmou a WABA `1047208635058211`, o número `1527450027108431` e a saúde `BLOCKED`. Para liberar o piloto, conferir o remetente em Configuração da API da Meta, resolver o modo `LIVE` e os códigos `141006` e `141010`, e conferir qual ID a seção Usuários do sistema mostra para `VistaIntegration` no portfólio que contém a WABA. A janela HTTPS já está autorizada e aguarda infraestrutura disponível. O primeiro envio tem autorização própria. [Diagnóstico atual](project-aline/nexus/META_CONNECTIVITY.md)
 
 # Próxima tarefa — Project Infinity Omega

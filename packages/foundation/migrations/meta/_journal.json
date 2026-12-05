@@ -568,6 +568,13 @@
       "version": "7",
       "when": 1799100000000,
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "tag": "0081_vista_wapi_pilot",
+      "version": "7",
+      "when": 1799200000000,
+      "breakpoints": true
     }
   ]
 }

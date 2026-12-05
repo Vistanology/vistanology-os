@@ -21,6 +21,7 @@ import { registerTeam } from './team.js';
 import { registerReceptionEngine } from './reception-engine.js';
 import { registerReception } from './reception.js';
 import { registerWhatsApp } from './whatsapp-cloud.js';
+import { registerWapi,type WapiIngress } from './wapi.js';
 import { registerWaitlist } from './waitlist.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
@@ -30,9 +31,10 @@ const publicAuth = new Set([
   'GET /api/auth/verify-email', 'POST /api/auth/request-password-reset', 'POST /api/auth/reset-password',
 ]);
 
-export function createServer({ db, auth, origin, publicSecret, pushPublicKey, whatsApp, alineDemo }: {
+export function createServer({ db, auth, origin, publicSecret, pushPublicKey, whatsApp, wapi, alineDemo }: {
   db: Database; auth: Auth; origin: string; publicSecret: string; pushPublicKey?: string; alineDemo?: boolean;
   whatsApp?: { appSecret: string; verifyToken: string; dataSecret?: string; allowLive?: boolean; binding?: { waba:string; phone:string; recipient?:string } };
+  wapi?: WapiIngress;
 }) {
   const app = Fastify({
     requestIdHeader: false,
@@ -182,6 +184,7 @@ export function createServer({ db, auth, origin, publicSecret, pushPublicKey, wh
   registerPatientImport(app, db, auth, origin);
   registerPublicBooking(app, db, auth, origin, publicSecret);
   if (whatsApp) registerWhatsApp(app, db, whatsApp, whatsApp.dataSecret ?? publicSecret, whatsApp.allowLive, whatsApp.binding);
+  if (wapi) registerWapi(app,db,wapi);
   registerPay(app, db, auth, origin, publicSecret, alineDemo);
   registerReceptionEngine(app, db, auth, origin, publicSecret, alineDemo);
   registerWaitlist(app, db, auth, origin, publicSecret);

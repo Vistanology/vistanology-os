@@ -10,6 +10,7 @@ import { processPayJob } from '../packages/foundation/src/pay-worker.js';
 import { changeHandoff, notifyReceptionBooking, readHandoff } from '../packages/foundation/src/reception-handoff.js';
 import { whatsAppCloud } from '../packages/foundation/src/whatsapp-cloud.js';
 import { processWhatsAppJob } from '../packages/foundation/src/whatsapp-channel.js';
+import { wapiBinding,wapiTransport,wapiWebhookPath } from '../packages/foundation/src/wapi.js';
 import { openReception, readReception, receptionTurn } from '../packages/foundation/src/reception-engine.js';
 import type { ReceptionAction } from '../packages/foundation/src/reception-engine.js';
 import { demoCredentials, fixtureIdentity } from '../packages/foundation/src/seed.js';
@@ -233,12 +234,18 @@ it('recebe webhooks Meta assinados, vincula ao tenant e envia com transporte sim
   expect(captured).toHaveLength(3);
 });
 
-it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebimento e atendimento humano',async () => {
+it.each(['Meta','W-API'])('percorre o piloto %s com fila restrita, agenda, recebimento e atendimento humano',async provider => {
   const r = await setup();
   const ids = () => String(Math.floor(Math.random()*1e11)+1e11);
-  const pilot = { waba:ids(),phone:ids(),credentialRef:'nexus-fixture',pilotRecipient:'00000000897' };
+  const isWapi = provider==='W-API';
+  const wapi = { instanceId:trace().replace(/-/g,'').slice(0,18).toUpperCase().match(/.{6}/g)!.join('-'),
+    token:'token-wapi-inteiramente-sintetico',connectedNumber:ids(),pilotRecipient:'00000000897',
+    pilotLid:'98213148000897@lid',windowEnd:Date.now()+840_000,webhookSecret:'gateway-wapi-sintetico',dataSecret:secret };
+  const pilot = isWapi ? { ...wapi,...wapiBinding(wapi) } : { waba:ids(),phone:ids(),credentialRef:'nexus-fixture',pilotRecipient:'00000000897' };
   const other = '00000000898';
-  const server = createServer({ db:runtime.db,auth,origin:config.APP_ORIGIN,publicSecret:secret,whatsApp:{
+  let stopped = false;
+  const server = createServer({ db:runtime.db,auth,origin:config.APP_ORIGIN,publicSecret:secret,
+    wapi:isWapi ? { ...wapi,active:() => !stopped,stop:() => { stopped=true; } } : undefined,whatsApp:isWapi ? undefined : {
     ...meta,allowLive:true,binding:{ waba:pilot.waba,phone:pilot.phone,recipient:pilot.pilotRecipient },
   } });
   const unscoped = createServer({ db:runtime.db,auth,origin:config.APP_ORIGIN,publicSecret:secret,whatsApp:{
@@ -259,7 +266,27 @@ it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebim
     messages:[{ id,from,timestamp:String(when),type:'text',text:{ body:text } }],
   });
   const responses: {id:string;body:string}[] = [];
-  const resolve = () => whatsAppCloud({ graphVersion:'v25.0',accessToken:'credencial-inteiramente-sintetica-para-teste',templates:[] },
+  const wapiPost = (payload:object, key=wapi.webhookSecret) => server.inject({ method:'POST',url:wapiWebhookPath,
+    headers:{ 'content-type':'application/json','x-vista-wapi-gateway':key },payload });
+  const wapiMessage = (text:string,from=wapi.pilotRecipient,when=now+sequence,messageId=trace()) => ({
+    event:'webhookReceived',instanceId:wapi.instanceId,connectedPhone:wapi.connectedNumber,isGroup:false,fromMe:false,
+    moment:when,messageId,chat:{ id:from===wapi.pilotRecipient ? wapi.pilotLid : from },sender:{ id:from,senderLid:wapi.pilotLid },
+    msgContent:{ extendedTextMessage:{text} },
+  });
+  const bridge = (text:string,when=now+sequence,id=trace()) => isWapi
+    ? wapiPost(wapiMessage(text,wapi.pilotRecipient,when,id)) : sendEvent(inbound(text,pilot.pilotRecipient,when,id));
+  const sendWapi = wapiTransport(wapi,async (input,init) => {
+    const target = new URL(String(input));
+    expect(target.origin).toBe('https://api.w-api.app');
+    expect(target.searchParams.get('instanceId')).toBe(wapi.instanceId);
+    if (init?.method==='GET') return Response.json({ instanceId:wapi.instanceId,connected:true,connectedPhone:wapi.connectedNumber });
+    const item = JSON.parse(String(init?.body)) as { phone:string;message:string };
+    expect(item.phone).toBe(wapi.pilotLid);
+    const id = 'wapi.nexus.'+trace();
+    responses.push({ id,body:item.message });
+    return Response.json({ instanceId:wapi.instanceId,messageId:id,insertedId:trace() });
+  });
+  const resolve = () => isWapi ? sendWapi : whatsAppCloud({ graphVersion:'v25.0',accessToken:'credencial-inteiramente-sintetica-para-teste',templates:[] },
     pilot.phone,async (_,init) => {
       const item = JSON.parse(String(init?.body)) as { to:string;text:{ body:string } };
       expect(item.to).toBe(pilot.pilotRecipient);
@@ -270,20 +297,28 @@ it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebim
   const drain = () => processWhatsAppJob(worker.db,secret,resolve,true,pilot);
   async function turn(text:string) {
     sequence++;
-    expect((await sendEvent(inbound(text))).statusCode).toBe(200);
+    expect((await bridge(text)).statusCode).toBe(200);
     expect(await drain()).toBe('processed');
     return responses.at(-1)!;
   }
   try {
     await admin.db.execute(sql`insert into whatsapp_binding(id,organization_id,waba,phone_number,credential_ref,environment,enabled)
       values(${binding},${r.f.clinic.id},${pilot.waba},${pilot.phone},${pilot.credentialRef},'live',true)`);
-    expect((await sendEvent(inbound('Oi'),server,ids())).statusCode).toBe(200);
-    expect((await sendEvent(inbound('Oi'),server,pilot.waba,ids())).statusCode).toBe(200);
-    expect((await sendEvent(inbound('Oi',other))).statusCode).toBe(200);
+    if (isWapi) {
+      expect((await wapiPost(wapiMessage('Oi'),'wrong')).statusCode).toBe(401);
+      for (const ignored of [
+        { instanceId:'OTHER0-OTHER0-OTHER0' },{ connectedPhone:ids() },{ fromMe:true },{ isGroup:true },
+        { sender:{id:other},chat:{id:other} },{ sender:{id:'89888844445555@lid'},chat:{id:'89888844445555@lid'} },
+      ]) expect((await wapiPost({ ...wapiMessage('Oi'),...ignored })).statusCode).toBe(200);
+    } else {
+      expect((await sendEvent(inbound('Oi'),server,ids())).statusCode).toBe(200);
+      expect((await sendEvent(inbound('Oi'),server,pilot.waba,ids())).statusCode).toBe(200);
+      expect((await sendEvent(inbound('Oi',other))).statusCode).toBe(200);
+    }
     const storedCount = () => admin.db.execute<{ count:number }>(sql`select count(*)::int as count from whatsapp_inbox
       where binding_id=${binding}`).then(result => result.rows[0]?.count);
     expect(await storedCount()).toBe(0);
-    await sendEvent(inbound('Oi',other),unscoped);
+    if (!isWapi) await sendEvent(inbound('Oi',other),unscoped);
     expect(await drain()).toBe('idle');
     expect((await turn('Oi')).body).toContain('ACEITO');
     await turn('ACEITO');
@@ -291,12 +326,12 @@ it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebim
     expect((await turn('Tem horário amanhã?')).body).toContain('Consulta demonstrativa');
     expect((await turn('1')).body).toMatch(/horário/);
     expect((await turn(r.f.day.split('-').reverse().join('/'))).body).toContain('Escolha um horário');
-    await sendEvent(inbound('1',pilot.pilotRecipient,now-10));
+    await bridge('1',now-10);
     expect(await drain()).toBe('idle');
     expect((await turn('1')).body).toContain('seu nome');
     await turn('Pessoa Nexus Sintética');
-    const finalIdentity = inbound('(00) 90000-1542',pilot.pilotRecipient,now+(++sequence));
-    await Promise.all([sendEvent(finalIdentity),sendEvent(finalIdentity)]);
+    const duplicateId = trace(), chosenAt = now+(++sequence);
+    await Promise.all([bridge('(00) 90000-1542',chosenAt,duplicateId),bridge('(00) 90000-1542',chosenAt,duplicateId)]);
     expect(await drain()).toBe('processed');
     expect(responses.at(-1)?.body).toContain('Pré-reserva criada');
     expect(await drain()).toBe('idle');
@@ -312,15 +347,16 @@ it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebim
     await r.process();
     const confirmation = await turn('Minha reserva');
     expect(confirmation.body).toContain('está confirmado');
-    await sendEvent({ statuses:[{ id:confirmation.id,status:'failed',timestamp:String(now+sequence),recipient_id:pilot.pilotRecipient }] });
+    if (isWapi) await wapiPost({ ...wapiMessage(''),event:'webhookDelivery',fromApi:true,messageId:confirmation.id });
+    else await sendEvent({ statuses:[{ id:confirmation.id,status:'failed',timestamp:String(now+sequence),recipient_id:pilot.pilotRecipient }] });
     const delivery = await admin.db.execute<{ status:string }>(sql`select status from whatsapp_outbox where external_ref=${confirmation.id}`);
-    expect(delivery.rows[0]?.status).toBe('failed');
+    expect(delivery.rows[0]?.status).toBe(isWapi ? 'sent' : 'failed');
     expect((await turn('Quero falar com a Aline')).body).toContain('equipe');
     const { rows:[thread] } = await admin.db.execute<{ conversation_id:string }>(sql`
       select conversation_id from whatsapp_contact where binding_id=${binding} and conversation_id is not null`);
     expect(thread?.conversation_id).toBeTruthy();
     await changeHandoff(runtime.db,owner,r.f.clinic.id,thread!.conversation_id,{ action:'take',key:trace() },secret,trace());
-    await sendEvent(inbound('Preciso remarcar',pilot.pilotRecipient,now+(++sequence)));
+    await bridge('Preciso remarcar',now+(++sequence));
     expect(await drain()).toBe('idle');
     await changeHandoff(runtime.db,owner,r.f.clinic.id,thread!.conversation_id,{ action:'send',key:trace(),message:'Vamos conferir sua reserva.' },secret,trace());
     expect(await drain()).toBe('processed');
@@ -330,6 +366,18 @@ it('percorre o piloto bidirecional sintético com fila restrita, agenda, recebim
     const ledger = await admin.db.execute<{ count:number }>(sql`select count(*)::int as count from pay_ledger
       where intent_id=${intent?.id} and kind='receipt'`);
     expect(ledger.rows[0]?.count).toBe(1);
+    if (isWapi) {
+      await bridge('Minha reserva',now+(++sequence));
+      await admin.db.execute(sql`update whatsapp_outbox set available_at=clock_timestamp()-interval '20 minutes'
+        where binding_id=${binding} and status='queued'`);
+      expect(await drain()).toBe('idle');
+      while (responses.length<24) await turn('Minha reserva');
+      await bridge('Minha reserva',now+(++sequence));
+      expect(await drain()).toBe('idle');
+      expect(responses).toHaveLength(24);
+      expect((await wapiPost({ event:'webhookDisconnected',instanceId:wapi.instanceId,disconnected:true,moment:now+sequence })).statusCode).toBe(200);
+      expect((await bridge('Oi')).statusCode).toBe(403);
+    }
   } finally {
     await Promise.all([server.close(),unscoped.close()]);
     await admin.db.execute(sql`update whatsapp_outbox set status='suppressed' where binding_id=${binding} and status='queued'`);

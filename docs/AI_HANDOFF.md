@@ -1,5 +1,7 @@
 # Handoff — Project Aline Nexus
 
+O [adaptador W-API](project-aline/nexus/WAPI_BRIDGE.md) opera com vínculo próprio, perfil DPAPI completo e gates separados de ingresso e saída. A janela autorizada demonstrou conectividade HTTPS restrita. A validação real aguarda a mensagem iniciada pelo destinatário cadastrado. A integração oficial Meta está registrada abaixo.
+
 A leitura de **Final Activation** com o token fornecido para essa rodada confirmou o app e o nome `VistaIntegration`. O ID observado é `122099029455573150`. Sua equivalência ao ID `61597194511836` segue pendente e o perfil protegido manteve a credencial anterior. A WABA `1047208635058211` lista o número `1527450027108431`, em `LIVE`, com saúde `BLOCKED`. A janela HTTPS está autorizada e aguarda infraestrutura já disponível. `hello_world/en_US` está aprovado. O primeiro envio aguarda liberação, confirmação de custo e autorização específica. [Checkpoint Nexus](project-aline/nexus/CHECKPOINT.json)
 
 # Handoff — Project Infinity Omega

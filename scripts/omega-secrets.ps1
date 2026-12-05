@@ -1,7 +1,8 @@
 ﻿param(
-    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveTemplates','SavePilotRecipient','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('Check','SaveMeta','SaveTemplates','SavePilotRecipient','SaveAsaas','SaveInfinitePay','Read','CopyVerifyToken','SaveWapi','SaveWapiReadOnly','CopyWapiWebhookUrl')][string]$Action,
     [ValidatePattern('^[a-z][a-z0-9-]{1,95}$')][string]$Profile,
-    [string]$MetaConfig
+    [string]$MetaConfig,
+    [string]$WapiPublicOrigin
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -103,6 +104,48 @@ if ($Action -ne 'Read' -and $Profile) {
 if ($Action -eq 'Read') {
     if (-not $Profile -or -not [Console]::IsOutputRedirected) { throw 'Leitura reservada a processos locais.' }
     Read-Profile (Join-Path $directory ($Profile + '.dpapi')) | ConvertTo-Json -Compress -Depth 6
+    exit
+}
+
+if ($Action -in @('SaveWapi','SaveWapiReadOnly','CopyWapiWebhookUrl')) {
+    $path = Join-Path $directory 'wapi.dpapi'
+    $previous = if (Test-Path -LiteralPath $path) { Read-Profile $path }
+    if ($Action -eq 'CopyWapiWebhookUrl') {
+        $origin = [uri]$WapiPublicOrigin
+        if ($null -eq $previous -or $origin.Scheme -ne 'https' -or $origin.UserInfo -or
+            $origin.AbsolutePath -ne '/' -or $origin.Query -or $origin.Fragment -or $origin.IsLoopback) {
+            throw 'Informe a origem HTTPS pública do gateway autorizado.'
+        }
+        Set-Clipboard -Value ($origin.GetLeftPart([UriPartial]::Authority) + '/api/webhooks/wapi/' + $previous.webhookSecret)
+        Write-Host 'URL copiada. Cole somente no painel W-API e limpe a área de transferência.'
+        exit
+    }
+    $data = @{}
+    if ($null -ne $previous) {
+        foreach ($property in $previous.PSObject.Properties) { $data[$property.Name] = $property.Value }
+    }
+    if ($Action -eq 'SaveWapiReadOnly') {
+        if ($null -ne $previous -or -not [Console]::IsInputRedirected) { throw 'Perfil inicial exige pipe local e armazenamento vazio.' }
+        $inputData = [Console]::In.ReadToEnd() | ConvertFrom-Json
+        if ($inputData.instanceId -cnotmatch '^[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$' -or
+            $inputData.token -cnotmatch '^[A-Za-z0-9_-]{24,128}$') { throw 'Configuração da instância inválida.' }
+        $data.instanceId = $inputData.instanceId
+        $data.token = $inputData.token
+    } else {
+        if ($null -eq $previous) {
+            $data.instanceId = Setting 'ID da instância' '^[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$'
+            $data.token = Masked 'Token W-API' '^[A-Za-z0-9_-]{24,128}$'
+        }
+        $data.connectedNumber = Masked 'Número secundário dedicado conectado, com DDI e somente dígitos' '^\d{7,15}$'
+        $data.pilotRecipient = Masked 'Celular autorizado do piloto, com DDI e somente dígitos' '^\d{7,15}$'
+        if ($data.connectedNumber -eq $data.pilotRecipient) { throw 'Use dois números distintos.' }
+        $lid = Masked 'LID autorizado opcional, Enter se ainda não verificado' '^(\d{5,23}@lid)?$'
+        if ($lid) { $data.pilotLid = $lid } else { $data.Remove('pilotLid') }
+    }
+    if (-not $data.ContainsKey('webhookSecret')) { $data.webhookSecret = New-Secret }
+    if (-not $data.ContainsKey('dataSecret')) { $data.dataSecret = New-Secret }
+    Write-Profile $path $data
+    Write-Host 'Perfil protegido W-API salvo.'
     exit
 }
 

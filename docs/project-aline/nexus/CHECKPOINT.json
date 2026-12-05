@@ -6,7 +6,7 @@
   "finalActivationBase": "e203cbd",
   "branch": "codex/project-aline-nexus",
   "date": "2026-12-04",
-  "state": "piloto-local-validado-vinculo-meta-confirmado-envio-bloqueado",
+  "state": "piloto-wapi-validado-localmente-webhook-externo-configurado",
   "lots": {
     "NEXUS-00": "baseline recuperada e credenciais expostas excluídas da operação",
     "NEXUS-01": "formulário DPAPI abriu no Windows e o perfil existente pode ser lido",
@@ -30,7 +30,7 @@
       "mobile": 22
     },
     "pwa": 3,
-    "migrations": 81,
+    "migrations": 82,
     "forceRls": 86,
     "auditAlerts": 0,
     "historicalAppointments": 222,
@@ -53,6 +53,18 @@
     "financialMode": "simulated"
   },
   "external": {
+    "wapi": {
+      "authentication": "verified",
+      "connected": true,
+      "numberLastFour": "9549",
+      "plan": "PRO",
+      "trial": true,
+      "pilotProfileConfigured": true,
+      "syntheticTenantBound": true,
+      "publicRouteIsolationVerified": true,
+      "focusedTests": 21,
+      "customerMessageObservedAtCheckpoint": false
+    },
     "graph": {
       "version": "v25.0",
       "authenticatedRead": true,

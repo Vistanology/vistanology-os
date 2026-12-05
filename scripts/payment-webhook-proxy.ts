@@ -20,7 +20,8 @@ export async function readWebhookBody(req: IncomingMessage, maxBody: number): Pr
 }
 
 export function paymentWebhookProxy(config: {
-  path: string; maxBody: number; allowed: (request: IncomingMessage) => boolean;
+  path: string; maxBody: number; allowed: (request: IncomingMessage) => boolean | 403 | 429;
+  forwardPath?: string; forwardPort?: number;
   forwardHeaders?: Record<string,string>;
 }, http: typeof fetch) {
   const { path,maxBody,allowed,forwardHeaders } = config;
@@ -28,7 +29,12 @@ export function paymentWebhookProxy(config: {
     async (req,res) => {
       if (req.url!==path) { end(res,404); return; }
       if (req.method!=='POST') { res.setHeader('allow','POST'); end(res,405); return; }
-      if (!allowed(req)) { end(res,401); return; }
+      const admitted = allowed(req);
+      if (admitted!==true) {
+        if (admitted===429) res.setHeader('retry-after','1');
+        end(res,admitted===false ? 401 : admitted);
+        return;
+      }
       const contentType = req.headers['content-type'] ?? '';
       if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(contentType) || req.headers['content-encoding']) {
         end(res,415); return;
@@ -36,7 +42,7 @@ export function paymentWebhookProxy(config: {
       try {
         const data = await readWebhookBody(req,maxBody);
         if (!data) { res.setHeader('connection','close'); end(res,413); return; }
-        const result = await http('http://127.0.0.1:3001' + path,{
+        const result = await http('http://127.0.0.1:'+(config.forwardPort ?? 3001)+(config.forwardPath ?? path),{
           method:'POST',redirect:'error',signal:AbortSignal.timeout(4500),
           headers:{ 'content-type':'application/json',...forwardHeaders },body:new Uint8Array(data),
         });

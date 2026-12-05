@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AccessError } from './access.js';
 import type { Database } from './database.js';
 import { openReception, readReception, receptionTurn } from './reception-engine.js';
-import { cloudEvents, CloudSendError, metaId, whatsappRecipient, whatsAppCloud } from './whatsapp-cloud.js';
+import { type cloudEvents, CloudSendError, metaId, whatsappRecipient, type WhatsAppMessage } from './whatsapp-cloud.js';
 
 const received = z.object({
   id: z.uuid(), contact: z.uuid(), conversation: z.uuid().nullable(), slug: z.string(), capability: z.string().nullable(),
@@ -40,6 +40,7 @@ function consentAction(text: string) {
 }
 
 type Event = ReturnType<typeof cloudEvents>[number];
+export type WhatsAppEvent = Event;
 
 async function ingest(db: Database, event: Event, input: Event['messages'][number], secret: string, allowLive: boolean) {
   const text = input.type === 'text' ? (input.text?.body.trim().slice(0,500) ?? '') : '';
@@ -112,18 +113,24 @@ const jobSchema = z.object({
 export type WhatsAppWork = z.infer<typeof jobSchema>;
 
 export type WhatsAppPilotScope = { waba:string;phone:string;credentialRef:string;pilotRecipient:string };
+export type WhatsAppTransport = (to: string, message: WhatsAppMessage) => Promise<string>;
 
 export async function assertWhatsAppPilot(db: Database, scope: Omit<WhatsAppPilotScope,'pilotRecipient'>) {
   const { rows:[row] } = await db.execute(sql`select vista_private.whatsapp_pilot_bound(${scope.waba},${scope.phone},${scope.credentialRef}) as allowed`);
   if (row?.allowed!==true) throw new Error('Vincule o número de teste ao ambiente sintético da Aline antes de iniciar o piloto.');
 }
 
-export async function processWhatsAppJob(db: Database, secret: string, resolve: (job: WhatsAppWork) => ReturnType<typeof whatsAppCloud>,
-  live = false, pilot?: WhatsAppPilotScope,
+export async function processWhatsAppJob(db: Database, secret: string, resolve: (job: WhatsAppWork) => WhatsAppTransport,
+  live = false, pilot?: WhatsAppPilotScope & { windowEnd?:number },
 ) {
-  const { rows: [row] } = await db.execute(pilot
-    ? sql`select vista_private.whatsapp_claim_bound(${live},${pilot.waba},${pilot.phone},${pilot.credentialRef},${identity(secret,pilot.pilotRecipient)}) as job`
-    : sql`select vista_private.whatsapp_claim(${live}) as job`);
+  let claim = sql`select vista_private.whatsapp_claim(${live}) as job`;
+  if (pilot) {
+    const recipient = identity(secret,pilot.pilotRecipient);
+    claim = pilot.windowEnd!==undefined
+      ? sql`select vista_private.whatsapp_claim_wapi(${pilot.waba},${pilot.phone},${recipient},${new Date(pilot.windowEnd).toISOString()}) as job`
+      : sql`select vista_private.whatsapp_claim_bound(${live},${pilot.waba},${pilot.phone},${pilot.credentialRef},${recipient}) as job`;
+  }
+  const { rows: [row] } = await db.execute(claim);
   if (!row?.job) return 'idle';
   const job = jobSchema.parse(row.job);
   let outcome: 'accepted' | 'retry' | 'unknown' | 'rejected';
