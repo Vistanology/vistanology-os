@@ -10,6 +10,7 @@ const run = promisify(execFile);
 const alias = z.string().regex(/^[a-z][a-z0-9-]{1,79}$/);
 const profileName = z.string().regex(/^[a-z][a-z0-9-]{1,95}$/);
 const liveMetaProfile = cloudCredentials.extend(webhookCredentials.shape).extend({
+  templates: z.preprocess(value => value===null ? [] : value,cloudCredentials.shape.templates),
   appId: metaId, waba: metaId, phone: metaId, credentialRef: alias,
   dataSecret: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   business: metaId.optional(), systemUser: metaId.optional(),

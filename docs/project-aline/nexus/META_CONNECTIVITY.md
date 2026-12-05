@@ -4,7 +4,7 @@ O painel informado identifica o portfólio `29372750892419220`, o aplicativo **V
 
 ## Atribuição e rotação
 
-O fundador confirmou em 04/12/2026 que atribuiu **Test WhatsApp Account** a **VistaIntegration** com **Acesso total**. A leitura autenticada da Graph ainda está pendente.
+O fundador confirmou em 04/12/2026 que atribuiu **Test WhatsApp Account** a **VistaIntegration** com **Acesso total**. A leitura de ativos na Graph confirmou a WABA e o número. A atribuição para o usuário de sistema segue pendente de verificação com uma credencial desse usuário.
 
 1. Gere um token substituto para o app correto. Selecione `whatsapp_business_management`, `whatsapp_business_messaging` e `business_management` para o diagnóstico administrativo do portfólio. Registre a expiração indicada no painel. Para uso operacional futuro, mantenha os privilégios de administração separados quando a Meta permitir.
 2. Substitua o App Secret exposto na conversa. Na raiz do repositório, use o formulário mascarado. O arquivo abaixo contém apenas metadados do teste.
@@ -20,9 +20,19 @@ Em rotação do mesmo app, WABA e número, o perfil mantém o Verify Token. O Ap
 
 A sonda usa GETs oficiais para conferir validade, expiração do token e do acesso a dados, app emissor, tipo informado, titular esperado, escopos e alvos granulares, WABA, propriedade no portfólio, atribuição do usuário de sistema, Phone Number ID, modo e número de teste, saúde de mensagens e app inscrito na WABA. `graphFailures` identifica a etapa e distingue falha de rede, resposta inválida e erro HTTP. No erro HTTP, exibe o código e subcódigo numéricos da Graph quando disponíveis. `messagingHealthIssues` exibe o tipo, o estado e os códigos numéricos das entidades afetadas quando informados pela Meta. A configuração do campo `messages` e a entrega do callback exigem verificação própria.
 
-O código de saída do comando indica a verificação da identidade e dos vínculos esperados. Antes do piloto, confira separadamente `messagingHealth`, `messagingHealthIssues` e `webhookSubscription` no JSON.
+O código de saída do comando padrão indica a verificação da identidade e dos vínculos esperados. Antes do piloto, confira separadamente `messagingHealth`, `messagingHealthIssues` e `webhookSubscription` no JSON. O modo de comparação executa somente GETs com os escopos disponíveis. Informa a divergência de identidade mesmo quando a leitura de ativos é possível e retorna sucesso quando uma das contas lista o ID e o telefone esperados.
 
-A consulta de conectividade sem credencial recebeu HTTP 400, código 100, da Graph `v25.0`. O perfil local estava ausente e a sonda encerrou antes da autenticação. No navegador isolado, Meta Business pediu login. A causa do aviso **As mensagens podem estar indisponíveis** continua pendente. No painel autenticado, **Analisar problema** mostra saúde de envio, vínculos e restrições daquele número. O campo `to` está vazio no comando fornecido. O fundador deverá cadastrar o próprio celular como destinatário de teste. [Diagnóstico no WhatsApp Manager](https://business.facebook.com/latest/whatsapp_manager/overview/?business_id=29372750892419220&tab=home&nav_ref=whatsapp_manager&asset_id=1047208635058211)
+```powershell
+npm run meta:probe -- --compare-waba 1146533854638465
+```
+
+## Resultado autenticado de 04/12/2026
+
+- A Graph `v25.0` listou o Phone Number ID `1527450027108431` e o número esperado na WABA `1047208635058211`. O `selected_asset_id` `1146533854638465` retornou HTTP 400, código 100, subcódigo 2388339, para a tentativa de leitura como WABA com a credencial disponível. A configuração permaneceu com os IDs confirmados.
+- A consulta direta do número confirmou `CONNECTED`, verificação `VERIFIED`, qualidade `GREEN` e modo `LIVE`. A WABA retornou `TIER_250`. O app apareceu inscrito na WABA. O modo `LIVE` falha na validação de remetente `SANDBOX` do piloto local. A entrega do callback permanece pendente.
+- O token salvo foi rejeitado com código `190` por conter uma chave de fechamento no final. Retirar esse caractere apenas na leitura permitiu a autenticação. A Graph informou tipo `USER`, titular divergente de `VistaIntegration` e escopo `business_management` insuficiente. Os dois escopos WhatsApp foram reconhecidos. A sonda padrão encerrou com código 1 e a comparação com código 0.
+- A saúde de envio retornou `BLOCKED`. A WABA informou `141006` para forma de pagamento. O Business informou `141010` para verificação empresarial e `131000`, um erro genérico. A WABA informou `business_verification_status=not_verified`. O painel **Analisar problema** é o próximo ponto para conferir as restrições da conta. [Diagnóstico no WhatsApp Manager](https://business.facebook.com/latest/whatsapp_manager/overview/?business_id=29372750892419220&tab=home&nav_ref=whatsapp_manager&asset_id=1047208635058211) · [Códigos de saúde da Meta](https://www.postman.com/meta/whatsapp-business-platform/documentation/y5swede/moved-whatsapp-flows-api?entity=request-24926895-ff328cdd-7035-4001-8c43-6aa4235e62e1)
+- O template `hello_world` em `en_US` está `APPROVED` na WABA e tem categoria `UTILITY`. O fundador informou que já cadastrou o destinatário no painel. A autorização de envio, a confirmação de eventual custo e a liberação do remetente seguem pendentes. [Primeiro envio de teste](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview)
 
 Se a sonda retornar `190` ou o subcódigo `463` para o token, confira validade e expiração no painel e substitua-o pelo formulário. Para os códigos de permissão `10` e `200–299`, confira os escopos e a atribuição ao ativo indicados pela etapa que falhou. Se `messagingHealth` indicar restrição, compare os códigos por entidade com o painel **Analisar problema** antes de qualquer envio. [Solução de erros da Graph API](https://developers.facebook.com/docs/graph-api/guides/error-handling?locale=pt_BR)
 

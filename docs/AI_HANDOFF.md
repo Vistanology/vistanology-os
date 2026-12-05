@@ -1,6 +1,6 @@
 # Handoff — Project Aline Nexus
 
-A [trilha Nexus](project-aline/nexus/CHECKPOINT.json) registra que o fundador atribuiu **Test WhatsApp Account** a **VistaIntegration** com acesso total. A Graph `v25.0` respondeu sem credencial. O perfil DPAPI com os substitutos ainda está ausente. Com o perfil, a sonda verificará a atribuição e exibirá os códigos sanitizados de falha e restrições de saúde disponíveis. A janela HTTPS e o primeiro envio aguardam suas autorizações. O [guia do fundador](project-aline/nexus/FOUNDER_GUIDE.md) contém a entrada mascarada e a ordem do piloto.
+A Graph `v25.0` confirmou `1047208635058211` como a WABA que lista o Phone Number ID `1527450027108431`. A consulta autenticou com um token `USER` depois de remover uma chave de fechamento apenas na leitura. A identidade de **VistaIntegration** divergiu e o número `CONNECTED` apareceu em modo `LIVE`, com saúde de envio `BLOCKED`. Os diagnósticos por entidade e a falha de leitura do outro ID constam no [checkpoint Nexus](project-aline/nexus/CHECKPOINT.json). `hello_world/en_US` está aprovado. O primeiro envio e a janela HTTPS aguardam liberação do remetente e autorizações próprias.
 
 # Handoff — Project Infinity Omega
 

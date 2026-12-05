@@ -1,5 +1,11 @@
 # Homologação WhatsApp Nexus
 
+## Primeira mensagem preparada
+
+O template `hello_world` em `en_US` está aprovado na WABA `1047208635058211`. O remetente indicado é `+1 555 636 6886`, Phone Number ID `1527450027108431`. O fundador confirmou que cadastrou seu celular como destinatário. A Graph informou modo `LIVE` e saúde `BLOCKED`. Antes de pedir a autorização do envio, confirmar a liberação do canal de teste e o custo aplicável. [Diagnóstico autenticado](META_CONNECTIVITY.md)
+
+> Autorizo uma única mensagem `hello_world` em `en_US`, do remetente de teste indicado para o meu celular cadastrado. A autorização vale após a confirmação de que o número está liberado para teste e do custo aplicável.
+
 ## Antes da janela
 
 - Confirmar titularidade e atribuição com a [sonda de leitura](META_CONNECTIVITY.md). Conferir o campo `messages` e o vínculo do app com a WABA.

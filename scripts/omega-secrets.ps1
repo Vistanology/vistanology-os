@@ -163,7 +163,8 @@ if ($Action -in @('SaveMeta','SaveTemplates','SavePilotRecipient','CopyVerifyTok
     $data.accessToken = Masked 'Token de acesso substituto' '^\S{32,2048}$'
     $data.verifyToken = if ($sameTarget) { $previous.verifyToken } else { New-Secret }
     $data.dataSecret = if ($null -ne $previous) { $previous.dataSecret } else { New-Secret }
-    $data.templates = if ($sameTarget) { $previous.templates } else { @() }
+    $storedTemplates = if ($sameTarget) { $previous.PSObject.Properties['templates'] }
+    $data.templates = @(if ($null -ne $storedTemplates -and $null -ne $storedTemplates.Value) { $storedTemplates.Value })
     if ($sameTarget -and $previous.PSObject.Properties['pilotRecipient']) { $data.pilotRecipient = $previous.pilotRecipient }
     Write-Profile $path $data
 } else {

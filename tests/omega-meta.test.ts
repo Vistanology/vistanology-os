@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { expect,it,vi } from 'vitest';
-import { inspectMeta } from '../packages/foundation/src/meta-readiness.js';
+import { compareMetaWabas, inspectMeta } from '../packages/foundation/src/meta-readiness.js';
+import { metaProfile } from '../packages/foundation/src/omega-secrets.js';
 import { metaWebhookProxy } from '../scripts/meta-webhook-proxy.js';
 
 const settings = {
@@ -9,6 +10,12 @@ const settings = {
   appSecret:'app-secret-sintetico-apenas-local', accessToken:'token-sintetico-apenas-local-de-teste',
 };
 const scopes = ['whatsapp_business_management','whatsapp_business_messaging'];
+
+it('lê perfis Meta gravados com a lista de templates vazia no formato antigo', () => {
+  const profile = metaProfile.parse({ ...settings,credentialRef:'test-local',verifyToken:'v'.repeat(32),
+    dataSecret:'d'.repeat(43),templates:null });
+  expect(profile.templates).toEqual([]);
+});
 
 it('valida vínculo Meta somente por leitura de Graph e retorna indicadores sem credenciais',async () => {
   const transport = vi.fn<typeof fetch>().mockImplementation(async (input,init) => {
@@ -59,6 +66,12 @@ it('identifica a etapa e os códigos da Graph sem propagar mensagens ou exceçõ
   expect(failedToken).toMatchObject({ token:'unavailable',graphFailures:{ token:{ kind:'http',status:400,code:190,subcode:463 } } });
   expect(JSON.stringify(failedToken)).not.toContain(settings.accessToken);
   expect(JSON.stringify(failedToken)).not.toContain(raw);
+
+  const rejected = await inspectMeta(settings,vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    data:{ is_valid:false,error:{ code:190,message:raw } },
+  })));
+  expect(rejected).toMatchObject({ token:'mismatch',tokenRejection:{ code:190 } });
+  expect(JSON.stringify(rejected)).not.toContain(raw);
 
   const partial = await inspectMeta(settings,vi.fn<typeof fetch>().mockImplementation(async input => {
     const url = new URL(String(input));
@@ -133,6 +146,33 @@ it('descobre somente vínculos inequívocos sem selecionar um número comercial 
   const result = await inspectMeta({ ...settings,phone:undefined,waba:undefined },transport);
   expect(result).toMatchObject({ expiry:'unknown',discoveredWaba:settings.waba,businessVerification:'verified',phone:'unverified' });
   expect(result.discoveredPhone).toBeUndefined();
+});
+
+it('compara as WABAs pela lista oficial de números e exige ID e número exibido correspondentes',async () => {
+  const alternate = '10000052';
+  const phoneDisplay = '+1 555 100 2000';
+  const profile = { ...settings,phoneDisplay,systemUser:'10000011' };
+  const transport = vi.fn<typeof fetch>().mockImplementation(async (input,init) => {
+    const url = new URL(String(input));
+    expect(init?.method).toBe('GET');
+    if (url.pathname.endsWith('/debug_token')) return Response.json({ data:{
+      app_id:settings.appId,user_id:'10000012',is_valid:true,type:'USER',scopes,
+    } });
+    const [, , waba, edge] = url.pathname.split('/');
+    if (edge==='phone_numbers') return Response.json({ data:[{ id:settings.phone,
+      display_phone_number:waba===alternate ? '1 (555) 100-2000' : '+1 555 100 2999',account_mode:'SANDBOX' }] });
+    if (edge==='subscribed_apps') return Response.json({ data:[] });
+    return Response.json({ id:waba,health_status:{ can_send_message:'AVAILABLE' } });
+  });
+  const result = await compareMetaWabas(profile,alternate,transport);
+  expect(result.matchingWabas).toEqual([alternate]);
+  expect(result.accounts).toMatchObject([
+    { waba:settings.waba,readiness:{ phone:'verified',phoneDisplayMatch:'mismatch',testNumber:'mismatch',systemUser:'mismatch' } },
+    { waba:alternate,readiness:{ phone:'verified',phoneDisplayMatch:'verified',testNumber:'verified',systemUser:'mismatch' } },
+  ]);
+  expect(await inspectMeta(profile,transport)).toMatchObject({ phone:'unverified',systemUser:'mismatch' });
+  expect(profile.waba).toBe(settings.waba);
+  expect(JSON.stringify(result)).not.toContain(phoneDisplay);
 });
 
 it('limita ingresso local Meta ao desafio e ao corpo autenticado na rota WhatsApp',async () => {

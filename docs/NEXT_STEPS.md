@@ -1,6 +1,6 @@
 # Próxima tarefa — Project Aline Nexus
 
-O fundador informou que atribuiu a conta de mensagens de teste a **VistaIntegration** com acesso total. Rotacionar as credenciais expostas, salvar os substitutos no formulário mascarado e executar a [sonda de conectividade Meta](project-aline/nexus/META_CONNECTIVITY.md). A janela HTTPS e a primeira mensagem de teste têm autorizações próprias. A ordem InfinitePay é independente.
+A Graph confirmou a WABA `1047208635058211` e o Phone Number ID `1527450027108431`. Para avançar no piloto, conferir os bloqueios `141006` e `141010` com a Meta, confirmar o modo do remetente e verificar o vínculo de **VistaIntegration** com uma credencial desse usuário. A sonda padrão preserva essas verificações. A janela HTTPS e a primeira mensagem têm autorizações próprias. A ordem InfinitePay é independente. [Diagnóstico atual](project-aline/nexus/META_CONNECTIVITY.md)
 
 # Próxima tarefa — Project Infinity Omega
 

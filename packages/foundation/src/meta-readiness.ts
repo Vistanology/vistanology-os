@@ -16,12 +16,14 @@ const graphId = metaId.or(z.number().int().positive().max(Number.MAX_SAFE_INTEGE
 const statusName = z.string().regex(/^[A-Z_]{2,40}$/i);
 const graphStatus = statusName.optional().catch(undefined);
 const errorNumber = z.number().int().nonnegative().max(999999999).optional().catch(undefined);
-const graphError = z.object({ error:z.object({ code:errorNumber, error_subcode:errorNumber }) });
+const graphErrorFields = z.object({ code:errorNumber, error_subcode:errorNumber });
+const graphError = z.object({ error:graphErrorFields });
 const timestamp = z.number().int().nonnegative().optional();
 const inspection = z.object({ data:z.object({
   app_id:graphId.optional(), user_id:graphId.optional(), type:graphStatus, is_valid:z.boolean(), expires_at:timestamp,
   data_access_expires_at:timestamp, scopes:z.string().array().default([]),
   granular_scopes:z.array(z.object({ scope:z.string(),target_ids:graphId.array().nullish() })).default([]),
+  error:graphErrorFields.optional().catch(undefined),
 }) });
 const requiredScopes = ['whatsapp_business_management','whatsapp_business_messaging'] as const;
 const account = z.object({ id:graphId, business_verification_status:graphStatus });
@@ -98,7 +100,7 @@ function graphUrl(base: string, path: string, params: Record<string,string> = {}
   return url;
 }
 
-export async function inspectMeta(settings: Settings, http: typeof fetch, now = Date.now()) {
+async function inspect(settings: Settings, http: typeof fetch, now: number, requireSystemUser: boolean) {
   const base = 'https://graph.facebook.com/'+settings.graphVersion+'/';
   const graphFailures: Partial<Record<GraphCheck,GraphFailure>> = {};
   const read: GraphReader = (check,url,schema,token = settings.accessToken) => readGraph(http,url,token,schema,failure => {
@@ -109,10 +111,12 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
   const report: {
     token:Decision; expiry:Expiry; dataAccessExpiry:Expiry; scopes:Decision; businessScope:Decision; systemUser:Decision;
     business:Decision; assignment:Decision; waba:Decision; phone:Decision; testNumber:Decision; webhookSubscription:Decision;
+    phoneDisplayMatch?:Decision;
     tokenType?:string; systemRole?:string; discoveredWaba?:string; discoveredPhone?:string; businessVerification?:string;
     phoneVerification?:string; phoneStatus?:string; phoneMode?:string; messagingHealth?:string;
     messagingHealthIssues?: { entity:NonNullable<z.infer<typeof healthEntity>['entity_type']>; status?:string; codes:number[] }[];
     graphFailures: typeof graphFailures;
+    tokenRejection?: { code?:number; subcode?:number };
   } = {
     token:'unavailable',expiry:'unknown',dataAccessExpiry:'unknown',scopes:'unverified',businessScope:'unverified',
     systemUser:'unverified',business:'unverified',assignment:'unverified',waba:'unverified',phone:'unverified',
@@ -123,12 +127,13 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
   report.expiry = assessExpiry(info.expires_at,now);
   report.dataAccessExpiry = assessExpiry(info.data_access_expires_at,now);
   if (info.type) report.tokenType = info.type;
+  if (info.error && !info.is_valid) report.tokenRejection = { code:info.error.code,subcode:info.error.error_subcode };
   report.token = info.is_valid && info.app_id===settings.appId && report.expiry!=='expired' && report.dataAccessExpiry!=='expired'
     ? 'verified' : 'mismatch';
   if (report.token!=='verified') return report;
   if (settings.systemUser) {
     report.systemUser = info.user_id===settings.systemUser ? 'verified' : info.user_id ? 'mismatch' : 'unverified';
-    if (report.systemUser!=='verified') return report;
+    if (requireSystemUser && report.systemUser!=='verified') return report;
   }
   const targets = (scope: string) => info.granular_scopes.filter(item => item.scope===scope).flatMap(item => item.target_ids ?? []);
   report.scopes = requiredScopes.every(scope => info.scopes.includes(scope)) ? 'verified' : 'mismatch';
@@ -176,8 +181,9 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
     if (settings.phoneDisplay) {
       const actual = phone.display_phone_number?.replace(/\D/g,'');
       const expected = settings.phoneDisplay.replace(/\D/g,'');
-      report.testNumber = actual && actual!==expected || phone.account_mode==='LIVE' ? 'mismatch' :
-        actual===expected && phone.account_mode==='SANDBOX' ? 'verified' : 'unverified';
+      report.phoneDisplayMatch = !actual ? 'unverified' : actual===expected ? 'verified' : 'mismatch';
+      if (report.phoneDisplayMatch==='mismatch' || phone.account_mode==='LIVE') report.testNumber = 'mismatch';
+      else if (report.phoneDisplayMatch==='verified' && phone.account_mode==='SANDBOX') report.testNumber = 'verified';
     }
   }
   if (settings.business && report.businessScope==='verified') {
@@ -194,4 +200,23 @@ export async function inspectMeta(settings: Settings, http: typeof fetch, now = 
     if (assigned) report.assignment = assigned.state;
   }
   return report;
+}
+
+export function inspectMeta(settings: Settings, http: typeof fetch, now = Date.now()) {
+  return inspect(settings,http,now,true);
+}
+
+export async function compareMetaWabas(settings: Settings, alternateWaba: string, http: typeof fetch) {
+  const configured = metaId.parse(settings.waba);
+  const alternate = metaId.parse(alternateWaba);
+  if (configured===alternate || !settings.phone || !settings.phoneDisplay) {
+    throw new Error('A comparação exige duas contas distintas, Phone Number ID e número de teste esperado.');
+  }
+  const now = Date.now();
+  const accounts = await Promise.all([configured,alternate].map(async waba => ({
+    waba, readiness:await inspect({ ...settings,waba },http,now,false),
+  })));
+  const matches = accounts.filter(({ readiness }) =>
+    readiness.waba==='verified' && readiness.phone==='verified' && readiness.phoneDisplayMatch==='verified');
+  return { accounts, matchingWabas:matches.map(account => account.waba) };
 }

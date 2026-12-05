@@ -1,4 +1,4 @@
-> Project Aline 001. O Nexus validou localmente o piloto bidirecional com assinatura, escopo de teste e sinal simulado. O fundador informou a atribuição da conta de teste com acesso total. A verificação oficial pela Graph depende do perfil com credenciais substitutas. Consulte o [checkpoint Nexus](project-aline/nexus/CHECKPOINT.json).
+> Project Aline 001. O Nexus validou localmente o piloto bidirecional com assinatura, escopo de teste e sinal simulado. A Graph confirmou a WABA vinculada ao número indicado e retornou saúde de envio `BLOCKED`. O [checkpoint Nexus](project-aline/nexus/CHECKPOINT.json) registra a divergência de titular do token e o modo `LIVE` informado pela Meta.
 
 > Project Aline 001. A trilha Infinity Omega verificou a demonstração local de agenda, sinal e recepção. A homologação externa da Meta e da InfinitePay está pendente. Consulte o [checkpoint Omega](project-aline/omega/CHECKPOINT.json).
 
